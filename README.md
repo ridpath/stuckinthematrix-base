@@ -105,3 +105,6 @@ A dedicated historical simulation of 1970s-80s phone system exploitation. Studen
 ```bash
 docker-compose up --build
 ```
+
+### License
+MIT License
