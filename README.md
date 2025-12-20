@@ -14,7 +14,7 @@ ethical hacking and offensive security education framework.
 
 # Matrix Breach: Game Hacking & Offensive Security Lab
 
-**Matrix Breach** is an interactive, gamified educational platform designed to teach Game Hacking, Reverse Engineering, Malware Analysis, and Exploit Development. Built on a React based engine, it simulates a vulnerable memory environment where students act as "The One," manipulating the Matrix's code to bypass security protections, modify game logic, and execute advanced exploits.
+**Matrix Breach** is an interactive, gamified educational platform designed to teach Game Hacking, Reverse Engineering, Malware Analysis, and Exploit Development. Built on a React based engine, it simulates a vulnerable memory environment where students manipulate the the Matrix's code to bypass security protections, modify game logic, and execute advanced exploits.
 
 ![Status: Alpha](https://img.shields.io/badge/status-alpha-orange)
 ![Domain: Offensive Security](https://img.shields.io/badge/domain-Offensive%20Security-red)
