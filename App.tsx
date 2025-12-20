@@ -14,6 +14,8 @@ import SubliminalText from './components/SubliminalText';
 import ArchiveWindow from './components/ArchiveWindow'; 
 import AgentInterdiction from './components/AgentInterdiction'; 
 import PhreakingLab from './components/PhreakingLab';
+import Fuzzer from './components/Fuzzer';
+import IRCClient from './components/IRCClient'; // NEW IMPORT
 import { GameState } from './types';
 import { CURRICULUM } from './levels';
 import { SIDE_QUESTS } from './sideQuests';
@@ -44,21 +46,40 @@ const TraceWarning = ({ level }: { level: number }) => {
   );
 };
 
-// BSOD Component
-const BSOD = ({ onRestart }: { onRestart: () => void }) => (
-    <div className="fixed inset-0 z-[500] bg-[#0000AA] text-white font-mono p-16 flex flex-col items-center justify-center cursor-none">
-        <div className="max-w-2xl space-y-4">
-            <div className="bg-white text-[#0000AA] inline-block px-2 font-bold mb-4">Windows</div>
-            <p>A fatal exception 0E has occurred at 0028:C0011E36 in VXD VMM(01) + 00010E36. The current application will be terminated.</p>
-            <ul className="list-disc pl-5 space-y-1">
-                <li>Press any key to terminate the current application.</li>
-                <li>Press CTRL+ALT+DEL again to restart your computer. You will lose any unsaved information in all applications.</li>
-            </ul>
-            <p className="mt-8 text-center animate-pulse">Press any key to continue _</p>
+// Interactive BSOD Component
+const BSOD = ({ onRestart }: { onRestart: () => void }) => {
+    const [input, setInput] = useState("");
+    
+    useEffect(() => {
+        const handleType = (e: KeyboardEvent) => {
+            if (e.key === "Enter" && input.toLowerCase() === "reboot") {
+                onRestart();
+            } else if (e.key.length === 1) {
+                setInput(prev => prev + e.key);
+            } else if (e.key === "Backspace") {
+                setInput(prev => prev.slice(0, -1));
+            }
+        };
+        window.addEventListener('keydown', handleType);
+        return () => window.removeEventListener('keydown', handleType);
+    }, [input, onRestart]);
+
+    return (
+        <div className="fixed inset-0 z-[500] bg-[#0000AA] text-white font-mono p-16 flex flex-col items-center justify-center cursor-none">
+            <div className="max-w-2xl space-y-4">
+                <div className="bg-white text-[#0000AA] inline-block px-2 font-bold mb-4">Windows</div>
+                <p>A fatal exception 0E has occurred at 0028:C0011E36 in VXD VMM(01) + 00010E36. The current application will be terminated.</p>
+                <ul className="list-disc pl-5 space-y-1">
+                    <li>Press any key to terminate the current application.</li>
+                    <li>Press CTRL+ALT+DEL again to restart your computer. You will lose any unsaved information in all applications.</li>
+                </ul>
+                <p className="mt-8 text-center animate-pulse">
+                    Type 'reboot' to restart system: {input}_
+                </p>
+            </div>
         </div>
-        <div className="absolute inset-0 z-50" onClick={onRestart} onKeyDown={onRestart} tabIndex={0} autoFocus></div>
-    </div>
-);
+    );
+};
 
 // Toast Notification
 interface Toast {
@@ -78,7 +99,7 @@ const App: React.FC = () => {
   // Timer for Interdiction Trigger
   const traceTimerRef = useRef(0);
   // Cheat Code Buffer
-  const keyBuffer = useRef("");
+  const keyBuffer = useRef<string[]>([]);
   
   // Notification System
   const [notifications, setNotifications] = useState<Toast[]>([]);
@@ -125,7 +146,7 @@ const App: React.FC = () => {
     debugDetected: false,
     espEnabled: false,
     showHitboxes: false,
-    unlockedCodex: [], // START WITH EMPTY CODEX
+    unlockedCodex: [], 
     // Side Quest Init
     sideQuestIndex: 0,
     isArchiveOpen: false,
@@ -133,12 +154,26 @@ const App: React.FC = () => {
     // Agent Interdiction State
     agentInterdictionActive: false,
     interdictionStage: 0,
-    compliance: 0, // NEW: Tracks alignment with Agents
+    compliance: 0, 
     // Phreaking
     phreakingActive: false,
     phreakingStage: 0,
     // Easter Eggs
-    basementOpen: false
+    basementOpen: false,
+    retroMode: false,
+    bsodActive: false,
+    ghostMode: false,
+    damageTakenTotal: 0,
+    // Fuzzer State
+    fuzzer: {
+        isRunning: false,
+        casesTested: 0,
+        crashesFound: 0,
+        coverage: 0,
+        mutationRate: 0.1,
+        strategy: 'bitflip',
+        log: ['[FUZZ] Chaos Engine Initialized...']
+    }
   }));
 
   const currentLevel = CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0];
@@ -186,20 +221,31 @@ const App: React.FC = () => {
   // --- GLOBAL KEY LISTENER FOR CHEAT CODES ---
   useEffect(() => {
       const handleGlobalKeys = (e: KeyboardEvent) => {
-          keyBuffer.current += e.key;
-          if (keyBuffer.current.length > 10) keyBuffer.current = keyBuffer.current.slice(-10);
+          // KONAMI CODE: Up Up Down Down Left Right Left Right B A
+          keyBuffer.current = [...keyBuffer.current, e.key].slice(-10);
+          const seq = keyBuffer.current.join(',').toLowerCase();
+          const konami = "arrowup,arrowup,arrowdown,arrowdown,arrowleft,arrowright,arrowleft,arrowright,b,a";
           
-          // Konami-ish / Elite code: 31337
-          if (keyBuffer.current.includes("31337")) {
+          if (seq === konami) {
+              setGameState(prev => ({ ...prev, retroMode: !prev.retroMode }));
+              synth.setRetroMode(!gameState.retroMode); // Toggle synth
+              synth.playSuccess();
+              addNotification("1999 MODE ACTIVATED", 'codex');
+              keyBuffer.current = [];
+          }
+
+          // Basement Code: 31337
+          const simpleSeq = keyBuffer.current.join('');
+          if (simpleSeq.includes("31337")) {
               setGameState(prev => ({ ...prev, basementOpen: true }));
-              keyBuffer.current = "";
+              keyBuffer.current = [];
               synth.playSuccess();
               addNotification("ACCESS GRANTED: THE BASEMENT", 'success');
           }
       };
       window.addEventListener('keydown', handleGlobalKeys);
       return () => window.removeEventListener('keydown', handleGlobalKeys);
-  }, []);
+  }, [gameState.retroMode]);
 
   // --- TRACE TIMER LOGIC ---
   useEffect(() => {
@@ -241,6 +287,8 @@ const App: React.FC = () => {
         setShake(true);
         synth.playGlitch(); // Audio Feedback
         setTimeout(() => setShake(false), 500);
+        // Track damage for Ghost Mode
+        setGameState(prev => ({ ...prev, damageTakenTotal: prev.damageTakenTotal + (prevHealthRef.current - gameState.health) }));
     }
     prevHealthRef.current = gameState.health;
   }, [gameState.health, clarity]);
@@ -250,7 +298,7 @@ const App: React.FC = () => {
   }, [showIntro, gameState.level]);
 
   useEffect(() => {
-    if (showIntro || showBriefing || isBreaching || isAscended || gameState.agentInterdictionActive || gameState.isGameOver) return;
+    if (showIntro || showBriefing || isBreaching || isAscended || gameState.agentInterdictionActive || gameState.isGameOver || gameState.bsodActive) return;
 
     const timer = window.setInterval(() => {
       setGameState(prev => {
@@ -289,9 +337,15 @@ const App: React.FC = () => {
         });
 
         if (currentLevel.objective(prev) && prev.playerX > 700) {
+           // GHOST MODE CHECK: Level 45 done with 0 damage
            if (prev.level === 45) {
+             if (prev.damageTakenTotal === 0) {
+                 // Activate Ghost Mode instead of Ascension immediately
+                 update.ghostMode = true; 
+                 addNotification("GHOST IN THE MACHINE DETECTED", 'codex');
+             }
              setIsAscended(true);
-             return prev;
+             return { ...prev, ...update };
            }
            setIsBreaching(true);
            return prev;
@@ -300,7 +354,7 @@ const App: React.FC = () => {
       });
     }, 40);
     return () => clearInterval(timer);
-  }, [gameState.level, currentLevel, showIntro, showBriefing, isBreaching, isAscended, gameState.agentInterdictionActive, gameState.isGameOver]);
+  }, [gameState.level, currentLevel, showIntro, showBriefing, isBreaching, isAscended, gameState.agentInterdictionActive, gameState.isGameOver, gameState.bsodActive]);
 
   useEffect(() => {
     if (isBreaching) {
@@ -338,7 +392,10 @@ const App: React.FC = () => {
       let valDisplay = value.toString();
       if (typeof value === 'object') valDisplay = "[DATA_STRUCT]";
       if (valDisplay.length > 20) valDisplay = valDisplay.substring(0, 20) + "...";
-      addNotification(`PATCH APPLIED: ${key.toUpperCase()} -> ${valDisplay}`, 'success');
+      // Avoid notification spam for rapid fuzzer updates
+      if (key !== 'fuzzer' && key !== 'bsodActive') {
+          addNotification(`PATCH APPLIED: ${key.toUpperCase()} -> ${valDisplay}`, 'success');
+      }
   };
 
   const handleAdvanceArchive = () => {
@@ -359,13 +416,14 @@ const App: React.FC = () => {
           health: 100,
           playerX: 50,
           isGameOver: false,
+          bsodActive: false, // Clear BSOD
           ...currentLevel.initialState
       }));
       synth.init();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (showIntro || showBriefing || isBreaching || isAscended || gameState.agentInterdictionActive || gameState.isGameOver) return;
+    if (showIntro || showBriefing || isBreaching || isAscended || gameState.agentInterdictionActive || gameState.isGameOver || gameState.bsodActive) return;
     
     // Init audio on first interaction if not already started
     if (!synth.ctx) synth.init();
@@ -412,7 +470,7 @@ const App: React.FC = () => {
 
   return (
     <div 
-      className={`h-screen w-screen flex flex-col bg-[#050505] text-zinc-300 overflow-hidden font-mono focus:outline-none crt ${shake ? 'shake' : ''}`} 
+      className={`h-screen w-screen flex flex-col bg-[#050505] text-zinc-300 overflow-hidden font-mono focus:outline-none crt ${shake ? 'shake' : ''} ${gameState.retroMode ? 'retro-mode' : ''}`} 
       onKeyDown={handleKeyDown} 
       tabIndex={0}
       style={agentFilterStyle}
@@ -429,8 +487,14 @@ const App: React.FC = () => {
           ))}
       </div>
 
-      {/* GAME OVER BSOD */}
-      {gameState.isGameOver && <BSOD onRestart={handleRestartLevel} />}
+      {/* IRC CLIENT */}
+      <IRCClient gameState={gameState} />
+
+      {/* BSOD PRANK (Infinite Loop / Heap Overflow) */}
+      {gameState.bsodActive && <BSOD onRestart={handleRestartLevel} />}
+
+      {/* GAME OVER (Death) */}
+      {gameState.isGameOver && !gameState.bsodActive && <BSOD onRestart={handleRestartLevel} />}
 
       {showIntro && <MorpheusIntro onStart={() => {
           synth.init();
@@ -438,7 +502,7 @@ const App: React.FC = () => {
           setShowIntro(false);
       }} />}
       
-      {showBriefing && !showIntro && !isBreaching && !gameState.agentInterdictionActive && !gameState.isGameOver && (
+      {showBriefing && !showIntro && !isBreaching && !gameState.agentInterdictionActive && !gameState.isGameOver && !gameState.bsodActive && (
         <MissionBriefing level={currentLevel} onAccept={() => {
             synth.playScan(600);
             setShowBriefing(false);
@@ -561,6 +625,11 @@ const App: React.FC = () => {
               <div className="space-y-6 z-10 relative">
                   <p className="text-2xl italic leading-loose text-zinc-800 font-light">"The code you see is made of the same stuff as the mind that sees it."</p>
                   <p className="text-4xl font-bold tracking-[0.2em] uppercase text-zinc-900">The machine has stopped.<br/><span className="text-green-600 block mt-4">You remain.</span></p>
+                  {gameState.ghostMode && (
+                      <p className="text-xs font-mono text-red-500 mt-8 animate-pulse">
+                          &lt;SYSTEM&gt; ENTITY DETACHED FROM DOM. AWAITING GARBAGE COLLECTION. &lt;/SYSTEM&gt;
+                      </p>
+                  )}
               </div>
               <button onClick={() => window.location.reload()} className="mt-16 px-12 py-4 border border-zinc-900 text-xs uppercase tracking-widest hover:bg-black hover:text-white transition-all duration-500">Re-enter the Dream</button>
            </div>
@@ -585,7 +654,7 @@ const App: React.FC = () => {
            </button>
         </div>
         <div className="flex gap-1">
-          {['scanner', 'hex', 'monitor', 'asm', 'scripting', 'tutor'].map(tool => (
+          {['scanner', 'hex', 'monitor', 'asm', 'scripting', 'tutor', 'fuzzer'].map(tool => (
             <button key={tool} onClick={() => handleHack('activeTool', tool)}
               className={`text-[9px] uppercase font-black px-4 py-1.5 border transition-all relative overflow-hidden group 
                 ${gameState.activeTool === tool ? 'bg-green-600 text-black border-green-400 shadow-[0_0_15px_rgba(0,255,0,0.4)]' : 'border-zinc-800 text-zinc-600 hover:text-green-400 hover:border-zinc-700'}
@@ -593,6 +662,7 @@ const App: React.FC = () => {
               `}>
               {suggestedTool === tool && <div className="absolute top-0 right-0 w-1.5 h-1.5 bg-green-500 rounded-full shadow-[0_0_5px_#22c55e]"></div>}
               {tool === 'asm' ? 'DEBUG/ASM' : tool}
+              {tool === 'fuzzer' ? 'CHAOS_ENGINE' : ''}
             </button>
           ))}
         </div>
@@ -618,6 +688,7 @@ const App: React.FC = () => {
             {gameState.activeTool === 'tutor' && <AITutor gameState={gameState} challenges={CURRICULUM} onApplyHack={handleHack} />}
             {gameState.activeTool === 'scripting' && <ScriptTerminal gameState={gameState} onApplyHack={handleHack} />}
             {gameState.activeTool === 'asm' && <ExploitWorkshop gameState={gameState} onApplyHack={handleHack} />}
+            {gameState.activeTool === 'fuzzer' && <Fuzzer gameState={gameState} onApplyHack={handleHack} />}
           </div>
         </section>
       </main>

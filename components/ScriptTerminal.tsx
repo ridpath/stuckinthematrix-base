@@ -32,6 +32,18 @@ const ScriptTerminal: React.FC<ScriptTerminalProps> = ({ gameState, onApplyHack 
     // EASTER EGG: Command Interception
     const cleanCode = code.trim().toLowerCase();
     
+    // BLUE SCREEN PRANK TRIGGER: Infinite Loop or Heap Overflow
+    if (cleanCode.includes("while true do") && !cleanCode.includes("break")) {
+        // Simple heuristic for infinite loop
+        onApplyHack('bsodActive', true);
+        return;
+    }
+    if (cleanCode.includes("malloc") && cleanCode.includes("1000000000")) {
+        // Massive allocation
+        onApplyHack('bsodActive', true);
+        return;
+    }
+
     // --- HACKER GROUPS ---
     if (cleanCode.includes('w00w00')) {
         setLogs(prev => [...prev, `[w00w00] The largest non-existent security group.`]);

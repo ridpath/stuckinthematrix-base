@@ -49,6 +49,16 @@
             transition: opacity 2s ease-in-out;
         }
         
+        /* 1999 RETRO MODE OVERRIDE */
+        .retro-mode {
+            filter: sepia(100%) hue-rotate(90deg) saturate(300%) contrast(1.2) !important;
+            font-family: 'JetBrains Mono', monospace !important;
+        }
+        .retro-mode * {
+            border-radius: 0 !important;
+            font-family: 'JetBrains Mono', monospace !important;
+        }
+        
         /* Glitch Animation */
         .glitch-text {
             text-shadow: 2px 0 #00fffc, -2px 0 #fc00ff;

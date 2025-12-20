@@ -106,6 +106,16 @@ export interface CodexEntry {
   requiredLevel: number;
 }
 
+export interface FuzzerState {
+  isRunning: boolean;
+  casesTested: number;
+  crashesFound: number;
+  coverage: number; // 0-100%
+  mutationRate: number; // 0-1.0
+  strategy: 'bitflip' | 'havoc' | 'format';
+  log: string[];
+}
+
 export interface GameState {
   // --- MAIN QUEST STATE ---
   level: number;
@@ -163,6 +173,9 @@ export interface GameState {
   espEnabled: boolean;
   showHitboxes: boolean;
 
+  // --- NEW TOOL STATE ---
+  fuzzer: FuzzerState;
+
   // --- SIDE QUEST STATE (The Archives) ---
   sideQuestIndex: number; // Current Side Quest (0-40)
   isArchiveOpen: boolean; // Is the window visible?
@@ -177,6 +190,10 @@ export interface GameState {
   phreakingActive: boolean;
   phreakingStage: number; // 0: BlueBox, 1: RedBox, 2: WarDial
   
-  // --- EASTER EGGS ---
+  // --- EASTER EGGS / EXTRAS ---
   basementOpen: boolean; // The '31337' secret room
+  retroMode: boolean; // "1999" Konami Code Mode
+  bsodActive: boolean; // Blue Screen Prank
+  ghostMode: boolean; // Fourth wall break
+  damageTakenTotal: number; // To track 0 damage runs
 }

@@ -4,6 +4,7 @@ class AudioSynth {
     ctx: AudioContext | null = null;
     masterGain: GainNode | null = null;
     humOsc: OscillatorNode | null = null;
+    isRetro: boolean = false;
     
     constructor() {
       // Lazy init to handle browser autoplay policies
@@ -17,12 +18,22 @@ class AudioSynth {
       this.masterGain.connect(this.ctx.destination);
       this.startAmbientHum();
     }
+
+    setRetroMode(enabled: boolean) {
+        this.isRetro = enabled;
+        if (this.humOsc && this.ctx) {
+            this.humOsc.type = enabled ? 'square' : 'sawtooth';
+            if (enabled) {
+                this.humOsc.frequency.setTargetAtTime(50, this.ctx.currentTime, 0.1); // Lower rumble
+            }
+        }
+    }
   
     startAmbientHum() {
       if (!this.ctx || !this.masterGain) return;
       // 60Hz Mains Hum (The sound of "The Machine")
       this.humOsc = this.ctx.createOscillator();
-      this.humOsc.type = 'sawtooth';
+      this.humOsc.type = this.isRetro ? 'square' : 'sawtooth';
       this.humOsc.frequency.value = 60; 
       
       const humGain = this.ctx.createGain();
@@ -40,7 +51,7 @@ class AudioSynth {
     }
   
     updateHum(clarity: number) {
-      if (!this.humOsc || !this.ctx) return;
+      if (!this.humOsc || !this.ctx || this.isRetro) return;
       // As user ascends (clarity 0->1), sound goes from Sawtooth (Harsh) to Sine (Pure)
       // and frequency rises to a "spiritual" 432Hz or similar
       if (clarity > 0.8) this.humOsc.type = 'sine';
@@ -55,7 +66,7 @@ class AudioSynth {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       
-      osc.type = 'square';
+      osc.type = this.isRetro ? 'square' : 'square';
       // Random erratic frequency
       osc.frequency.setValueAtTime(100 + Math.random() * 500, this.ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(50, this.ctx.currentTime + 0.1);
@@ -73,8 +84,8 @@ class AudioSynth {
       if (!this.ctx || !this.masterGain) return;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      osc.type = this.isRetro ? 'square' : 'sine';
+      osc.frequency.setValueAtTime(this.isRetro ? freq / 2 : freq, this.ctx.currentTime);
       
       gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
@@ -91,7 +102,7 @@ class AudioSynth {
       [440, 554, 659].forEach((f, i) => {
         const osc = this.ctx!.createOscillator();
         const gain = this.ctx!.createGain();
-        osc.type = 'triangle';
+        osc.type = this.isRetro ? 'square' : 'triangle';
         osc.frequency.value = f;
         
         const start = this.ctx!.currentTime + (i * 0.1);
@@ -123,4 +134,3 @@ class AudioSynth {
   }
   
   export const synth = new AudioSynth();
-  
