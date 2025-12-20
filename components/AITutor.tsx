@@ -1,0 +1,94 @@
+
+import React, { useState, useRef, useEffect } from 'react';
+import { getTutorResponse } from '../services/geminiService';
+import { GameState, Level, ChatMessage } from '../types';
+
+interface AITutorProps {
+  gameState: GameState;
+  challenges: Level[];
+  onApplyHack: (key: string, value: any) => void;
+}
+
+const AITutor: React.FC<AITutorProps> = ({ gameState, challenges, onApplyHack }) => {
+  const [input, setInput] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const currentLevel = challenges.find(l => l.id === gameState.level) || challenges[0];
+  const messages = gameState.chatHistory;
+
+  // Intent Inference logic for UI display
+  const currentMode = messages[messages.length - 1]?.mode || 'Observer';
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [messages, isTyping]);
+
+  const handleSend = async () => {
+    if (!input.trim()) return;
+    const userMsg = input.trim();
+    const newHistory: ChatMessage[] = [...messages, { role: 'user', text: userMsg }];
+    onApplyHack('chatHistory', newHistory);
+    setInput('');
+    setIsTyping(true);
+
+    const response = await getTutorResponse(
+      userMsg,
+      JSON.stringify(gameState),
+      currentLevel.tutorPersona
+    );
+
+    setIsTyping(false);
+    onApplyHack('chatHistory', [...newHistory, { role: 'model', text: response || 'Signal lost.' }]);
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-[#050505] border border-zinc-900 overflow-hidden font-mono">
+      <div className="p-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-black text-green-500 uppercase tracking-widest">Morpheus.ai</span>
+          <div className="px-2 py-0.5 rounded-full bg-blue-900/20 border border-blue-500/50 text-[7px] text-blue-400 font-black uppercase">
+            Mode: {currentMode}
+          </div>
+        </div>
+        <span className="text-[8px] text-zinc-700">LVL: 0x{gameState.level}</span>
+      </div>
+      
+      <div ref={scrollRef} className="flex-1 overflow-auto p-4 space-y-4 custom-scrollbar bg-black/40">
+        {messages.map((m, i) => (
+          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div className={`max-w-[90%] p-4 rounded-lg text-[11px] leading-relaxed shadow-lg ${
+              m.role === 'user' 
+                ? 'bg-zinc-800/80 text-zinc-200 border border-zinc-700' 
+                : 'bg-green-900/5 text-green-100 border border-green-900/20 italic'
+            }`}>
+              {m.role === 'model' && (
+                <div className="flex justify-between items-center mb-2 border-b border-green-900/10 pb-1">
+                   <span className="text-[8px] font-black text-green-500 uppercase tracking-widest">TRANSMISSION_INCOMING</span>
+                </div>
+              )}
+              {m.text}
+            </div>
+          </div>
+        ))}
+        {isTyping && <div className="text-[9px] text-green-900 animate-pulse font-black px-2 italic">Decrypting Neural Signal...</div>}
+      </div>
+
+      <div className="p-4 border-t border-zinc-900 bg-black/80 backdrop-blur-sm">
+        <div className="flex gap-3">
+          <input 
+            type="text" 
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            placeholder="Ask Morpheus about the memory structure..."
+            className="flex-1 bg-zinc-900/50 border border-zinc-800 rounded-lg px-4 py-2.5 text-xs text-zinc-100 focus:border-green-600 outline-none transition-all"
+          />
+          <button onClick={handleSend} className="bg-green-700 hover:bg-green-600 px-6 py-2.5 rounded-lg text-[10px] font-black uppercase transition-all shadow-lg text-black">Transmit</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AITutor;

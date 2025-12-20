@@ -1,0 +1,275 @@
+
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { GameState, Level, MemoryTarget } from '../types';
+import { SYSTEM_BASE_ADDR } from '../constants';
+import { CURRICULUM } from '../levels';
+
+interface StoredAddress {
+  address: string;
+  label: string;
+  key: string;
+  frozen: boolean;
+  frozenValue: number;
+  isEditing?: boolean;
+  tempValue?: string;
+  type: string;
+}
+
+interface MemoryScannerProps {
+  gameState: GameState;
+  onApplyHack: (key: string, value: any) => void;
+}
+
+type ScanType = 'exact' | 'increased' | 'decreased' | 'changed';
+type ValueType = '4byte' | 'float' | 'bool';
+
+const MEM_SIZE = 512;
+
+const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack }) => {
+  const [searchValue, setSearchValue] = useState('');
+  const [scanType, setScanType] = useState<ScanType>('exact');
+  const [valueType, setValueType] = useState<ValueType>('4byte');
+  const [foundAddresses, setFoundAddresses] = useState<string[]>([]);
+  const [storedAddresses, setStoredAddresses] = useState<StoredAddress[]>([]);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanCount, setScanCount] = useState(0);
+  
+  const prevValuesRef = useRef<Record<string, number>>({});
+  const [changedAddresses, setChangedAddresses] = useState<Record<string, number>>({});
+
+  const currentLevel = useMemo(() => 
+    CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0]
+  , [gameState.level]);
+
+  // The actual scannable map generated from the level's layout
+  const virtualMemoryMap = useMemo(() => {
+    const mem: Record<string, MemoryTarget> = {};
+    const dynamicBaseInt = parseInt(gameState.baseAddress, 16);
+    const staticBaseInt = parseInt(SYSTEM_BASE_ADDR, 16);
+
+    currentLevel.memoryLayout.forEach(target => {
+      const base = target.isStatic ? staticBaseInt : dynamicBaseInt;
+      const addr = (base + target.offset * 8).toString(16).toUpperCase();
+      mem[addr] = target;
+    });
+
+    return mem;
+  }, [currentLevel, gameState.baseAddress]);
+
+  const getLiveValue = (addr: string) => {
+    const target = virtualMemoryMap[addr];
+    if (target) {
+      if (target.type === 'pointer') return parseInt(gameState.baseAddress, 16);
+      const val = gameState[target.key as keyof GameState];
+      if (typeof val === 'boolean') return val ? 1 : 0;
+      if (typeof val === 'string' && target.key === 'baseAddress') return parseInt(val, 16);
+      return val as number;
+    }
+    // Return noise for non-target addresses
+    return (parseInt(addr, 16) % 255);
+  };
+
+  useEffect(() => {
+    const changes: Record<string, number> = {};
+    const pool = foundAddresses.length > 0 ? foundAddresses : Object.keys(virtualMemoryMap);
+    
+    pool.forEach(addr => {
+      const current = getLiveValue(addr);
+      if (prevValuesRef.current[addr] !== undefined && prevValuesRef.current[addr] !== current) {
+        changes[addr] = Date.now();
+      }
+      prevValuesRef.current[addr] = current;
+    });
+
+    if (Object.keys(changes).length > 0) {
+      setChangedAddresses(prev => ({ ...prev, ...changes }));
+    }
+  }, [gameState, foundAddresses, virtualMemoryMap]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      storedAddresses.forEach(item => {
+        if (item.frozen) onApplyHack(item.key, item.frozenValue);
+      });
+    }, 50);
+    return () => clearInterval(interval);
+  }, [storedAddresses, onApplyHack]);
+
+  const handleScan = (isNextScan: boolean) => {
+    setIsScanning(true);
+    const valToFind = parseFloat(searchValue);
+
+    setTimeout(() => {
+      const baseSearch = parseInt(gameState.baseAddress, 16);
+      const pool = (isNextScan && foundAddresses.length > 0) 
+        ? foundAddresses 
+        : [...Array(MEM_SIZE)].map((_, i) => (baseSearch - 128 + i * 8).toString(16).toUpperCase());
+      
+      // Also add static addresses to pool if they exist in layout
+      currentLevel.memoryLayout.forEach(t => {
+        if (t.isStatic) {
+          const sAddr = (parseInt(SYSTEM_BASE_ADDR, 16) + t.offset * 8).toString(16).toUpperCase();
+          if (!pool.includes(sAddr)) pool.push(sAddr);
+        }
+      });
+
+      const results = pool.filter(addr => {
+        const currentVal = getLiveValue(addr);
+        const prevVal = prevValuesRef.current[addr] ?? currentVal;
+        
+        const target = virtualMemoryMap[addr];
+        const targetType = target?.type === 'float' ? 'float' : '4byte';
+        if (target && targetType !== valueType) return false;
+
+        switch (scanType) {
+          case 'exact': return Math.abs(currentVal - valToFind) < 0.1;
+          case 'increased': return currentVal > prevVal;
+          case 'decreased': return currentVal < prevVal;
+          case 'changed': return currentVal !== prevVal;
+          default: return false;
+        }
+      });
+
+      setFoundAddresses(results);
+      setScanCount(prev => prev + 1);
+      setIsScanning(false);
+    }, 300);
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-[#050505] font-mono border border-zinc-900 overflow-hidden shadow-2xl">
+      <div className="p-4 bg-zinc-900/40 border-b border-zinc-800 grid grid-cols-4 gap-4 items-end">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[7px] text-zinc-600 uppercase font-black tracking-widest">Value Type</label>
+          <select value={valueType} onChange={(e) => setValueType(e.target.value as ValueType)}
+            className="bg-black border border-zinc-800 text-[10px] text-zinc-400 p-2 rounded outline-none focus:border-green-600">
+            <option value="4byte">4-Byte Integer</option>
+            <option value="float">Float (Decimal)</option>
+            <option value="bool">Boolean</option>
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[7px] text-zinc-600 uppercase font-black tracking-widest">Scan Type</label>
+          <select value={scanType} onChange={(e) => setScanType(e.target.value as ScanType)}
+            className="bg-black border border-zinc-800 text-[10px] text-zinc-400 p-2 rounded outline-none focus:border-green-600">
+            <option value="exact">Exact Value</option>
+            <option value="increased">Increased Value</option>
+            <option value="decreased">Decreased Value</option>
+            <option value="changed">Changed Value</option>
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[7px] text-zinc-600 uppercase font-black tracking-widest">Value</label>
+          <input type="text" value={searchValue} onChange={(e) => setSearchValue(e.target.value)} disabled={scanType !== 'exact'}
+            className="bg-black border border-zinc-800 rounded px-3 py-2 text-xs text-green-500 focus:border-green-400 outline-none disabled:opacity-20" placeholder="..."/>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => { setScanCount(0); setFoundAddresses([]); handleScan(false); }} disabled={isScanning} className="flex-1 bg-zinc-800 hover:bg-zinc-700 text-[9px] font-black py-2.5 rounded text-zinc-300 border border-zinc-700 uppercase">First Scan</button>
+          <button onClick={() => handleScan(true)} disabled={isScanning || scanCount === 0} className="flex-1 bg-green-900/20 hover:bg-green-900/40 text-green-500 text-[9px] font-black py-2.5 rounded border border-green-500/30 uppercase">Next Scan</button>
+        </div>
+      </div>
+
+      <div className="flex-1 flex min-h-0">
+        <div className="flex-1 overflow-auto custom-scrollbar border-r border-zinc-900 bg-black/20">
+          <table className="w-full text-left text-[10px]">
+            <thead className="sticky top-0 bg-black/95 z-10 border-b border-zinc-800">
+              <tr className="text-zinc-600 text-[8px] uppercase">
+                <th className="p-3">Address</th>
+                <th className="p-3">Value</th>
+                <th className="p-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {foundAddresses.map(addr => {
+                const target = virtualMemoryMap[addr];
+                const isChange = changedAddresses[addr] && (Date.now() - changedAddresses[addr] < 800);
+                const isStatic = target?.isStatic;
+                
+                return (
+                  <tr key={addr} className="hover:bg-zinc-900/50 border-b border-zinc-900/10 group transition-all">
+                    <td className={`p-3 font-bold ${isStatic ? 'text-green-500' : (target ? 'text-blue-500' : 'text-zinc-800')}`}>
+                      0x{addr} {isStatic ? '[STATIC]' : ''}
+                    </td>
+                    <td className={`p-3 font-black transition-all ${isChange ? 'text-red-500 translate-x-1' : 'text-zinc-400'}`}>
+                      {target?.type === 'pointer' ? '0x' + getLiveValue(addr).toString(16).toUpperCase() : getLiveValue(addr).toFixed(target?.type === 'float' ? 2 : 0)}
+                    </td>
+                    <td className="p-3 text-right">
+                      <button onClick={() => {
+                        if (!target) return alert("KERNEL_ERR: No data handle for this offset.");
+                        if (storedAddresses.find(s => s.address === addr)) return;
+                        setStoredAddresses(prev => [...prev, {
+                          address: addr,
+                          label: target.label,
+                          key: target.key,
+                          type: target.type,
+                          frozen: false,
+                          frozenValue: getLiveValue(addr),
+                          isEditing: false,
+                          tempValue: getLiveValue(addr).toString()
+                        }]);
+                      }} className="text-[8px] text-zinc-700 group-hover:text-blue-500 font-black uppercase">[Watch]</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="w-80 bg-zinc-900/10 flex flex-col shadow-2xl">
+          <div className="p-3 bg-zinc-900 border-b border-zinc-800 flex justify-between items-center">
+            <span className="text-[9px] font-black text-blue-500 uppercase tracking-widest">Active Cheat Table</span>
+          </div>
+          <div className="flex-1 overflow-auto p-4 space-y-3 custom-scrollbar">
+            {storedAddresses.map((item, idx) => (
+              <div key={item.address} className={`p-3 border rounded-lg bg-black/40 border-zinc-800`}>
+                <div className="flex justify-between items-start mb-2">
+                  <div className="flex flex-col">
+                    <span className={`text-[9px] font-black ${virtualMemoryMap[item.address]?.isStatic ? 'text-green-500' : 'text-blue-400'}`}>0x{item.address}</span>
+                    <span className="text-[7px] text-zinc-600 uppercase font-black">{item.label}</span>
+                  </div>
+                  <button onClick={() => setStoredAddresses(prev => prev.filter(a => a.address !== item.address))} className="text-zinc-800 hover:text-red-500">×</button>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-zinc-900/50">
+                  <input type="checkbox" checked={item.frozen} onChange={(e) => {
+                    const newVal = [...storedAddresses];
+                    newVal[idx].frozen = e.target.checked;
+                    newVal[idx].frozenValue = getLiveValue(item.address);
+                    setStoredAddresses(newVal);
+                  }} className="accent-blue-500"/>
+                  <div className="flex items-center gap-2">
+                    {item.isEditing ? (
+                      <input autoFocus type="text" value={item.tempValue} 
+                        onChange={(e) => {
+                          const updated = [...storedAddresses];
+                          updated[idx].tempValue = e.target.value;
+                          setStoredAddresses(updated);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            onApplyHack(item.key, parseFloat(item.tempValue || '0'));
+                            const updated = [...storedAddresses];
+                            updated[idx].isEditing = false;
+                            setStoredAddresses(updated);
+                          }
+                        }}
+                        className="w-16 bg-black border border-green-500/50 text-green-500 text-[10px] px-1 rounded"/>
+                    ) : (
+                      <span onClick={() => {
+                        const updated = [...storedAddresses];
+                        updated[idx].isEditing = true;
+                        setStoredAddresses(updated);
+                      }} className="text-[11px] font-black text-green-500 cursor-pointer">{getLiveValue(item.address).toFixed(0)}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MemoryScanner;
