@@ -3,6 +3,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { GameState, Level, MemoryTarget } from '../types';
 import { SYSTEM_BASE_ADDR } from '../constants';
 import { CURRICULUM } from '../levels';
+import { SIDE_QUESTS } from '../sideQuests';
 
 interface StoredAddress {
   address: string;
@@ -13,6 +14,7 @@ interface StoredAddress {
   isEditing?: boolean;
   tempValue?: string;
   type: string;
+  context: 'main' | 'archive';
 }
 
 interface MemoryScannerProps {
@@ -37,33 +39,49 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
   const prevValuesRef = useRef<Record<string, number>>({});
   const [changedAddresses, setChangedAddresses] = useState<Record<string, number>>({});
 
-  const currentLevel = useMemo(() => 
-    CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0]
-  , [gameState.level]);
+  const currentLevel = useMemo(() => CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0], [gameState.level]);
+  const currentSideQuest = SIDE_QUESTS[gameState.sideQuestIndex] || SIDE_QUESTS[0];
 
-  // The actual scannable map generated from the level's layout
+  // Combined Memory Map (Main + Archive)
   const virtualMemoryMap = useMemo(() => {
-    const mem: Record<string, MemoryTarget> = {};
+    const mem: Record<string, MemoryTarget & { context: 'main' | 'archive' }> = {};
     const dynamicBaseInt = parseInt(gameState.baseAddress, 16);
     const staticBaseInt = parseInt(SYSTEM_BASE_ADDR, 16);
 
+    // 1. Map Main Game Memory
     currentLevel.memoryLayout.forEach(target => {
       const base = target.isStatic ? staticBaseInt : dynamicBaseInt;
       const addr = (base + target.offset * 8).toString(16).toUpperCase();
-      mem[addr] = target;
+      mem[addr] = { ...target, context: 'main' };
     });
 
+    // 2. Map Archive (Side Quest) Memory - Only if Archive is "Open" or running
+    if (gameState.isArchiveOpen) {
+       currentSideQuest.memoryLayout.forEach(target => {
+          const addr = target.offset.toString(16).toUpperCase();
+          mem[addr] = { ...target, context: 'archive' };
+       });
+    }
+
     return mem;
-  }, [currentLevel, gameState.baseAddress]);
+  }, [currentLevel, gameState.baseAddress, gameState.isArchiveOpen, currentSideQuest]);
 
   const getLiveValue = (addr: string) => {
     const target = virtualMemoryMap[addr];
     if (target) {
-      if (target.type === 'pointer') return parseInt(gameState.baseAddress, 16);
-      const val = gameState[target.key as keyof GameState];
-      if (typeof val === 'boolean') return val ? 1 : 0;
-      if (typeof val === 'string' && target.key === 'baseAddress') return parseInt(val, 16);
-      return val as number;
+      if (target.context === 'archive') {
+         // Read from archiveMemory
+         const val = gameState.archiveMemory[target.key];
+         if (typeof val === 'boolean') return val ? 1 : 0;
+         return val as number;
+      } else {
+         // Read from main game state
+         if (target.type === 'pointer') return parseInt(gameState.baseAddress, 16);
+         const val = gameState[target.key as keyof GameState];
+         if (typeof val === 'boolean') return val ? 1 : 0;
+         if (typeof val === 'string' && target.key === 'baseAddress') return parseInt(val, 16);
+         return val as number;
+      }
     }
     // Return noise for non-target addresses
     return (parseInt(addr, 16) % 255);
@@ -89,11 +107,20 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
   useEffect(() => {
     const interval = setInterval(() => {
       storedAddresses.forEach(item => {
-        if (item.frozen) onApplyHack(item.key, item.frozenValue);
+        if (item.frozen) {
+           // Apply frozen value to correct context
+           if (item.context === 'archive') {
+             // Create deep copy of archive memory to update
+             const newArchiveMem = { ...gameState.archiveMemory, [item.key]: item.frozenValue };
+             onApplyHack('archiveMemory', newArchiveMem); // We need App.tsx to handle this generic key update or special case it
+           } else {
+             onApplyHack(item.key, item.frozenValue);
+           }
+        }
       });
     }, 50);
     return () => clearInterval(interval);
-  }, [storedAddresses, onApplyHack]);
+  }, [storedAddresses, onApplyHack, gameState.archiveMemory]);
 
   const handleScan = (isNextScan: boolean) => {
     setIsScanning(true);
@@ -101,10 +128,19 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
 
     setTimeout(() => {
       const baseSearch = parseInt(gameState.baseAddress, 16);
-      const pool = (isNextScan && foundAddresses.length > 0) 
+      
+      // Default pool: Main Game range. If Archive is open, add Archive specific range (0x900000+)
+      let pool = (isNextScan && foundAddresses.length > 0) 
         ? foundAddresses 
         : [...Array(MEM_SIZE)].map((_, i) => (baseSearch - 128 + i * 8).toString(16).toUpperCase());
       
+      if (gameState.isArchiveOpen && !isNextScan) {
+         // Add explicit known archive addresses to scan pool for gameplay fluidity
+         currentSideQuest.memoryLayout.forEach(t => {
+            pool.push(t.offset.toString(16).toUpperCase());
+         });
+      }
+
       // Also add static addresses to pool if they exist in layout
       currentLevel.memoryLayout.forEach(t => {
         if (t.isStatic) {
@@ -134,6 +170,16 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
       setScanCount(prev => prev + 1);
       setIsScanning(false);
     }, 300);
+  };
+
+  const handleValueUpdate = (item: StoredAddress, newVal: number) => {
+      if (item.context === 'archive') {
+         const newArchiveMem = { ...gameState.archiveMemory, [item.key]: newVal };
+         // We pass special key 'archiveMemory' which App.tsx must handle
+         onApplyHack('archiveMemory', newArchiveMem);
+      } else {
+         onApplyHack(item.key, newVal);
+      }
   };
 
   return (
@@ -184,11 +230,12 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
                 const target = virtualMemoryMap[addr];
                 const isChange = changedAddresses[addr] && (Date.now() - changedAddresses[addr] < 800);
                 const isStatic = target?.isStatic;
+                const isArchive = target?.context === 'archive';
                 
                 return (
-                  <tr key={addr} className="hover:bg-zinc-900/50 border-b border-zinc-900/10 group transition-all">
+                  <tr key={addr} className={`hover:bg-zinc-900/50 border-b border-zinc-900/10 group transition-all ${isArchive ? 'bg-blue-900/10' : ''}`}>
                     <td className={`p-3 font-bold ${isStatic ? 'text-green-500' : (target ? 'text-blue-500' : 'text-zinc-800')}`}>
-                      0x{addr} {isStatic ? '[STATIC]' : ''}
+                      0x{addr} {isStatic ? '[STATIC]' : ''} {isArchive ? '[ARCHIVE]' : ''}
                     </td>
                     <td className={`p-3 font-black transition-all ${isChange ? 'text-red-500 translate-x-1' : 'text-zinc-400'}`}>
                       {target?.type === 'pointer' ? '0x' + getLiveValue(addr).toString(16).toUpperCase() : getLiveValue(addr).toFixed(target?.type === 'float' ? 2 : 0)}
@@ -205,7 +252,8 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
                           frozen: false,
                           frozenValue: getLiveValue(addr),
                           isEditing: false,
-                          tempValue: getLiveValue(addr).toString()
+                          tempValue: getLiveValue(addr).toString(),
+                          context: target.context
                         }]);
                       }} className="text-[8px] text-zinc-700 group-hover:text-blue-500 font-black uppercase">[Watch]</button>
                     </td>
@@ -225,7 +273,9 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
               <div key={item.address} className={`p-3 border rounded-lg bg-black/40 border-zinc-800`}>
                 <div className="flex justify-between items-start mb-2">
                   <div className="flex flex-col">
-                    <span className={`text-[9px] font-black ${virtualMemoryMap[item.address]?.isStatic ? 'text-green-500' : 'text-blue-400'}`}>0x{item.address}</span>
+                    <span className={`text-[9px] font-black ${item.context === 'archive' ? 'text-yellow-400' : (virtualMemoryMap[item.address]?.isStatic ? 'text-green-500' : 'text-blue-400')}`}>
+                        0x{item.address} {item.context === 'archive' && '(SQ)'}
+                    </span>
                     <span className="text-[7px] text-zinc-600 uppercase font-black">{item.label}</span>
                   </div>
                   <button onClick={() => setStoredAddresses(prev => prev.filter(a => a.address !== item.address))} className="text-zinc-800 hover:text-red-500">×</button>
@@ -247,7 +297,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
                         }}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
-                            onApplyHack(item.key, parseFloat(item.tempValue || '0'));
+                            handleValueUpdate(item, parseFloat(item.tempValue || '0'));
                             const updated = [...storedAddresses];
                             updated[idx].isEditing = false;
                             setStoredAddresses(updated);

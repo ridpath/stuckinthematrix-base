@@ -3,12 +3,12 @@ import { Level } from './types';
 
 export const level13: Level = {
   id: 13,
-  title: "Mutex Race Condition",
-  description: "GOAL: A background thread has locked the exit mutex. Force the mutexLocked boolean to 0.",
+  title: "Concurrency: The Deadlock",
+  description: "An Agent thread holds the `Mutex` (Mutual Exclusion) lock on the door. It will never release it. Manually force the lock state to `FALSE` (0) to seize control.",
   requiredSkill: "Synchronization Hijacking",
   objective: (s) => s.mutexLocked === false,
-  hint: "Find the mutex boolean at offset 0x450. It's set to 1 by a rogue thread. Force it to 0 and freeze it.",
-  tutorPersona: "Analyst: Two threads are fighting for control. One has a lock. Break the lock manually to proceed.",
+  hint: "A Mutex is a 'Occupied' sign. Even if the room is empty, the sign stops you. Tear down the sign.",
+  tutorPersona: "Analyst: Two timelines are fighting for this memory space. The Agent blocked it. Force the boolean to 0.",
   memoryLayout: [
     { key: 'mutexLocked', label: 'SYS_MUTEX_0', type: 'bool', offset: 0x450 }
   ],

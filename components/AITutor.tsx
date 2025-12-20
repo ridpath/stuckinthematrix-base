@@ -17,8 +17,17 @@ const AITutor: React.FC<AITutorProps> = ({ gameState, challenges, onApplyHack })
   const currentLevel = challenges.find(l => l.id === gameState.level) || challenges[0];
   const messages = gameState.chatHistory;
 
-  // Intent Inference logic for UI display
-  const currentMode = messages[messages.length - 1]?.mode || 'Observer';
+  // Determine Persona Mode based on Level Progression
+  let currentMode = 'Observer';
+  let modeColor = 'text-blue-400 border-blue-500/50 bg-blue-900/20';
+  
+  if (gameState.level >= 11 && gameState.level <= 25) {
+    currentMode = 'Tinkerer';
+    modeColor = 'text-yellow-400 border-yellow-500/50 bg-yellow-900/20';
+  } else if (gameState.level > 25) {
+    currentMode = 'Analyst';
+    modeColor = 'text-purple-400 border-purple-500/50 bg-purple-900/20';
+  }
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -35,7 +44,8 @@ const AITutor: React.FC<AITutorProps> = ({ gameState, challenges, onApplyHack })
     const response = await getTutorResponse(
       userMsg,
       JSON.stringify(gameState),
-      currentLevel.tutorPersona
+      currentLevel.tutorPersona,
+      currentMode
     );
 
     setIsTyping(false);
@@ -46,12 +56,12 @@ const AITutor: React.FC<AITutorProps> = ({ gameState, challenges, onApplyHack })
     <div className="flex flex-col h-full bg-[#050505] border border-zinc-900 overflow-hidden font-mono">
       <div className="p-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="text-xs font-black text-green-500 uppercase tracking-widest">Morpheus.ai</span>
-          <div className="px-2 py-0.5 rounded-full bg-blue-900/20 border border-blue-500/50 text-[7px] text-blue-400 font-black uppercase">
-            Mode: {currentMode}
+          <span className="text-xs font-black text-green-500 uppercase tracking-widest">Construct_Uplink // V.1.0</span>
+          <div className={`px-2 py-0.5 rounded-full border text-[7px] font-black uppercase transition-all duration-500 ${modeColor}`}>
+            Phase: {currentMode}
           </div>
         </div>
-        <span className="text-[8px] text-zinc-700">LVL: 0x{gameState.level}</span>
+        <span className="text-[8px] text-zinc-700">NODE: 0x{gameState.level}</span>
       </div>
       
       <div ref={scrollRef} className="flex-1 overflow-auto p-4 space-y-4 custom-scrollbar bg-black/40">
@@ -64,14 +74,14 @@ const AITutor: React.FC<AITutorProps> = ({ gameState, challenges, onApplyHack })
             }`}>
               {m.role === 'model' && (
                 <div className="flex justify-between items-center mb-2 border-b border-green-900/10 pb-1">
-                   <span className="text-[8px] font-black text-green-500 uppercase tracking-widest">TRANSMISSION_INCOMING</span>
+                   <span className="text-[8px] font-black text-green-500 uppercase tracking-widest">OPERATOR</span>
                 </div>
               )}
               {m.text}
             </div>
           </div>
         ))}
-        {isTyping && <div className="text-[9px] text-green-900 animate-pulse font-black px-2 italic">Decrypting Neural Signal...</div>}
+        {isTyping && <div className="text-[9px] text-green-900 animate-pulse font-black px-2 italic">Decrypting Reality Stream...</div>}
       </div>
 
       <div className="p-4 border-t border-zinc-900 bg-black/80 backdrop-blur-sm">
@@ -81,7 +91,7 @@ const AITutor: React.FC<AITutorProps> = ({ gameState, challenges, onApplyHack })
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-            placeholder="Ask Morpheus about the memory structure..."
+            placeholder={`Query the Source (${currentMode})...`}
             className="flex-1 bg-zinc-900/50 border border-zinc-800 rounded-lg px-4 py-2.5 text-xs text-zinc-100 focus:border-green-600 outline-none transition-all"
           />
           <button onClick={handleSend} className="bg-green-700 hover:bg-green-600 px-6 py-2.5 rounded-lg text-[10px] font-black uppercase transition-all shadow-lg text-black">Transmit</button>

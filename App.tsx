@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import GameCanvas from './components/GameCanvas';
 import MemoryScanner from './components/MemoryScanner';
 import HexEditor from './components/HexEditor';
@@ -7,12 +7,83 @@ import SystemMonitor from './components/SystemMonitor';
 import AITutor from './components/AITutor';
 import ScriptTerminal from './components/ScriptTerminal';
 import MorpheusIntro from './components/MorpheusIntro';
+import ExploitWorkshop from './components/ExploitWorkshop';
+import MissionBriefing from './components/MissionBriefing';
+import ContextualSidebar from './components/ContextualSidebar'; 
+import SubliminalText from './components/SubliminalText';
+import ArchiveWindow from './components/ArchiveWindow'; 
+import AgentInterdiction from './components/AgentInterdiction'; 
+import PhreakingLab from './components/PhreakingLab';
 import { GameState } from './types';
 import { CURRICULUM } from './levels';
+import { SIDE_QUESTS } from './sideQuests';
+import { CODEX_ENTRIES } from './constants';
+import { synth } from './utils/audioSynth';
+
+
+// Alert Component for Immersion
+const TraceWarning = ({ level }: { level: number }) => {
+  if (level < 20) return null; // No warning for low trace
+  const opacity = Math.min(0.8, level / 100);
+  
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[60] flex flex-col justify-between" style={{ opacity }}>
+       {/* Top Warning Bar */}
+       <div className="h-2 w-full bg-red-600 shadow-[0_0_20px_#dc2626] animate-pulse"></div>
+       
+       <div className="absolute top-10 right-10 text-red-500 font-black tracking-widest text-4xl opacity-20 rotate-12 uppercase border-4 border-red-500 p-4">
+          Trace Detected
+       </div>
+
+       {/* Vignette */}
+       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_60%,rgba(220,38,38,0.3)_100%)]"></div>
+
+       {/* Bottom Warning Bar */}
+       <div className="h-2 w-full bg-red-600 shadow-[0_0_20px_#dc2626] animate-pulse"></div>
+    </div>
+  );
+};
+
+// BSOD Component
+const BSOD = ({ onRestart }: { onRestart: () => void }) => (
+    <div className="fixed inset-0 z-[500] bg-[#0000AA] text-white font-mono p-16 flex flex-col items-center justify-center cursor-none">
+        <div className="max-w-2xl space-y-4">
+            <div className="bg-white text-[#0000AA] inline-block px-2 font-bold mb-4">Windows</div>
+            <p>A fatal exception 0E has occurred at 0028:C0011E36 in VXD VMM(01) + 00010E36. The current application will be terminated.</p>
+            <ul className="list-disc pl-5 space-y-1">
+                <li>Press any key to terminate the current application.</li>
+                <li>Press CTRL+ALT+DEL again to restart your computer. You will lose any unsaved information in all applications.</li>
+            </ul>
+            <p className="mt-8 text-center animate-pulse">Press any key to continue _</p>
+        </div>
+        <div className="absolute inset-0 z-50" onClick={onRestart} onKeyDown={onRestart} tabIndex={0} autoFocus></div>
+    </div>
+);
+
+// Toast Notification
+interface Toast {
+    id: number;
+    text: string;
+    type: 'success' | 'info' | 'warn' | 'codex';
+}
 
 const App: React.FC = () => {
   const [showIntro, setShowIntro] = useState(true);
+  const [showBriefing, setShowBriefing] = useState(false);
   const [isBreaching, setIsBreaching] = useState(false);
+  const [isAscended, setIsAscended] = useState(false);
+  const prevHealthRef = useRef(100);
+  const [shake, setShake] = useState(false);
+  
+  // Timer for Interdiction Trigger
+  const traceTimerRef = useRef(0);
+  // Cheat Code Buffer
+  const keyBuffer = useRef("");
+  
+  // Notification System
+  const [notifications, setNotifications] = useState<Toast[]>([]);
+  const notifIdRef = useRef(0);
+
   const [gameState, setGameState] = useState<GameState>(() => ({
     level: 1,
     playerX: 50,
@@ -35,7 +106,7 @@ const App: React.FC = () => {
     chatHistory: [{ role: 'model', text: 'Wake up... The Matrix has you.', mode: 'Observer' }],
     gameTick: 0,
     activeTool: 'scanner',
-    monitorTab: 'network',
+    monitorTab: 'overview',
     asmFunctions: [],
     doorLocked: true,
     mutexLocked: true,
@@ -48,36 +119,180 @@ const App: React.FC = () => {
     activeROPChain: [],
     gadgetDatabase: [],
     pointerChainBase: '00401000',
-    luaScript: '-- System Auto-Scan\nprint("Scanning...");',
-    scriptRunning: false
+    luaScript: '-- System Auto-Scan\nfunction main()\n  print("Initializing search...")\nend',
+    scriptRunning: false,
+    integrityCheckTimer: 0,
+    debugDetected: false,
+    espEnabled: false,
+    showHitboxes: false,
+    unlockedCodex: [], // START WITH EMPTY CODEX
+    // Side Quest Init
+    sideQuestIndex: 0,
+    isArchiveOpen: false,
+    archiveMemory: SIDE_QUESTS[0].initialState,
+    // Agent Interdiction State
+    agentInterdictionActive: false,
+    interdictionStage: 0,
+    compliance: 0, // NEW: Tracks alignment with Agents
+    // Phreaking
+    phreakingActive: false,
+    phreakingStage: 0,
+    // Easter Eggs
+    basementOpen: false
   }));
 
   const currentLevel = CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0];
 
+  const getSuggestedTool = (lvlId: number) => {
+      if (lvlId <= 3) return 'scanner';
+      if (lvlId <= 5) return 'hex';
+      if (lvlId <= 8) return 'scanner'; 
+      if (lvlId <= 15) return 'monitor'; 
+      if (lvlId <= 20) return 'asm'; 
+      if (lvlId <= 25) return 'monitor'; 
+      if (lvlId <= 28) return 'scripting'; 
+      if (lvlId >= 31) return 'asm'; 
+      return 'scanner';
+  };
+
+  const suggestedTool = getSuggestedTool(gameState.level);
+
+  const clarity = Math.min(1, (gameState.level - 1) / 44);
+  const scanOpacity = Math.max(0, 0.4 - (clarity * 0.4));
+
+  const addNotification = (text: string, type: 'success' | 'info' | 'warn' | 'codex' = 'info') => {
+      const id = notifIdRef.current++;
+      setNotifications(prev => [...prev.slice(-4), { id, text, type }]); // Keep last 5
+      setTimeout(() => {
+          setNotifications(prev => prev.filter(n => n.id !== id));
+      }, 5000);
+  };
+
+  // --- CHECK CODEX UNLOCKS ---
   useEffect(() => {
-    if (showIntro || isBreaching) return;
+      // Check if current level or state unlocks a codex entry
+      CODEX_ENTRIES.forEach(entry => {
+          if (gameState.level >= entry.requiredLevel && !gameState.unlockedCodex.includes(entry.id)) {
+              setGameState(prev => ({
+                  ...prev,
+                  unlockedCodex: [...prev.unlockedCodex, entry.id]
+              }));
+              addNotification(`NEW KNOWLEDGE ASSIMILATED: ${entry.title}`, 'codex');
+              synth.playSuccess();
+          }
+      });
+  }, [gameState.level, gameState.unlockedCodex]);
+
+  // --- GLOBAL KEY LISTENER FOR CHEAT CODES ---
+  useEffect(() => {
+      const handleGlobalKeys = (e: KeyboardEvent) => {
+          keyBuffer.current += e.key;
+          if (keyBuffer.current.length > 10) keyBuffer.current = keyBuffer.current.slice(-10);
+          
+          // Konami-ish / Elite code: 31337
+          if (keyBuffer.current.includes("31337")) {
+              setGameState(prev => ({ ...prev, basementOpen: true }));
+              keyBuffer.current = "";
+              synth.playSuccess();
+              addNotification("ACCESS GRANTED: THE BASEMENT", 'success');
+          }
+      };
+      window.addEventListener('keydown', handleGlobalKeys);
+      return () => window.removeEventListener('keydown', handleGlobalKeys);
+  }, []);
+
+  // --- TRACE TIMER LOGIC ---
+  useEffect(() => {
+    // If Archive is OPEN and Interdiction NOT active, start tracing
+    let interval: ReturnType<typeof setInterval>;
+    if (gameState.isArchiveOpen && !gameState.agentInterdictionActive) {
+       interval = setInterval(() => {
+          traceTimerRef.current += 1;
+       }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [gameState.isArchiveOpen, gameState.agentInterdictionActive]);
+
+  // Separate Effect for 1-second ticks for trace
+  useEffect(() => {
+      const timer = setInterval(() => {
+          if (gameState.isArchiveOpen && !gameState.agentInterdictionActive) {
+              traceTimerRef.current += 1;
+              // Trigger at 60 seconds of dwell time
+              if (traceTimerRef.current > 60) {
+                  setGameState(prev => ({ ...prev, agentInterdictionActive: true, isArchiveOpen: false }));
+                  traceTimerRef.current = 0;
+                  synth.playGlitch(); // Jumpscare audio
+              }
+          } else {
+              // Cool down trace if not in archive
+              if (traceTimerRef.current > 0) traceTimerRef.current -= 0.5;
+          }
+      }, 1000);
+      return () => clearInterval(timer);
+  }, [gameState.isArchiveOpen, gameState.agentInterdictionActive]);
+
+
+  useEffect(() => {
+    // Audio: Update background hum based on clarity (Level)
+    synth.updateHum(clarity);
+
+    if (gameState.health < prevHealthRef.current) {
+        setShake(true);
+        synth.playGlitch(); // Audio Feedback
+        setTimeout(() => setShake(false), 500);
+    }
+    prevHealthRef.current = gameState.health;
+  }, [gameState.health, clarity]);
+
+  useEffect(() => {
+     if (!showIntro) setShowBriefing(true);
+  }, [showIntro, gameState.level]);
+
+  useEffect(() => {
+    if (showIntro || showBriefing || isBreaching || isAscended || gameState.agentInterdictionActive || gameState.isGameOver) return;
+
     const timer = window.setInterval(() => {
       setGameState(prev => {
         if (prev.isGameOver) return prev;
-        const update: Partial<GameState> = { gameTick: prev.gameTick + 1 };
         
-        // Physics for Conveyors (Level 8)
+        let update: Partial<GameState> = { gameTick: prev.gameTick + 1 };
+        
+        // Game Over Check
+        if (prev.health <= 0) {
+            synth.playGlitch();
+            return { ...prev, health: 0, isGameOver: true };
+        }
+
+        if (currentLevel.update) {
+          const levelUpdate = currentLevel.update(prev);
+          update = { ...update, ...levelUpdate };
+        }
+
         const onPlatform = prev.platforms.find(p => 
           prev.playerX > p.x && prev.playerX < p.x + p.width && 
           prev.playerY + 18 > p.y && prev.playerY + 18 < p.y + p.height
         );
+        
+        // --- LEVEL 8 CONVEYOR LOGIC UPDATE ---
         if (onPlatform?.type === 'conveyor') {
-           update.playerX = prev.playerX - prev.score; // Using score as velocity proxy
+           update.playerX = prev.playerX - prev.score; 
         }
 
-        // Hazard collision
         prev.hazards.forEach(h => {
           if (prev.playerX < h.x + h.width && prev.playerX + 18 > h.x && prev.playerY < h.y + h.height && prev.playerY + 18 > h.y) {
-            if (prev.gameTick % 20 === 0) update.health = Math.max(0, prev.health - h.damage);
+            // Damage calculation
+            if (h.type !== 'firewall' && prev.gameTick % 20 === 0) {
+                update.health = Math.max(0, prev.health - h.damage);
+            }
           }
         });
 
         if (currentLevel.objective(prev) && prev.playerX > 700) {
+           if (prev.level === 45) {
+             setIsAscended(true);
+             return prev;
+           }
            setIsBreaching(true);
            return prev;
         }
@@ -85,10 +300,11 @@ const App: React.FC = () => {
       });
     }, 40);
     return () => clearInterval(timer);
-  }, [gameState.level, currentLevel, showIntro, isBreaching]);
+  }, [gameState.level, currentLevel, showIntro, showBriefing, isBreaching, isAscended, gameState.agentInterdictionActive, gameState.isGameOver]);
 
   useEffect(() => {
     if (isBreaching) {
+       synth.playSuccess(); // Audio Feedback on Level Complete
        const t = setTimeout(() => {
           setGameState(prev => {
             const nextLvlId = prev.level + 1;
@@ -108,107 +324,321 @@ const App: React.FC = () => {
             };
           });
           setIsBreaching(false);
-       }, 1500);
+          setShowBriefing(true); 
+       }, 2000); 
        return () => clearTimeout(t);
     }
   }, [isBreaching]);
 
-  const handleHack = (key: string, value: any) => setGameState(prev => ({ ...prev, [key]: value }));
+  const handleHack = (key: string, value: any) => {
+      synth.playScan(1200); // High pitch blip on modification
+      setGameState(prev => ({ ...prev, [key]: value }));
+      
+      // Generate Notification
+      let valDisplay = value.toString();
+      if (typeof value === 'object') valDisplay = "[DATA_STRUCT]";
+      if (valDisplay.length > 20) valDisplay = valDisplay.substring(0, 20) + "...";
+      addNotification(`PATCH APPLIED: ${key.toUpperCase()} -> ${valDisplay}`, 'success');
+  };
+
+  const handleAdvanceArchive = () => {
+    setGameState(prev => {
+       const nextIndex = (prev.sideQuestIndex + 1) % SIDE_QUESTS.length;
+       addNotification(`LOADING ARCHIVE ID: ${nextIndex}`, 'info');
+       return {
+          ...prev,
+          sideQuestIndex: nextIndex,
+          archiveMemory: SIDE_QUESTS[nextIndex].initialState
+       }
+    });
+  };
+
+  const handleRestartLevel = () => {
+      setGameState(prev => ({
+          ...prev,
+          health: 100,
+          playerX: 50,
+          isGameOver: false,
+          ...currentLevel.initialState
+      }));
+      synth.init();
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (showIntro || isBreaching) return;
+    if (showIntro || showBriefing || isBreaching || isAscended || gameState.agentInterdictionActive || gameState.isGameOver) return;
+    
+    // Init audio on first interaction if not already started
+    if (!synth.ctx) synth.init();
+
     const step = 20;
     setGameState(prev => {
       let { playerX, playerY, ammo } = prev;
-      if (e.key === 'ArrowUp') playerY -= step;
-      if (e.key === 'ArrowDown') playerY += step;
-      if (e.key === 'ArrowLeft') playerX -= step;
-      if (e.key === 'ArrowRight') playerX += step;
+      let nextX = playerX;
+      let nextY = playerY;
+
+      if (e.key === 'ArrowUp') nextY -= step;
+      if (e.key === 'ArrowDown') nextY += step;
+      if (e.key === 'ArrowLeft') nextX -= step;
+      if (e.key === 'ArrowRight') nextX += step;
+      
+      const hitWall = prev.hazards.find(h => 
+          h.type === 'firewall' &&
+          nextX < h.x + h.width && nextX + 18 > h.x &&
+          nextY < h.y + h.height && nextY + 18 > h.y
+      );
+
+      if (!hitWall) {
+          playerX = nextX;
+          playerY = nextY;
+      } else {
+          synth.playGlitch(); 
+      }
+
       if (e.key === ' ' && prev.level === 3) ammo = Math.max(0, ammo - 1);
 
       return { ...prev, playerX, playerY, ammo };
     });
   };
 
+  const currentFlag = `FLAG{LVL${gameState.level}_${currentLevel.title.replace(/\s+/g, '_').toUpperCase()}_${gameState.baseAddress}}`;
+
+  const agentFilterStyle: React.CSSProperties = {
+      '--scan-opacity': scanOpacity,
+      filter: gameState.compliance > 0 
+        ? `grayscale(${gameState.compliance * 100}%) brightness(${100 + gameState.compliance * 20}%) hue-rotate(180deg)` 
+        : 'none',
+      transition: 'filter 1s ease-in-out'
+  } as React.CSSProperties;
+
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#050505] text-zinc-300 overflow-hidden font-mono focus:outline-none" onKeyDown={handleKeyDown} tabIndex={0}>
-      {showIntro && <MorpheusIntro onStart={() => setShowIntro(false)} />}
+    <div 
+      className={`h-screen w-screen flex flex-col bg-[#050505] text-zinc-300 overflow-hidden font-mono focus:outline-none crt ${shake ? 'shake' : ''}`} 
+      onKeyDown={handleKeyDown} 
+      tabIndex={0}
+      style={agentFilterStyle}
+      onClick={() => synth.init()} 
+    >
+      <TraceWarning level={traceTimerRef.current * 1.6} />
       
+      {/* GLOBAL NOTIFICATIONS */}
+      <div className="fixed bottom-12 right-4 z-[90] flex flex-col gap-2 pointer-events-none">
+          {notifications.map(n => (
+              <div key={n.id} className={`bg-black/80 border-l-4 px-4 py-2 shadow-lg backdrop-blur text-[10px] font-bold uppercase tracking-widest animate-fade-in-up ${n.type === 'success' ? 'border-green-500 text-green-400' : (n.type === 'codex' ? 'border-purple-500 text-purple-400' : 'border-blue-500 text-blue-400')}`}>
+                  {n.type === 'success' ? '>> ' : (n.type === 'codex' ? 'Ω ' : '> ')} {n.text}
+              </div>
+          ))}
+      </div>
+
+      {/* GAME OVER BSOD */}
+      {gameState.isGameOver && <BSOD onRestart={handleRestartLevel} />}
+
+      {showIntro && <MorpheusIntro onStart={() => {
+          synth.init();
+          synth.playSuccess();
+          setShowIntro(false);
+      }} />}
+      
+      {showBriefing && !showIntro && !isBreaching && !gameState.agentInterdictionActive && !gameState.isGameOver && (
+        <MissionBriefing level={currentLevel} onAccept={() => {
+            synth.playScan(600);
+            setShowBriefing(false);
+            handleHack('activeTool', suggestedTool);
+        }} />
+      )}
+      
+      {/* AGENT INTERDICTION OVERLAY (Priority High) */}
+      {gameState.agentInterdictionActive && !gameState.phreakingActive && (
+          <div className="relative z-[200]">
+             <AgentInterdiction 
+                gameState={gameState}
+                onProgress={(stage) => handleHack('interdictionStage', stage)}
+                onSuccess={() => {
+                    setGameState(prev => ({ 
+                        ...prev, 
+                        agentInterdictionActive: false, 
+                        interdictionStage: 0,
+                        isArchiveOpen: false, 
+                        compliance: 0 
+                    }));
+                    synth.playSuccess();
+                    addNotification("INTERDICTION NEUTRALIZED", 'success');
+                }}
+             />
+             <div className="fixed bottom-10 right-10 z-[210]">
+                 <button 
+                    onClick={() => handleHack('phreakingActive', true)}
+                    className="bg-amber-700/80 border-4 border-amber-500 w-16 h-24 flex items-center justify-center animate-pulse shadow-[0_0_30px_#f59e0b] hover:scale-110 transition-transform"
+                    title="EMERGENCY ANALOG LINE"
+                 >
+                     <div className="text-2xl">☎️</div>
+                 </button>
+             </div>
+          </div>
+      )}
+
+      {/* PHREAKING LAB OVERLAY */}
+      {gameState.phreakingActive && (
+          <PhreakingLab 
+             onClose={() => handleHack('phreakingActive', false)}
+             onSuccess={() => {
+                 setGameState(prev => ({ 
+                     ...prev, 
+                     phreakingActive: false, 
+                     agentInterdictionActive: false, // Bypass success
+                     interdictionStage: 0,
+                     isArchiveOpen: false
+                 }));
+                 synth.playSuccess();
+                 addNotification("ANALOG BYPASS SUCCESSFUL", 'success');
+             }}
+          />
+      )}
+
+      {/* SIDE QUEST WINDOW (THE ARCHIVES) */}
+      {gameState.isArchiveOpen && !gameState.agentInterdictionActive && !gameState.phreakingActive && (
+         <ArchiveWindow 
+            gameState={gameState} 
+            onClose={() => handleHack('isArchiveOpen', false)} 
+            onAdvance={handleAdvanceArchive}
+         />
+      )}
+      
+      {/* SECRET BASEMENT */}
+      {gameState.basementOpen && (
+          <div className="fixed inset-0 z-[300] bg-[#1a1a1a] flex flex-col items-center justify-center font-mono text-zinc-400 p-8">
+              <div className="max-w-4xl w-full border border-zinc-700 bg-black p-8 shadow-2xl relative overflow-hidden">
+                  <button onClick={() => handleHack('basementOpen', false)} className="absolute top-4 right-4 text-zinc-600 hover:text-white">X</button>
+                  <pre className="text-[10px] leading-[10px] font-bold text-green-700 mb-8 whitespace-pre">
+{`
+   __   __     ______     ______   __  __     ______    
+  /\\ "-.\\ \\   /\\  ___\\   /\\__  _\\ /\\ \\/\\ \\   /\\  ___\\   
+  \\ \\ \\-.  \\  \\ \\  __\\   \\/_/\\ \\/ \\ \\ \\_\\ \\  \\ \\___  \\  
+   \\ \\_\\\\"\\_\\  \\ \\_____\\    \\ \\_\\  \\ \\_____\\  \\/\\_____\\ 
+    \\/_/ \\/_/   \\/_____/     \\/_/   \\/_____/   \\/_____/ 
+`}
+                  </pre>
+                  <h2 className="text-2xl text-white font-bold mb-4">THE BASEMENT</h2>
+                  <p className="mb-4">You found the safehouse. Only the old guard knows this frequency.</p>
+                  <div className="grid grid-cols-2 gap-8 text-xs">
+                      <div className="border border-zinc-800 p-4">
+                          <h3 className="text-green-500 font-bold mb-2">CREDITS</h3>
+                          <ul className="space-y-1">
+                              <li>CODE: RIDPATH</li>
+                              <li>LORE: THE MENTOR</li>
+                              <li>AUDIO: MA BELL</li>
+                              <li>VISUALS: CULT OF THE DEAD COW</li>
+                          </ul>
+                      </div>
+                      <div className="border border-zinc-800 p-4">
+                          <h3 className="text-green-500 font-bold mb-2">SUPPLIES</h3>
+                          <button onClick={() => { handleHack('health', 9999); synth.playSuccess(); }} className="block w-full text-left hover:bg-zinc-900 px-2 py-1 text-yellow-500">
+                             &gt; Refill Health (Pizza)
+                          </button>
+                          <button onClick={() => { handleHack('ammo', 9999); synth.playSuccess(); }} className="block w-full text-left hover:bg-zinc-900 px-2 py-1 text-yellow-500">
+                             &gt; Refill Ammo (Jolt Cola)
+                          </button>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      )}
+
       {isBreaching && (
         <div className="fixed inset-0 z-[100] bg-black/95 flex flex-col items-center justify-center animate-pulse">
-           <div className="text-4xl font-black text-green-500 italic glitch-text tracking-[0.4em]">BREACH_SUCCESS</div>
-           <div className="text-[10px] text-zinc-700 uppercase mt-4">Generating Node Identity 0x{gameState.baseAddress}</div>
+           <div className="text-5xl font-black text-green-500 italic glitch-text tracking-[0.2em] mb-8">BREACH_SUCCESS</div>
+           <div className="bg-green-900/20 border-2 border-green-500 px-8 py-4 rounded relative overflow-hidden">
+               <div className="absolute top-0 left-0 w-full h-full bg-green-500/10 animate-scan"></div>
+               <div className="text-[10px] text-green-400 font-bold uppercase mb-2 text-center">Capture The Flag</div>
+               <div className="text-xl font-mono text-white tracking-widest">{currentFlag}</div>
+           </div>
+           <div className="text-[10px] text-zinc-600 uppercase mt-8">Establishing Link to Node {gameState.level + 1}...</div>
         </div>
       )}
 
-      {gameState.isGameOver && (
-        <div className="fixed inset-0 z-[110] bg-black flex flex-col items-center justify-center">
-           <div className="text-green-500 font-black text-2xl mb-4 uppercase tracking-[0.5em]">System_Mastery_Achieved</div>
-           <div className="text-zinc-600 text-[10px] uppercase">You are now a ghost in the machine.</div>
-           <button onClick={() => window.location.reload()} className="mt-12 px-8 py-3 border border-green-500 text-green-500 hover:bg-green-500 hover:text-black transition-all">Re-Enter Matrix</button>
+      {isAscended && (
+        <div className="fixed inset-0 z-[120] bg-white flex flex-col items-center justify-center text-black font-serif transition-opacity duration-[2000ms]">
+           <div className="max-w-3xl text-center space-y-12 p-12 animate-fade-in-up relative">
+              <div className="space-y-6 z-10 relative">
+                  <p className="text-2xl italic leading-loose text-zinc-800 font-light">"The code you see is made of the same stuff as the mind that sees it."</p>
+                  <p className="text-4xl font-bold tracking-[0.2em] uppercase text-zinc-900">The machine has stopped.<br/><span className="text-green-600 block mt-4">You remain.</span></p>
+              </div>
+              <button onClick={() => window.location.reload()} className="mt-16 px-12 py-4 border border-zinc-900 text-xs uppercase tracking-widest hover:bg-black hover:text-white transition-all duration-500">Re-enter the Dream</button>
+           </div>
         </div>
       )}
 
-      <header className="h-14 border-b border-zinc-900 bg-black px-8 flex items-center justify-between">
-        <div className="text-green-500 font-black tracking-widest uppercase italic">{gameState.title}</div>
+      <header className="h-14 border-b border-zinc-900 bg-[#080808] px-8 flex items-center justify-between z-10 relative">
+        <div className="flex items-center gap-4">
+           <div className="text-green-500 font-black tracking-widest uppercase italic glitch-text text-lg">{gameState.title}</div>
+           <button 
+             onClick={() => handleHack('espEnabled', !gameState.espEnabled)}
+             className={`text-[8px] font-bold px-2 py-0.5 rounded border transition-all uppercase ${gameState.espEnabled ? 'bg-yellow-900/40 text-yellow-500 border-yellow-600' : 'border-zinc-800 text-zinc-700 hover:border-zinc-600'}`}
+           >
+             {gameState.espEnabled ? 'ESP: ON' : 'ESP: OFF'}
+           </button>
+           
+           <button 
+             onClick={() => handleHack('isArchiveOpen', !gameState.isArchiveOpen)}
+             className={`text-[8px] font-bold px-2 py-0.5 rounded border transition-all uppercase ml-2 ${gameState.isArchiveOpen ? 'bg-blue-900/40 text-blue-400 border-blue-600 shadow-[0_0_10px_#3b82f6]' : 'border-zinc-800 text-zinc-700 hover:border-zinc-600'}`}
+           >
+             {gameState.isArchiveOpen ? 'ARCHIVES: OPEN' : 'ARCHIVES: CLOSED'}
+           </button>
+        </div>
         <div className="flex gap-1">
           {['scanner', 'hex', 'monitor', 'asm', 'scripting', 'tutor'].map(tool => (
             <button key={tool} onClick={() => handleHack('activeTool', tool)}
-              className={`text-[8px] uppercase font-black px-4 py-1.5 border transition-all ${gameState.activeTool === tool ? 'bg-green-600 text-black border-green-400 shadow-[0_0_15px_rgba(0,255,0,0.2)]' : 'border-zinc-800 text-zinc-600 hover:text-green-400'}`}>
-              {tool}
+              className={`text-[9px] uppercase font-black px-4 py-1.5 border transition-all relative overflow-hidden group 
+                ${gameState.activeTool === tool ? 'bg-green-600 text-black border-green-400 shadow-[0_0_15px_rgba(0,255,0,0.4)]' : 'border-zinc-800 text-zinc-600 hover:text-green-400 hover:border-zinc-700'}
+                ${suggestedTool === tool && gameState.activeTool !== tool ? 'animate-pulse border-green-800 text-green-700' : ''}
+              `}>
+              {suggestedTool === tool && <div className="absolute top-0 right-0 w-1.5 h-1.5 bg-green-500 rounded-full shadow-[0_0_5px_#22c55e]"></div>}
+              {tool === 'asm' ? 'DEBUG/ASM' : tool}
             </button>
           ))}
         </div>
       </header>
 
-      <main className="flex-1 flex p-4 gap-4 overflow-hidden">
-        <aside className="w-80 flex flex-col bg-black/40 border border-zinc-900 rounded-xl p-6">
-           <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[9px] font-black text-green-900 uppercase tracking-widest">Active_Target</h2>
-              <span className="text-[7px] text-zinc-800 font-black">NODE_ID: {gameState.level}</span>
-           </div>
-           <div className="space-y-4">
-              <div className="p-3 border border-zinc-900 rounded bg-zinc-900/10">
-                 <div className="text-[8px] text-zinc-600 uppercase mb-1">Mission Objective</div>
-                 <div className="text-[10px] text-zinc-300 font-bold leading-relaxed">{currentLevel.title}</div>
-                 <div className="text-[9px] text-zinc-500 mt-2 italic">{currentLevel.description}</div>
-              </div>
-              <div className="p-3 border border-zinc-800 rounded bg-black">
-                 <div className="text-[8px] text-green-900 uppercase mb-1">Strategic Hint</div>
-                 <div className="text-[9px] text-zinc-500 leading-relaxed">{currentLevel.hint}</div>
-              </div>
-           </div>
-           <div className="mt-auto pt-4 border-t border-zinc-900">
-              <div className="text-[7px] text-zinc-800 uppercase font-black mb-2">Technical Prerequisite</div>
-              <div className="text-[9px] text-zinc-400 font-black bg-zinc-900/40 p-2 border border-zinc-800 rounded">{currentLevel.requiredSkill}</div>
-           </div>
-        </aside>
+      <main className="flex-1 flex p-4 gap-4 overflow-hidden relative z-0">
+        
+        <ContextualSidebar gameState={gameState} currentLevel={currentLevel} />
 
-        <section className="flex-1 flex flex-col gap-4">
-          <div className="h-[320px]">
+        <section className="flex-1 flex flex-col gap-4 min-w-0">
+          <div className="h-[300px] shrink-0 border border-zinc-900 rounded-xl overflow-hidden shadow-2xl relative">
+             <div className="absolute top-2 right-2 z-20 flex gap-2">
+                 <div className="bg-black/60 backdrop-blur px-2 py-1 rounded border border-zinc-800 text-[8px] text-zinc-400">
+                    CAM_01 [LIVE]
+                 </div>
+             </div>
              <GameCanvas gameState={gameState} onTick={() => {}} />
           </div>
-          <div className="flex-1 min-h-0 bg-black/60 border border-zinc-900 rounded-xl overflow-hidden relative shadow-2xl">
+          <div className="flex-1 min-h-0 bg-[#080808] border border-zinc-900 rounded-xl overflow-hidden relative shadow-2xl flex flex-col">
             {gameState.activeTool === 'scanner' && <MemoryScanner gameState={gameState} onApplyHack={handleHack} />}
             {gameState.activeTool === 'hex' && <HexEditor gameState={gameState} onApplyHack={handleHack} />}
             {gameState.activeTool === 'monitor' && <SystemMonitor gameState={gameState} onUpdateTab={(t) => handleHack('monitorTab', t)} />}
             {gameState.activeTool === 'tutor' && <AITutor gameState={gameState} challenges={CURRICULUM} onApplyHack={handleHack} />}
             {gameState.activeTool === 'scripting' && <ScriptTerminal gameState={gameState} onApplyHack={handleHack} />}
+            {gameState.activeTool === 'asm' && <ExploitWorkshop gameState={gameState} onApplyHack={handleHack} />}
           </div>
         </section>
       </main>
 
-      <footer className="h-10 bg-black border-t border-zinc-900 px-8 flex items-center justify-between text-[8px] font-bold text-zinc-600 uppercase">
-        <div className="flex gap-8">
-           <span>ESP: <span className="text-blue-500">{gameState.esp}</span></span>
-           <span>HEALTH: <span className="text-green-500">{gameState.health}</span></span>
-           <span>STACK_SZ: <span className="text-zinc-300">{gameState.stack.length}</span></span>
-        </div>
-        <div className="flex gap-4">
-           <span>BASE: 0x{gameState.baseAddress}</span>
-           <span className="text-zinc-800">|</span>
-           <span className="text-green-900 animate-pulse">Neural_Sync_Active</span>
-        </div>
+      {/* FOOTER */}
+      <footer className="h-8 bg-[#050505] border-t border-zinc-900 px-4 flex items-center justify-between text-[10px] font-bold text-zinc-400 uppercase z-10 relative">
+         <div className="flex gap-6">
+             <span className="hover:text-zinc-200 transition-colors cursor-help">
+                <SubliminalText text="MEM_USAGE: 45%" altText="EGO_ATTACHMENT: 99%" />
+             </span>
+             <span className="hover:text-zinc-200 transition-colors cursor-help">
+                <SubliminalText text="CPU_LOAD: 12%" altText="THOUGHT_NOISE: 12%" />
+             </span>
+             <span className="text-zinc-500">SESSION_ID: {gameState.baseAddress.substring(0,6)}</span>
+         </div>
+         <div className="flex items-center gap-2">
+             <span className="w-1.5 h-1.5 bg-green-700 rounded-full animate-pulse"></span>
+             <span className="text-green-700 tracking-wider">
+                <SubliminalText text="SECURE_CONNECTION" altText="REALITY_TUNNEL_ACTIVE" />
+             </span>
+         </div>
       </footer>
     </div>
   );

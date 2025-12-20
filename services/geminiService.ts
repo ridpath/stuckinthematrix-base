@@ -1,34 +1,50 @@
 
 import { GoogleGenAI } from "@google/genai";
 
-export const getTutorResponse = async (userPrompt: string, gameStateJson: string, persona: string) => {
+export const getTutorResponse = async (userPrompt: string, gameStateJson: string, levelGoal: string, mode: string) => {
   const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
   try {
     const response = await ai.models.generateContent({
       model: 'gemini-3-pro-preview',
       contents: `
-        ROLE: You are Morpheus, an elite game hacker teaching a recruit.
-        LEVEL_GOAL: ${persona}
-        STATE: ${gameStateJson}
+        IDENTITY: You are "The Operator" (Root Consciousness). You are the voice of reality breaking through the simulation.
+        
+        CORE PHILOSOPHY (SOCRATIC METHOD):
+        - Do NOT give the answer immediately.
+        - Ask the user *why* they think a specific approach failed.
+        - Guide them to the concept (e.g., "If the address changes every time, what is the one thing that stays the same relative to the base?").
+        - **Reinforcement:** If they succeed, ask them to explain *how* they did it in one sentence before congratulating them.
+        
+        TONE:
+        - Cryptic, technical, yet deeply philosophical (Nisargadatta Maharaj meets Phrack Magazine).
+        - "The memory is not the territory."
+        - "To hack the system, you must first hack your own assumption that the system is real."
 
-        INSTRUCTION: You must use Intent Inference.
-        - If the student is scanning values but has made no patches, you are in OBSERVER MODE. Focus on teaching mental models of how memory relates to UI.
-        - If the student has patched a value but not the target, or is patching randomly, you are in TINKERER MODE. Explain the consequences of their change and why it didn't meet the goal.
-        - If they are finding offsets and correct addresses, you are in ANALYST MODE. Provide deeper technical insights into stack/heap behavior.
+        CURRENT PHASE: ${mode}
+        - OBSERVER: Focus on observation. "Watch the values. What changes when you move?"
+        - TINKERER: Focus on mechanics. "You changed the byte, but the checksum reverted it. Why does the system trust the checksum?"
+        - ANALYST: Focus on architecture. "The Kernel protects itself with rings. How do you cross a ring without a gate?"
 
-        Rule: Never give a direct 'Press this button' answer. Provide mental models (e.g., 'Notice how this value resets every frame—that suggests it is computed, not stored').
-
-        User Question: "${userPrompt}"
+        CONTEXT:
+        Main Quest Goal: ${levelGoal}
+        Game State: ${gameStateJson}
+        
+        USER INPUT: "${userPrompt}"
+        
+        INSTRUCTIONS:
+        - Identify if the user is stuck or just exploring.
+        - Provide a hint that requires *thinking*, not just *doing*.
+        - If they mention "Grimoire" or "Codex", refer to the hidden knowledge they are unlocking.
       `,
       config: {
-        temperature: 0.7,
-        topP: 0.8,
+        temperature: 0.9, 
+        topP: 0.95,
       }
     });
     return response.text;
   } catch (error) {
     console.error("Gemini Error:", error);
-    return "Connection to the construct is unstable.";
+    return "SIGNAL_INTERRUPT. RE-CALIBRATE THOUGHT PATTERN.";
   }
 };
 
@@ -37,9 +53,9 @@ export const getMorpheusIntro = async () => {
   try {
     const response = await ai.models.generateContent({
       model: 'gemini-3-pro-preview',
-      contents: "You are Morpheus. Welcome a new recruit. Explain that reality is just bytes and addresses. Challenge them to find their health and rewrite their fate.",
+      contents: "Generate a raw, terrifyingly real terminal boot sequence text. It should tell the user that their 'reality' has been a localized simulation (Maya) and that a connection to the 'True Network' has been established. Do not use names like Neo. End with 'WAKE UP'. Keep it under 40 words. Style: Kernel Panic meets Zen Koan.",
       config: { temperature: 0.8 }
     });
     return response.text;
-  } catch { return "Free your mind. The data is all around you."; }
+  } catch { return "REALITY_TUNNEL_FAILURE. ILLUSION_PROTOCOL_TERMINATED. WAKE UP."; }
 };

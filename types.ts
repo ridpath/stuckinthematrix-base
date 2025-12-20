@@ -1,5 +1,5 @@
 
-export type DataType = 'int' | 'float' | 'bool' | 'pointer' | 'byte' | 'string';
+export type DataType = 'int' | 'float' | 'bool' | 'pointer' | 'byte' | 'string' | 'vector3';
 
 export interface MemoryTarget {
   key: string;
@@ -9,12 +9,24 @@ export interface MemoryTarget {
   isStatic?: boolean;
 }
 
+export interface SideQuest {
+  id: number;
+  title: string;
+  filename: string;
+  description: string;
+  objective: (state: GameState) => boolean;
+  memoryLayout: MemoryTarget[];
+  initialState: Record<string, any>;
+  component: React.FC<{ state: any }>; // The visual "Target App"
+}
+
 export interface Level {
   id: number;
   title: string;
   description: string;
   requiredSkill: string;
   objective: (state: GameState) => boolean;
+  update?: (state: GameState) => Partial<GameState>;
   hint: string;
   tutorPersona: string; 
   memoryLayout: MemoryTarget[];
@@ -43,7 +55,7 @@ export interface Platform {
   y: number;
   width: number;
   height: number;
-  type: 'static' | 'moving_h' | 'moving_v' | 'vanishing' | 'conveyor' | 'function' | 'table' | 'index' | 'branch' | 'pointer_node' | 'stack_block' | 'heap_block';
+  type: 'static' | 'moving_h' | 'moving_v' | 'vanishing' | 'conveyor' | 'function' | 'table' | 'index' | 'branch' | 'pointer_node' | 'stack_block' | 'heap_block' | 'jump_pad' | 'trampoline';
 }
 
 export interface Hazard {
@@ -64,11 +76,15 @@ export interface Packet {
   isMalicious: boolean;
   progress: number;
   lane: number;
+  payload?: string; // Added for packet editing
 }
 
 export interface ASMInstruction {
   address: string;
   instruction: string;
+  bytes: string;
+  opcodes?: string;
+  explanation?: string; // Educational reinforcement
 }
 
 export interface ASMFunction {
@@ -82,7 +98,16 @@ export interface Gadget {
   type: 'pop' | 'mov' | 'arithmetic' | 'syscall' | 'pivot';
 }
 
+export interface CodexEntry {
+  id: string;
+  title: string;
+  category: 'MEM' | 'ASM' | 'NET' | 'KER';
+  content: string;
+  requiredLevel: number;
+}
+
 export interface GameState {
+  // --- MAIN QUEST STATE ---
   level: number;
   playerX: number;
   playerY: number;
@@ -110,13 +135,48 @@ export interface GameState {
   mutexLocked: boolean;
   title: string;
   githubUrl: string;
+  multiStageStatus: boolean[];
   eip: string;
   esp: string;
   payload: string;
   activeROPChain: string[];
   gadgetDatabase: Gadget[];
-  multiStageStatus: boolean[];
   pointerChainBase: string;
   luaScript: string;
   scriptRunning: boolean;
+  
+  // Advanced fields
+  integrityCheckTimer?: number;
+  debugDetected?: boolean;
+  jumpTableCorrupted?: boolean;
+  serialInput?: string;
+  xorKey?: number;
+  canaryValue?: number;
+  libcBase?: string;
+  kernelMode?: boolean;
+  relroLevel?: 'NONE' | 'PARTIAL' | 'FULL';
+  
+  // Knowledge Reinforcement
+  unlockedCodex: string[]; // IDs of unlocked entries
+
+  // Visual Debugging
+  espEnabled: boolean;
+  showHitboxes: boolean;
+
+  // --- SIDE QUEST STATE (The Archives) ---
+  sideQuestIndex: number; // Current Side Quest (0-40)
+  isArchiveOpen: boolean; // Is the window visible?
+  archiveMemory: Record<string, any>; // Separate memory space for side quests
+
+  // --- AGENT INTERDICTION (MalwareTech Scenario) ---
+  agentInterdictionActive: boolean; // Has the player been traced?
+  interdictionStage: number; // 0-10 (11 Labs total)
+  compliance: number; // 0.0 to 1.0 (How much are you working for the Agents?)
+
+  // --- PHREAKING (Easter Egg / Bypass) ---
+  phreakingActive: boolean;
+  phreakingStage: number; // 0: BlueBox, 1: RedBox, 2: WarDial
+  
+  // --- EASTER EGGS ---
+  basementOpen: boolean; // The '31337' secret room
 }

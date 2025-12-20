@@ -3,17 +3,17 @@ import { Level } from './types';
 
 export const level7: Level = {
   id: 7,
-  title: "Conditional Gates",
-  description: "GOAL: The exit is locked behind a Red and Blue door. Manipulate your inventory or the door-locked boolean at Offset 0x60.",
+  title: "Logic Gates: State Manipulation",
+  description: "A locked door blocks the path. You can find the key, OR you can simply edit the 'doorLocked' state directly in memory.",
   requiredSkill: "State Manipulation",
   objective: (s) => s.doorLocked === false,
-  hint: "You can find the keys (inventory) or simply find the 'doorLocked' boolean and set it to 0.",
-  tutorPersona: "Observer Mode: Notice how the door doesn't move. Tinkerer: You added a key but it's the wrong color. Analyst: The door is just a jump instruction. Find the boolean controlling it.",
+  hint: "Why search for a key when you can remove the lock? Find the boolean controlling the door state.",
+  tutorPersona: "The Keymaker: There are doors that do not open. But these doors are made of code. Change the state from Closed (1) to Open (0).",
   memoryLayout: [
-    { key: 'doorLocked', label: 'SYS_DOOR_LOCK', type: 'bool', offset: 0x60 },
-    { key: 'inventory', label: 'INV_SLOT_0', type: 'string', offset: 0x80 }
+    { key: 'doorLocked', label: 'LOCK_STATE', type: 'bool', offset: 0x60 },
+    { key: 'inventory', label: 'POCKET_CONTENTS', type: 'string', offset: 0x80 }
   ],
-  initialState: { doorLocked: true, inventory: ['NONE'] },
+  initialState: { doorLocked: true, inventory: ['LINT'] },
   platforms: [
     { id: 'p1', x: 0, y: 280, width: 300, height: 40, type: 'static' },
     { id: 'p2', x: 350, y: 280, width: 450, height: 40, type: 'static' }

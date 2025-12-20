@@ -1,162 +1,433 @@
 
-import React, { useState } from 'react';
-import { GameState } from '../types';
+import React, { useMemo, useState, useEffect } from 'react';
+import { GameState, Packet } from '../types';
+import { CURRICULUM } from '../levels';
+import { SIDE_QUESTS } from '../sideQuests';
 
 interface SystemMonitorProps {
   gameState: GameState;
   onUpdateTab: (tab: string) => void;
+  onModifyPacket?: (id: string, newPayload: string) => void;
 }
 
-const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab }) => {
+const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, onModifyPacket }) => {
   const tabs = [
+    { id: 'overview', label: 'Sys_Diag', lvl: 0 },
+    { id: 'struct', label: 'Class_Dump', lvl: 5 },
+    { id: 'memory_map', label: 'Mem_Map', lvl: 3 }, // Renamed from Pointers
     { id: 'network', label: 'Net_Sniff', lvl: 9 },
+    { id: 'handles', label: 'Handles', lvl: 15 },
     { id: 'solver', label: 'C_Solver', lvl: 21 },
-    { id: 'pointers', label: 'Ptr_Map', lvl: 28 },
-    { id: 'git', label: 'Git_VCS', lvl: 11 },
-    { id: 'api', label: 'API_Tool', lvl: 12 },
-    { id: 'regex', label: 'Regex_Ptn', lvl: 14 }
+    { id: 'watchdog', label: 'Watchdog', lvl: 0 },
   ];
 
-  const [serialIn, setSerialIn] = useState('');
+  const currentLevel = useMemo(() => CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0], [gameState.level]);
+  const currentSideQuest = SIDE_QUESTS[gameState.sideQuestIndex] || SIDE_QUESTS[0];
+  
+  const [editingPacket, setEditingPacket] = useState<Packet | null>(null);
+  const [packetEditBuffer, setPacketEditBuffer] = useState('');
+  const [trafficHistory, setTrafficHistory] = useState<number[]>(new Array(20).fill(10));
+
+  const protections = {
+    aslr: gameState.level >= 28,
+    nx: gameState.level >= 34,
+    canary: gameState.level >= 36,
+    relro: gameState.level >= 43 ? 'FULL' : (gameState.level >= 37 ? 'PARTIAL' : 'NONE'),
+    kernel: gameState.level >= 44
+  };
+
+  // Simulate network traffic noise
+  useEffect(() => {
+    if (gameState.monitorTab !== 'network') return;
+    const interval = setInterval(() => {
+        setTrafficHistory(prev => [...prev.slice(1), Math.random() * 40 + 5]);
+    }, 200);
+    return () => clearInterval(interval);
+  }, [gameState.monitorTab]);
+
+  const handlePacketEdit = (p: Packet) => {
+    setEditingPacket(p);
+    setPacketEditBuffer(p.payload || '0x00 0x00 0x00');
+  };
+
+  const savePacket = () => {
+    if (editingPacket && onModifyPacket) {
+      onUpdateTab(`packet_mod:${editingPacket.id}:${packetEditBuffer}`);
+      setEditingPacket(null);
+    }
+  };
+
+  // --- MEMORY MAP VISUALIZER ---
+  const renderMemoryMap = () => {
+      const dynamicBase = parseInt(gameState.baseAddress, 16);
+      const isASLR = protections.aslr;
+      
+      // Calculate visual offsets (percentages for CSS)
+      // We simulate a 4GB address space
+      // Kernel: Top 1GB
+      // Stack: High Address
+      // Heap: Dynamic Low-Mid
+      // Data/Text: Static Low (0x00400000)
+      
+      return (
+          <div className="h-full flex gap-4 p-4 font-mono text-xs">
+              {/* Visual Bar */}
+              <div className="w-24 h-full bg-zinc-900 border border-zinc-700 relative rounded overflow-hidden flex flex-col-reverse">
+                  {/* .text (Code) */}
+                  <div className="w-full bg-green-900/40 border-t border-green-500/50 absolute bottom-[10%] h-[10%] hover:bg-green-500/20 transition-colors group cursor-help">
+                      <div className="absolute left-full ml-2 top-0 text-green-500 w-32 hidden group-hover:block z-50">
+                          <div className="font-bold">.text (Code)</div>
+                          <div className="text-[9px] text-zinc-400">0x00400000</div>
+                          <div className="text-[9px] text-zinc-500">Read/Exec Only</div>
+                      </div>
+                  </div>
+
+                  {/* .data (Globals) - The Static Pointer lives here */}
+                  <div className="w-full bg-blue-900/40 border-t border-blue-500/50 absolute bottom-[20%] h-[5%] hover:bg-blue-500/20 transition-colors group cursor-help">
+                      <div className="absolute left-full ml-2 top-0 text-blue-400 w-48 hidden group-hover:block z-50 bg-black border border-blue-900 p-2">
+                          <div className="font-bold">.data (Globals)</div>
+                          <div className="text-[9px] text-zinc-400">0x00410000</div>
+                          <div className="text-[9px] text-zinc-500">Static Variables</div>
+                          <div className="mt-1 text-[9px] text-white">
+                              Global_Ptr -&gt; 0x{gameState.baseAddress}
+                          </div>
+                      </div>
+                  </div>
+
+                  {/* Heap (Dynamic) - The Player Object lives here */}
+                  <div 
+                    className="w-full bg-yellow-900/40 border-t border-yellow-500/50 absolute h-[15%] transition-all duration-1000 group cursor-help"
+                    style={{ bottom: isASLR ? `${30 + (Math.random() * 10)}%` : '35%' }}
+                  >
+                      <div className="absolute left-full ml-2 top-0 text-yellow-400 w-48 hidden group-hover:block z-50 bg-black border border-yellow-900 p-2">
+                          <div className="font-bold">Heap (Dynamic)</div>
+                          <div className="text-[9px] text-zinc-400">0x{gameState.baseAddress}</div>
+                          <div className="text-[9px] text-zinc-500">Player Object, Inventory</div>
+                          <div className="mt-1 text-[9px] text-white animate-pulse">
+                              * Address changes on restart!
+                          </div>
+                      </div>
+                  </div>
+
+                  {/* Stack */}
+                  <div className="w-full bg-purple-900/40 border-b border-purple-500/50 absolute top-[10%] h-[15%] group cursor-help">
+                      <div className="absolute left-full ml-2 top-0 text-purple-400 w-32 hidden group-hover:block z-50">
+                          <div className="font-bold">Stack</div>
+                          <div className="text-[9px] text-zinc-400">0xBFFF0000</div>
+                          <div className="text-[9px] text-zinc-500">Local Vars, Ret Addr</div>
+                      </div>
+                  </div>
+
+                  {/* Kernel */}
+                  <div className="w-full bg-red-900/40 border-b border-red-500/50 absolute top-0 h-[5%] group cursor-help">
+                      <div className="absolute left-full ml-2 top-0 text-red-500 w-32 hidden group-hover:block z-50">
+                          <div className="font-bold">Kernel Space</div>
+                          <div className="text-[9px] text-zinc-400">0xC0000000</div>
+                          <div className="text-[9px] text-zinc-500">Ring 0 Access Only</div>
+                      </div>
+                  </div>
+              </div>
+
+              {/* Explainer Panel */}
+              <div className="flex-1 flex flex-col gap-4">
+                  <div className="border border-zinc-800 bg-zinc-900/30 p-4 rounded">
+                      <h3 className="text-sm font-bold text-white mb-2 uppercase tracking-widest">Virtual Address Space (4GB)</h3>
+                      <p className="text-[10px] text-zinc-400 leading-relaxed">
+                          This map represents the memory layout of the game process. Understanding where data lives is crucial for finding it.
+                      </p>
+                      
+                      <div className="mt-4 grid grid-cols-2 gap-4">
+                          <div className="bg-blue-900/10 p-2 border-l-2 border-blue-500">
+                              <div className="font-bold text-blue-400">Static (.data)</div>
+                              <div className="text-[9px] text-zinc-500">Fixed Address. Never moves. Use this as your anchor.</div>
+                          </div>
+                          <div className="bg-yellow-900/10 p-2 border-l-2 border-yellow-500">
+                              <div className="font-bold text-yellow-400">Dynamic (Heap)</div>
+                              <div className="text-[9px] text-zinc-500">Created at runtime. Moves every launch (ASLR).</div>
+                          </div>
+                      </div>
+                  </div>
+
+                  {/* Pointer Logic Visualizer */}
+                  <div className="flex-1 border border-zinc-800 bg-black relative p-4 flex flex-col items-center justify-center">
+                      <div className="text-[9px] text-zinc-600 absolute top-2 left-2">POINTER_RESOLUTION_LOGIC</div>
+                      
+                      <div className="flex items-center gap-4">
+                          <div className="text-center">
+                              <div className="w-24 h-12 border border-blue-500 bg-blue-900/20 flex items-center justify-center text-blue-400 font-bold mb-1">
+                                  0x00410000
+                              </div>
+                              <div className="text-[9px] text-zinc-500">Static Pointer</div>
+                          </div>
+
+                          <div className="w-16 h-0.5 bg-zinc-600 relative">
+                              <div className="absolute right-0 -top-1.5 w-0 h-0 border-t-4 border-b-4 border-l-8 border-t-transparent border-b-transparent border-l-zinc-600"></div>
+                              <div className="absolute -top-4 w-full text-center text-[9px] text-green-500">Points To</div>
+                          </div>
+
+                          <div className="text-center">
+                              <div className="w-24 h-12 border border-yellow-500 bg-yellow-900/20 flex items-center justify-center text-yellow-400 font-bold mb-1">
+                                  0x{gameState.baseAddress}
+                              </div>
+                              <div className="text-[9px] text-zinc-500">Player Base</div>
+                          </div>
+
+                          <div className="w-8 h-0.5 bg-zinc-600 relative"></div>
+
+                          <div className="text-center">
+                              <div className="w-24 h-12 border border-green-500 bg-green-900/20 flex items-center justify-center text-green-400 font-bold mb-1">
+                                  {gameState.health}
+                              </div>
+                              <div className="text-[9px] text-zinc-500">+ Offset 0x10</div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      );
+  };
 
   return (
-    <div className="flex flex-col h-full bg-[#050505] border border-zinc-900 rounded-lg overflow-hidden font-mono text-[10px]">
+    <div className="flex flex-col h-full bg-[#050505] border border-zinc-900 rounded-lg overflow-hidden font-mono text-[10px] relative">
+      <div className="absolute inset-0 pointer-events-none z-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.1)_50%),linear-gradient(90deg,rgba(255,0,0,0.03),rgba(0,255,0,0.01),rgba(0,0,255,0.03))] bg-[length:100%_2px,3px_100%]"></div>
+
       {/* Tab Header */}
-      <div className="flex bg-zinc-900/50 border-b border-zinc-900 overflow-x-auto custom-scrollbar no-scrollbar">
+      <div className="flex bg-black border-b border-zinc-800 overflow-x-auto custom-scrollbar no-scrollbar z-10">
         {tabs.map(t => (
           <button
             key={t.id}
             onClick={() => onUpdateTab(t.id)}
-            className={`px-6 py-3 border-r border-zinc-900 whitespace-nowrap transition-all uppercase font-black tracking-widest ${gameState.monitorTab === t.id ? 'bg-black text-green-500 border-b-2 border-b-green-500' : 'text-zinc-700 hover:bg-zinc-900 hover:text-zinc-400'}`}
+            className={`px-6 py-3 border-r border-zinc-900 whitespace-nowrap transition-all uppercase font-black tracking-widest relative overflow-hidden group ${gameState.monitorTab === t.id ? 'bg-zinc-900 text-green-500' : 'text-zinc-600 hover:text-zinc-300'}`}
           >
-            {gameState.level >= t.lvl ? '[✓] ' : '[?] '}
-            {t.label}
+            {gameState.monitorTab === t.id && <div className="absolute top-0 left-0 w-full h-0.5 bg-green-500 shadow-[0_0_10px_#22c55e]"></div>}
+            {t.id === 'watchdog' ? <span className="text-red-900 group-hover:text-red-600">👁 {t.label}</span> : t.label}
           </button>
         ))}
       </div>
 
-      {/* Content Area */}
-      <div className="flex-1 p-6 overflow-auto bg-black/30 custom-scrollbar">
-        {/* PATH B: CONSTRAINT SOLVER */}
-        {gameState.monitorTab === 'solver' && (
-          <div className="space-y-8">
-            <h4 className="text-green-900 uppercase font-black tracking-[0.4em] mb-4 border-b border-zinc-900 pb-2">Algorithmic Constraint Solver</h4>
-            
-            <div className="grid grid-cols-2 gap-8">
-              {/* Level 21: Serial */}
-              <div className="p-5 border border-zinc-900 bg-zinc-900/20 rounded-lg shadow-inner">
-                <div className="text-zinc-700 mb-4 uppercase font-bold text-[8px] tracking-widest flex items-center gap-2">
-                   <div className="w-1 h-3 bg-blue-900"></div> Serial Keygen Module
-                </div>
-                <div className="flex flex-col gap-4">
-                  <input 
-                    type="text" 
-                    placeholder="Enter Serial..." 
-                    value={serialIn}
-                    onChange={(e) => {
-                       setSerialIn(e.target.value.toUpperCase());
-                       onUpdateTab('serialInput:' + e.target.value.toUpperCase());
-                    }}
-                    className="bg-black border border-zinc-800 p-3 w-full text-blue-500 text-center text-xl tracking-[0.8em] font-black focus:border-blue-600 outline-none transition-all" 
-                  />
-                  <div className="text-[7px] text-zinc-800 text-center uppercase tracking-widest">Validator: CMP [serial+ECX], 'A'</div>
-                </div>
-              </div>
-
-              {/* Level 22: XOR */}
-              <div className="p-5 border border-zinc-900 bg-zinc-900/20 rounded-lg shadow-inner">
-                <div className="text-zinc-700 mb-4 uppercase font-bold text-[8px] tracking-widest flex items-center gap-2">
-                   <div className="w-1 h-3 bg-green-900"></div> XOR Constraint Resolver
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="flex-1">
-                    <input 
-                      type="number" 
-                      placeholder="0xKey"
-                      onChange={(e) => onUpdateTab('xorKey:' + e.target.value)}
-                      className="bg-black border border-zinc-800 p-3 w-full text-green-500 text-center text-xl font-black focus:border-green-600 outline-none transition-all" 
-                    />
-                  </div>
-                  <div className="text-zinc-500 text-[12px] font-black">⊕ 0x41 == 0x13</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Level 23: Multi-Stage */}
-            <div className="p-6 border border-zinc-900 bg-zinc-900/40 rounded-lg">
-              <div className="text-zinc-700 mb-6 uppercase font-bold text-[8px] tracking-widest border-b border-zinc-900 pb-2">Multi-Stage Auth Chain</div>
-              <div className="flex justify-between items-center px-10">
-                 {['Length(8)', 'Prefix(ABC)', 'Value(1234)'].map((label, idx) => (
-                    <div key={label} className="flex flex-col items-center gap-3">
-                       <div className={`w-12 h-12 rounded-full border-4 flex items-center justify-center transition-all ${gameState.multiStageStatus[idx] ? 'border-green-600 bg-green-900/20 text-green-500' : 'border-zinc-900 text-zinc-900'}`}>
-                          {gameState.multiStageStatus[idx] ? '✓' : idx + 1}
-                       </div>
-                       <span className={`text-[8px] uppercase font-bold ${gameState.multiStageStatus[idx] ? 'text-green-800' : 'text-zinc-800'}`}>{label}</span>
-                       <button onClick={() => onUpdateTab(`stage:${idx}:toggle`)} className="px-2 py-0.5 border border-zinc-800 text-[6px] hover:text-white uppercase transition-all">Solve</button>
+      <div className="flex-1 p-6 overflow-auto bg-black custom-scrollbar z-10">
+        
+        {/* OVERVIEW TAB */}
+        {(gameState.monitorTab === 'overview' || gameState.monitorTab === undefined) && (
+          <div className="space-y-8 animate-fade-in">
+             <div className="grid grid-cols-2 gap-4">
+                 <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                    <h4 className="text-zinc-500 uppercase font-black tracking-[0.2em] mb-4 text-[9px]">Protection Rings</h4>
+                    <div className="space-y-2">
+                        {['ASLR', 'DEP/NX', 'Canary'].map((p, i) => {
+                            const active = i === 0 ? protections.aslr : (i === 1 ? protections.nx : protections.canary);
+                            return (
+                                <div key={p} className="flex justify-between items-center border-b border-zinc-900 pb-1">
+                                    <span className="text-zinc-400 font-bold">{p}</span>
+                                    <span className={`text-[9px] px-2 rounded ${active ? 'bg-green-900/20 text-green-500 border border-green-900' : 'bg-red-900/10 text-red-700 border border-red-900/20'}`}>
+                                        {active ? 'ENABLED' : 'DISABLED'}
+                                    </span>
+                                </div>
+                            )
+                        })}
                     </div>
-                 ))}
-                 <div className="h-[2px] w-full bg-zinc-900 absolute -z-10 left-0"></div>
-              </div>
-            </div>
+                 </div>
+                 <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded flex flex-col items-center justify-center">
+                    <div className="w-24 h-24 rounded-full border-4 border-zinc-800 flex items-center justify-center relative">
+                        <div className={`absolute inset-0 rounded-full border-4 border-t-transparent animate-spin ${protections.kernel ? 'border-red-500' : 'border-blue-500'}`}></div>
+                        <div className="text-center">
+                            <div className="text-[20px] font-black text-zinc-200">{protections.kernel ? '0' : '3'}</div>
+                            <div className="text-[7px] text-zinc-500 uppercase tracking-widest">RING LVL</div>
+                        </div>
+                    </div>
+                 </div>
+             </div>
           </div>
         )}
 
-        {/* PATH D: POINTER MAP */}
-        {gameState.monitorTab === 'pointers' && (
-          <div className="space-y-6">
-            <h4 className="text-blue-900 uppercase font-black tracking-[0.4em] mb-4 border-b border-zinc-900 pb-2">Static-to-Dynamic Resolver</h4>
-            <div className="flex flex-col gap-4 relative">
-              <div className="absolute left-6 top-10 bottom-10 w-[1px] bg-gradient-to-b from-blue-900 via-zinc-900 to-transparent"></div>
-              
-              <div className="flex items-center gap-4 p-4 bg-zinc-900/20 border border-zinc-900 rounded-lg group hover:border-blue-900/50 transition-all">
-                <div className="w-8 h-8 rounded bg-blue-900/20 flex items-center justify-center text-blue-500 font-black">B</div>
-                <div className="flex-1">
-                   <div className="text-[7px] text-zinc-700 uppercase mb-1">Module Base Address</div>
-                   <div className="text-blue-400 font-black text-[12px]">"matrix.exe" + 0x{gameState.pointerChainBase}</div>
-                </div>
-              </div>
+        {/* MEMORY MAP (THE ARCHITECT'S VIEW) */}
+        {gameState.monitorTab === 'memory_map' && renderMemoryMap()}
 
-              {[0x14, 0xA8, 0x00].map((offset, i) => (
-                <div key={i} className="flex items-center gap-4 p-4 bg-zinc-900/20 border border-zinc-900 rounded-lg ml-10 group hover:border-purple-900/50 transition-all">
-                  <div className="w-8 h-8 rounded bg-purple-900/20 flex items-center justify-center text-purple-500 font-black">+{i+1}</div>
-                  <div className="flex-1">
-                     <div className="text-[7px] text-zinc-700 uppercase mb-1">Layer Offset 0x{offset.toString(16)}</div>
-                     <div className="text-purple-400 font-black text-[12px]">→ [PTR + 0x{offset.toString(16).toUpperCase()}]</div>
-                  </div>
-                  {i === 2 && <div className="text-green-500 animate-pulse font-black text-[9px]">[RESOLVED_OK]</div>}
+        {/* WATCHDOG (EASTER EGG) TAB */}
+        {gameState.monitorTab === 'watchdog' && (
+            <div className="h-full flex flex-col items-center justify-center text-red-700 bg-red-950/10 border border-red-900/30 p-8 text-center space-y-6">
+                <div className="text-4xl animate-pulse">👁</div>
+                <h2 className="text-xl font-black uppercase tracking-[0.3em]">Agent Monitor Active</h2>
+                <div className="w-full max-w-sm space-y-2 text-xs font-mono">
+                    <div className="flex justify-between border-b border-red-900/30 pb-1">
+                        <span>SUBJECT_ID:</span>
+                        <span>0x{gameState.baseAddress.substring(0,4)}...</span>
+                    </div>
+                    <div className="flex justify-between border-b border-red-900/30 pb-1">
+                        <span>COMPLIANCE_LEVEL:</span>
+                        <span>{(100 - (gameState.level * 2))}%</span>
+                    </div>
+                    <div className="flex justify-between border-b border-red-900/30 pb-1">
+                        <span>THREAT_VECTOR:</span>
+                        <span className="animate-pulse">ELEVATED</span>
+                    </div>
+                    <div className="flex justify-between border-b border-red-900/30 pb-1">
+                        <span>DOPAMINE_DRIP:</span>
+                        <span>ACTIVE</span>
+                    </div>
                 </div>
-              ))}
+                <div className="text-[9px] text-red-500 italic">
+                    "We can see you scrolling. Get back to work."
+                </div>
             </div>
-          </div>
         )}
 
-        {/* Standard Network Tool */}
+        {/* HANDLES VIEWER (For Side Quest 21: Keyfiles) */}
+        {gameState.monitorTab === 'handles' && (
+            <div className="h-full flex flex-col">
+                <div className="mb-4 flex justify-between items-end">
+                    <h4 className="text-zinc-500 uppercase font-black tracking-[0.4em]">Open Handles</h4>
+                    <div className="text-[9px] text-zinc-600">PID: {gameState.isArchiveOpen ? '9920 (Archive)' : '4120 (Main)'}</div>
+                </div>
+                <div className="flex-1 border border-zinc-800 bg-zinc-900/20 overflow-hidden">
+                    <table className="w-full text-left">
+                        <thead className="bg-zinc-900 text-zinc-500 border-b border-zinc-800">
+                            <tr>
+                                <th className="p-2 w-16">Handle</th>
+                                <th className="p-2 w-24">Type</th>
+                                <th className="p-2">Name / Resource</th>
+                                <th className="p-2 w-24 text-right">Access</th>
+                            </tr>
+                        </thead>
+                        <tbody className="text-zinc-400">
+                             {gameState.isArchiveOpen && currentSideQuest.id === 21 && (
+                                 <tr className="border-b border-zinc-800/50 bg-yellow-900/10 hover:bg-yellow-900/20">
+                                     <td className="p-2 font-mono text-yellow-500">0x004C</td>
+                                     <td className="p-2">File</td>
+                                     <td className="p-2">\Device\HarddiskVolume1\App\license.key</td>
+                                     <td className="p-2 text-right font-mono">R/W</td>
+                                 </tr>
+                             )}
+                             <tr className="border-b border-zinc-800/50 hover:bg-zinc-800/50">
+                                 <td className="p-2 font-mono">0x0004</td>
+                                 <td className="p-2">Event</td>
+                                 <td className="p-2">\BaseNamedObjects\SyncMutex</td>
+                                 <td className="p-2 text-right font-mono">Full</td>
+                             </tr>
+                             <tr className="border-b border-zinc-800/50 hover:bg-zinc-800/50">
+                                 <td className="p-2 font-mono">0x0012</td>
+                                 <td className="p-2">Section</td>
+                                 <td className="p-2">\BaseNamedObjects\SharedMem</td>
+                                 <td className="p-2 text-right font-mono">Read</td>
+                             </tr>
+                             <tr className="border-b border-zinc-800/50 hover:bg-zinc-800/50">
+                                 <td className="p-2 font-mono">0x0080</td>
+                                 <td className="p-2">Key</td>
+                                 <td className="p-2">\REGISTRY\USER\Software\Microsoft</td>
+                                 <td className="p-2 text-right font-mono">Read</td>
+                             </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div className="mt-2 text-[9px] text-zinc-500">
+                    * Handles grant access to system resources. Inspecting file handles reveals accessed paths.
+                </div>
+            </div>
+        )}
+
+        {/* VISUAL NETWORK GRAPH */}
         {gameState.monitorTab === 'network' && (
-          <div className="space-y-4">
-             <h4 className="text-zinc-800 uppercase font-black tracking-widest border-b border-zinc-900 pb-2">Network Packet Stream</h4>
-             {gameState.packets.length === 0 ? (
-               <div className="h-60 flex items-center justify-center text-zinc-900 text-[8px] uppercase tracking-[0.5em] italic">Scanning_Frequency_0x44...</div>
-             ) : (
-               <div className="space-y-2">
-                 {gameState.packets.map(p => (
-                   <div key={p.id} className="p-3 bg-zinc-900/20 border border-zinc-900 flex justify-between items-center group hover:bg-green-900/10 cursor-pointer">
-                     <div className="flex gap-4 items-center">
-                        <span className={`font-black ${p.type === 'TCP' ? 'text-green-500' : 'text-blue-500'}`}>[{p.type}]</span>
-                        <span className="text-zinc-600 font-mono text-[9px]">{p.source} &rarr; {p.destination}</span>
+          <div className="h-full flex flex-col relative">
+             <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle, #22c55e 1px, transparent 1px)', backgroundSize: '20px 20px'}}></div>
+             
+             <div className="flex justify-between items-end mb-4 z-10">
+                <h4 className="text-zinc-500 uppercase font-black tracking-[0.4em]">Network Topology</h4>
+                
+                {/* Traffic Graph */}
+                <div className="flex items-end gap-0.5 h-8">
+                    {trafficHistory.map((h, i) => (
+                        <div key={i} className="w-1 bg-green-500/50" style={{ height: `${h}%` }}></div>
+                    ))}
+                </div>
+             </div>
+             
+             {editingPacket && (
+               <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-8">
+                  <div className="bg-[#050505] border border-green-500 p-1 w-full max-w-lg shadow-[0_0_50px_rgba(0,255,0,0.1)]">
+                     <div className="border border-green-900/50 p-6">
+                        <h3 className="text-green-500 font-black uppercase tracking-widest mb-6 glitch-text">Modify Payload</h3>
+                        <div className="space-y-4">
+                            <div className="bg-zinc-900/50 p-2 border border-zinc-800 text-zinc-400 font-mono text-[9px]">
+                                TCP HEADER: {editingPacket.source} -> {editingPacket.destination}
+                            </div>
+                            <textarea 
+                                value={packetEditBuffer} 
+                                onChange={(e) => setPacketEditBuffer(e.target.value)}
+                                className="w-full h-32 bg-black border border-zinc-800 p-4 text-green-400 font-mono text-xs focus:border-green-500 outline-none shadow-inner"
+                                spellCheck={false}
+                            />
+                            <div className="flex justify-end gap-3 pt-4">
+                                <button onClick={() => setEditingPacket(null)} className="px-6 py-2 text-[10px] bg-zinc-900 text-zinc-500 hover:text-white transition-colors">ABORT</button>
+                                <button onClick={savePacket} className="px-6 py-2 text-[10px] bg-green-600 text-black font-black uppercase hover:bg-green-500 shadow-[0_0_15px_rgba(34,197,94,0.4)]">INJECT</button>
+                            </div>
+                        </div>
                      </div>
-                     <button onClick={() => onUpdateTab('capture:' + p.id)} className="text-[7px] text-zinc-800 group-hover:text-green-400 font-black uppercase">[Capture_Dump]</button>
-                   </div>
-                 ))}
+                  </div>
                </div>
              )}
-          </div>
-        )}
 
-        {/* Empty states for other tools */}
-        {['git', 'api', 'regex'].includes(gameState.monitorTab) && (
-          <div className="h-full flex items-center justify-center flex-col gap-4">
-             <div className="text-[12px] text-zinc-900 font-black uppercase tracking-[1em]">Restricted_Access</div>
-             <div className="text-[8px] text-zinc-800">Module available in Higher Levels (Level {tabs.find(t=>t.id === gameState.monitorTab)?.lvl})</div>
+             <div className="flex-1 bg-black border border-zinc-800 rounded relative overflow-hidden shadow-inner">
+                 {/* Connection Lines with Moving Data */}
+                 <div className="absolute top-1/2 left-10 right-10 h-px bg-zinc-800"></div>
+                 <div className="absolute top-1/2 left-10 right-10 h-px bg-gradient-to-r from-transparent via-green-500/50 to-transparent w-full animate-pulse"></div>
+                 
+                 {/* Moving Data Bits on Wire */}
+                 {[...Array(5)].map((_, i) => (
+                    <div 
+                        key={i} 
+                        className="absolute top-1/2 w-1 h-1 bg-white rounded-full shadow-[0_0_5px_#fff]"
+                        style={{ 
+                            left: '0%', 
+                            animation: `travel 3s linear infinite`, 
+                            animationDelay: `${i * 0.6}s`,
+                            marginTop: '-2px'
+                        }}
+                    ></div>
+                 ))}
+
+                 {/* Nodes */}
+                 <div className="absolute top-1/2 left-8 -translate-y-1/2 w-12 h-12 border border-zinc-700 bg-zinc-900/80 rounded-full flex flex-col items-center justify-center z-10">
+                    <span className="text-[6px] text-zinc-500 font-bold">WAN</span>
+                    <span className="text-[5px] text-zinc-700">0.0.0.0</span>
+                 </div>
+                 
+                 <div className="absolute top-1/2 right-8 -translate-y-1/2 w-12 h-12 border border-blue-900 bg-blue-900/20 rounded-full flex flex-col items-center justify-center z-10 shadow-[0_0_15px_rgba(30,58,138,0.4)]">
+                    <span className="text-[6px] text-blue-400 font-bold">LOCALHOST</span>
+                    <span className="text-[5px] text-blue-600">127.0.0.1</span>
+                 </div>
+
+                 {/* Interactable Packets */}
+                 {gameState.packets.map((p, idx) => {
+                     const pos = (Date.now() / 20 + idx * 100) % 80 + 10; 
+                     return (
+                        <div 
+                           key={p.id}
+                           onClick={() => handlePacketEdit(p)}
+                           className={`absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded border cursor-pointer hover:scale-125 transition-transform z-20 flex items-center justify-center shadow-[0_0_10px_currentColor] group ${p.isMalicious ? 'border-red-500 bg-red-900/80 text-red-500' : 'border-blue-500 bg-blue-900/80 text-blue-500'}`}
+                           style={{ left: `${pos}%` }}
+                        >
+                           <span className="text-[6px] font-black">{p.type}</span>
+                           <div className="absolute -bottom-4 bg-black border border-zinc-700 text-white text-[8px] px-1 opacity-0 group-hover:opacity-100 whitespace-nowrap z-30 pointer-events-none">
+                              Payload: {p.payload ? 'RAW' : 'EMPTY'}
+                           </div>
+                        </div>
+                     );
+                 })}
+             </div>
+             
+             <style>{`
+                @keyframes travel {
+                    0% { left: 10%; opacity: 0; }
+                    10% { opacity: 1; }
+                    90% { opacity: 1; }
+                    100% { left: 90%; opacity: 0; }
+                }
+             `}</style>
+
+             <div className="mt-4 p-4 bg-zinc-900/30 border border-zinc-800 text-[9px] text-zinc-500 flex justify-between items-center">
+                <span><span className="text-green-500 font-bold">INSTRUCTIONS:</span> Intercept packets to modify payload.</span>
+                <span className="animate-pulse text-red-500 font-bold">{gameState.packets.length} ACTIVE STREAMS</span>
+             </div>
           </div>
         )}
       </div>

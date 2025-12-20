@@ -3,12 +3,12 @@ import { Level } from './types';
 
 export const level14: Level = {
   id: 14,
-  title: "Integrity Verification",
-  description: "GOAL: The system runs a checksum every 10 seconds. You must patch the 'expected_checksum' to match your current health.",
+  title: "Integrity: The Checksum",
+  description: "The system validates your entity data. `checksum` must equal `health`. Currently, `expected_checksum` is static (999), but your health is 100. Match them.",
   requiredSkill: "Logic Synchronization",
   objective: (s) => s.score === s.health, // Score used as checksum
-  hint: "Find the health value. Find the checksum value. Make them identical.",
-  tutorPersona: "Analyst: The system is checking itself. If the reality doesn't match the expected sum, it reverts. Synchronize the expectation.",
+  hint: "The system checks: `if (HEALTH != CHECKSUM) Crash()`. Find the Checksum address and set it to 100.",
+  tutorPersona: "The Architect: We fingerprint every program. If the fingerprint changes, we purge it. Forge the fingerprint.",
   memoryLayout: [
     { key: 'health', label: 'HEALTH_VAL', type: 'int', offset: 0x10 },
     { key: 'score', label: 'CHECKSUM_EXPECT', type: 'int', offset: 0x500 }
