@@ -63,7 +63,7 @@ A linear progression teaching modern binary exploitation and memory semantics.
     *   **Focus:** Binary Exploitation & Ring 0.
     *   **Skills:** Buffer Overflows, ROP Chains (Return Oriented Programming), Shellcode Injection, Heap Use-After-Free, Kernel Privilege Escalation.
 
-### II. The Archives (40 Side Quests)
+### II. The Archives (40 Side Quests - shoutout to Lena151 tuts)
 A simulation of the "Golden Age" of software cracking (Windows 95/98 era). Students interact with "broken" shareware applications inside a simulated OS window to learn reverse engineering concepts.
 
 *   **Targets:** Nag Screens, Time Trials, CD-Checks, Dongle Emulation.
@@ -72,10 +72,10 @@ A simulation of the "Golden Age" of software cracking (Windows 95/98 era). Stude
 ### III. Agent Interdiction (Boss Rush)
 A high-stakes "Boss Rush" mode triggered by spending extended periods in The Archives. This mode features two distinct tracks:
 
-1.  **Defense Protocols (Malware Analysis):** Based on real-world threat hunting curriculums (MalwareTech).
+1.  **Defense Protocols (Malware Analysis):** Based on real-world threat hunting.
     *   Techniques: Static Analysis (Strings), C2 Beacon identification, API Hashing resolution.
 2.  **Project: THE_BEING (Cryptography):** A narrative driven progression.
-    *   **Narrative:** The player works for the Agents to decrypt messages from a rogue entity, utilizing principles from the Cryptopals challenges.
+    *   **Narrative:** The player works for the Agents to decrypt messages from a rogue entity, utilizing basic principles from the Cryptopals challenges.
     *   **Techniques:** Single byte XOR brute-forcing, Repeating-key XOR, ECB pattern detection, CBC bit-flipping, PKCS#7 padding validation.
 
 ### IV. The Phreaking Lab (Analog Signal Analysis)
