@@ -113,7 +113,7 @@ const CDCheckApp: React.FC<{ state: any }> = ({ state }) => (
             <div>BIOS CHECK... OK</div>
             <div>MEM CHECK... OK</div>
             <div>LOAD CD-ROM DRIVER...</div>
-            <div className="animate-pulse">> SEARCHING D:\...</div>
+            <div className="animate-pulse">&gt; SEARCHING D:\...</div>
             {!state.cdFound ? (
                 <div className="text-red-500 mt-4 border border-red-500 p-2 bg-red-900/20">
                     FATAL ERROR: NO DISC INSERTED.<br/>ABORT/RETRY/FAIL?
@@ -449,9 +449,13 @@ const SEHApp: React.FC<{ state: any }> = ({ state }) => (
             <p>* Press CTRL+ALT+DEL to restart.</p>
         </div>
         <div className="mt-auto p-2 border border-white bg-black text-yellow-500 text-[10px]">
-            DEBUG INFO: SEH Handler at FS:[0] -> {state.handlerPatched ? "0xDEADBEEF (YOUR CODE)" : "0x77F81234 (SYSTEM)"}
+            DEBUG INFO: SEH Handler at FS:[0] -&gt; {state.handlerPatched ? "0xDEADBEEF (YOUR CODE)" : "0x77F81234 (SYSTEM)"}
         </div>
-        {state.handlerPatched && <div className="absolute inset-0 flex items-center justify-center bg-black/80 text-green-500 text-2xl font-black rotate-12 border-4 border-green-500">EXPLOITED</div>}
+        {state.handlerPatched && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/80 text-green-500 text-2xl font-black rotate-12 border-4 border-green-500">
+                EXPLOITED
+            </div>
+        )}
     </div>
 );
 
@@ -557,8 +561,8 @@ const EnvVarApp: React.FC<{ state: any }> = ({ state }) => (
     <div className="flex flex-col h-full bg-black text-[#c0c0c0] font-mono text-[10px] p-2 border-2 border-white/20">
         <div className="mb-2">Microsoft(R) Windows DOS</div>
         <div className="space-y-1">
-            <div>C:\> set_license.bat</div>
-            <div>C:\> app.exe</div>
+            <div>C:\&gt; set_license.bat</div>
+            <div>C:\&gt; app.exe</div>
             <div className="text-yellow-500">Checking %LICENSE_KEY%...</div>
             <div>Value: "{state.envValue}"</div>
             {state.envValue === "1337" ? (
@@ -570,7 +574,6 @@ const EnvVarApp: React.FC<{ state: any }> = ({ state }) => (
         <div className="mt-auto animate-pulse">_</div>
     </div>
 );
-
 // SQ33: HWBP
 const HWBPApp: React.FC<{ state: any }> = ({ state }) => (
     <div className="flex flex-col h-full bg-[#330000] items-center justify-center p-4 relative overflow-hidden">

@@ -348,7 +348,7 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
                         <h3 className="text-green-500 font-black uppercase tracking-widest mb-6 glitch-text">Modify Payload</h3>
                         <div className="space-y-4">
                             <div className="bg-zinc-900/50 p-2 border border-zinc-800 text-zinc-400 font-mono text-[9px]">
-                                TCP HEADER: {editingPacket.source} -> {editingPacket.destination}
+                                TCP HEADER: {editingPacket.source} -&gt; {editingPacket.destination}
                             </div>
                             <textarea 
                                 value={packetEditBuffer} 
