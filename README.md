@@ -95,7 +95,8 @@ A dedicated historical simulation of 1970s-80s phone system exploitation. Studen
 
 ### Prerequisites
 *   Node.js (v18+)
-*   Google Gemini API Key
+*   Google Gemini API Key  (Used to power the in game AI tutor (**Morpheus**), who provides contextual guidance, memory model explanations, and level hints as students progress through the simulation.) 
+
 
 ### Local Setup
 
