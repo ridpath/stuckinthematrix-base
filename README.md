@@ -24,6 +24,10 @@ ethical hacking and offensive security education framework.
 ![Includes: Malware & Crypto](https://img.shields.io/badge/includes-Malware%20%7C%20Crypto-purple)
 ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
+> **Release Status:** Alpha — Core features are still being tested. Bugs are expected, and both gameplay logic and internal architecture are subject to change during development.
+
+
+
 ## Target Audience & Scope
 
 This platform is a **Conceptual Simulator**, designed to bridge the gap between theoretical computer science (OS Internals, Memory Management) and professional offensive security tooling.
