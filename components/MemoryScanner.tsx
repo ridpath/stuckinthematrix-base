@@ -183,21 +183,21 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#050505] font-mono border border-zinc-900 overflow-hidden shadow-2xl">
-      <div className="p-4 bg-zinc-900/40 border-b border-zinc-800 grid grid-cols-4 gap-4 items-end">
+    <div className="flex flex-col h-full bg-gradient-to-b from-[#050505] to-[#0a0a15] font-mono border border-cyan-900/30 overflow-hidden shadow-[0_0_50px_rgba(0,255,255,0.2)]">
+      <div className="p-4 bg-gradient-to-r from-zinc-900/60 via-cyan-900/20 to-zinc-900/60 border-b border-cyan-800/50 grid grid-cols-4 gap-4 items-end backdrop-blur-sm">
         <div className="flex flex-col gap-1.5">
-          <label className="text-[7px] text-zinc-600 uppercase font-black tracking-widest">Value Type</label>
+          <label className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Value Type</label>
           <select value={valueType} onChange={(e) => setValueType(e.target.value as ValueType)}
-            className="bg-black border border-zinc-800 text-[10px] text-zinc-400 p-2 rounded outline-none focus:border-green-600">
+            className="bg-black/80 border border-cyan-800/50 text-[10px] text-cyan-400 p-2 rounded outline-none focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(0,255,255,0.3)] transition-all">
             <option value="4byte">4-Byte Integer</option>
             <option value="float">Float (Decimal)</option>
             <option value="bool">Boolean</option>
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-[7px] text-zinc-600 uppercase font-black tracking-widest">Scan Type</label>
+          <label className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Scan Type</label>
           <select value={scanType} onChange={(e) => setScanType(e.target.value as ScanType)}
-            className="bg-black border border-zinc-800 text-[10px] text-zinc-400 p-2 rounded outline-none focus:border-green-600">
+            className="bg-black/80 border border-cyan-800/50 text-[10px] text-cyan-400 p-2 rounded outline-none focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(0,255,255,0.3)] transition-all">
             <option value="exact">Exact Value</option>
             <option value="increased">Increased Value</option>
             <option value="decreased">Decreased Value</option>
@@ -205,13 +205,13 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-[7px] text-zinc-600 uppercase font-black tracking-widest">Value</label>
+          <label className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Value</label>
           <input type="text" value={searchValue} onChange={(e) => setSearchValue(e.target.value)} disabled={scanType !== 'exact'}
-            className="bg-black border border-zinc-800 rounded px-3 py-2 text-xs text-green-500 focus:border-green-400 outline-none disabled:opacity-20" placeholder="..."/>
+            className="bg-black/80 border border-cyan-800/50 rounded px-3 py-2 text-xs text-cyan-300 focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(0,255,255,0.3)] outline-none disabled:opacity-20 transition-all" placeholder="..."/>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => { setScanCount(0); setFoundAddresses([]); handleScan(false); }} disabled={isScanning} className="flex-1 bg-zinc-800 hover:bg-zinc-700 text-[9px] font-black py-2.5 rounded text-zinc-300 border border-zinc-700 uppercase">First Scan</button>
-          <button onClick={() => handleScan(true)} disabled={isScanning || scanCount === 0} className="flex-1 bg-green-900/20 hover:bg-green-900/40 text-green-500 text-[9px] font-black py-2.5 rounded border border-green-500/30 uppercase">Next Scan</button>
+          <button onClick={() => { setScanCount(0); setFoundAddresses([]); handleScan(false); }} disabled={isScanning} className="flex-1 bg-zinc-800 hover:bg-zinc-700 text-[9px] font-black py-2.5 rounded text-zinc-300 border border-zinc-700 uppercase transition-all hover:shadow-[0_0_10px_rgba(100,100,100,0.3)]">First Scan</button>
+          <button onClick={() => handleScan(true)} disabled={isScanning || scanCount === 0} className="flex-1 bg-cyan-900/20 hover:bg-cyan-900/40 text-cyan-500 text-[9px] font-black py-2.5 rounded border border-cyan-500/30 uppercase transition-all hover:shadow-[0_0_15px_rgba(0,255,255,0.4)]">Next Scan</button>
         </div>
       </div>
 
@@ -264,9 +264,10 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
           </table>
         </div>
 
-        <div className="w-80 bg-zinc-900/10 flex flex-col shadow-2xl">
-          <div className="p-3 bg-zinc-900 border-b border-zinc-800 flex justify-between items-center">
-            <span className="text-[9px] font-black text-blue-500 uppercase tracking-widest">Active Cheat Table</span>
+        <div className="w-80 bg-gradient-to-b from-zinc-900/20 to-cyan-900/10 flex flex-col shadow-[0_0_30px_rgba(0,255,255,0.2)]">
+          <div className="p-3 bg-gradient-to-r from-cyan-900/50 to-magenta-900/30 border-b border-cyan-800/50 flex justify-between items-center backdrop-blur-sm">
+            <span className="text-[9px] font-black text-cyan-400 uppercase tracking-widest">Active Cheat Table</span>
+            <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(0,255,255,0.8)]"></div>
           </div>
           <div className="flex-1 overflow-auto p-4 space-y-3 custom-scrollbar">
             {storedAddresses.map((item, idx) => (

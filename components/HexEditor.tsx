@@ -144,10 +144,10 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
   const baseDisplay = memoryBank === 'main' ? SYSTEM_BASE_ADDR : "0x900000";
 
   return (
-    <div className="flex h-full bg-[#0a0a0a] border border-zinc-800 rounded-lg overflow-hidden font-mono text-[10px]">
+    <div className="flex h-full bg-gradient-to-b from-[#0a0a0a] to-[#150510] border border-magenta-900/30 rounded-lg overflow-hidden font-mono text-[10px] shadow-[0_0_50px_rgba(255,0,255,0.15)]">
       {/* LEFT: HEX DUMP */}
       <div className="flex-1 flex flex-col min-w-0">
-          <div className="p-2 bg-zinc-900 flex justify-between items-center border-b border-zinc-800">
+          <div className="p-2 bg-gradient-to-r from-zinc-900/80 via-magenta-900/30 to-zinc-900/80 flex justify-between items-center border-b border-magenta-800/50 backdrop-blur-sm">
             <div className="flex items-center gap-2">
                 <span className="font-bold text-zinc-400">HEX_EDITOR_V1</span>
                 {gameState.isArchiveOpen && (

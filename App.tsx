@@ -608,14 +608,47 @@ const App: React.FC = () => {
       )}
 
       {isBreaching && (
-        <div className="fixed inset-0 z-[100] bg-black/95 flex flex-col items-center justify-center animate-pulse">
-           <div className="text-5xl font-black text-green-500 italic glitch-text tracking-[0.2em] mb-8">BREACH_SUCCESS</div>
-           <div className="bg-green-900/20 border-2 border-green-500 px-8 py-4 rounded relative overflow-hidden">
-               <div className="absolute top-0 left-0 w-full h-full bg-green-500/10 animate-scan"></div>
-               <div className="text-[10px] text-green-400 font-bold uppercase mb-2 text-center">Capture The Flag</div>
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-black">
+           {/* Glitch transition background */}
+           <div className="absolute inset-0 bg-gradient-to-b from-cyan-950 via-black to-magenta-950 animate-pulse opacity-50"></div>
+           
+           {/* Animated scanlines */}
+           <div className="absolute inset-0 bg-[linear-gradient(0deg,transparent_48%,rgba(0,255,255,0.1)_50%,transparent_52%)] bg-[length:100%_4px] animate-scan pointer-events-none"></div>
+           
+           {/* Chromatic aberration effect */}
+           <div className="relative z-10">
+             <div className="text-5xl font-black text-cyan-500 italic tracking-[0.2em] mb-8 absolute blur-sm" style={{transform: 'translate(-2px, 0)'}}>BREACH_SUCCESS</div>
+             <div className="text-5xl font-black text-magenta-500 italic tracking-[0.2em] mb-8 absolute blur-sm" style={{transform: 'translate(2px, 0)'}}>BREACH_SUCCESS</div>
+             <div className="text-5xl font-black text-white italic glitch-text tracking-[0.2em] mb-8 relative">BREACH_SUCCESS</div>
+           </div>
+           
+           <div className="bg-gradient-to-r from-cyan-900/20 via-green-900/20 to-magenta-900/20 border-2 border-cyan-500 px-8 py-4 rounded relative overflow-hidden z-10 shadow-[0_0_50px_rgba(0,255,255,0.5)]">
+               <div className="absolute top-0 left-0 w-full h-full bg-cyan-500/10 animate-scan"></div>
+               <div className="text-[10px] text-cyan-400 font-bold uppercase mb-2 text-center tracking-widest">Capture The Flag</div>
                <div className="text-xl font-mono text-white tracking-widest">{currentFlag}</div>
            </div>
-           <div className="text-[10px] text-zinc-600 uppercase mt-8">Establishing Link to Node {gameState.level + 1}...</div>
+           
+           {/* Matrix code rain effect */}
+           <div className="text-[10px] text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 via-green-500 to-magenta-500 uppercase mt-8 font-black tracking-widest animate-pulse">
+             Establishing Link to Node {gameState.level + 1}...
+           </div>
+           
+           {/* Particle burst effect */}
+           <div className="absolute inset-0 pointer-events-none">
+             {[...Array(20)].map((_, i) => (
+               <div
+                 key={i}
+                 className="absolute w-1 h-1 rounded-full animate-ping"
+                 style={{
+                   left: `${50 + Math.cos(i * 0.314) * 40}%`,
+                   top: `${50 + Math.sin(i * 0.314) * 40}%`,
+                   backgroundColor: i % 3 === 0 ? '#00ffff' : i % 3 === 1 ? '#ff00ff' : '#ffff00',
+                   animationDelay: `${i * 0.1}s`,
+                   animationDuration: '2s'
+                 }}
+               />
+             ))}
+           </div>
         </div>
       )}
 

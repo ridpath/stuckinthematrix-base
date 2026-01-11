@@ -16,6 +16,8 @@ interface Particle {
   life: number;
   color: string;
   char?: string;
+  size?: number;
+  glow?: number;
 }
 
 interface Ripple {
@@ -100,18 +102,23 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
     prevGameState.current = gameState;
   }, [gameState]);
 
-  // Particle System Logic
+  // Enhanced Particle System Logic with Cyberpunk Colors
   useEffect(() => {
     if (gameState.playerX !== lastPosRef.current.x || gameState.playerY !== lastPosRef.current.y) {
-       for(let i=0; i<2; i++) {
+       const colors = ['#00ffff', '#ff00ff', '#ffff00', '#22c55e', '#00ff88'];
+       const chars = ['0', '1', 'X', '+', '*', '•'];
+       
+       for(let i=0; i<3; i++) {
          particlesRef.current.push({
            x: gameState.playerX + 9,
            y: gameState.playerY + 18,
-           vx: (Math.random() - 0.5) * 2,
-           vy: (Math.random() - 1.0) * 1, 
+           vx: (Math.random() - 0.5) * 3,
+           vy: (Math.random() - 0.5) * 2, 
            life: 1.0,
-           color: '#22c55e',
-           char: Math.random() > 0.5 ? '1' : '0'
+           color: colors[Math.floor(Math.random() * colors.length)],
+           char: chars[Math.floor(Math.random() * chars.length)],
+           size: 6 + Math.random() * 4,
+           glow: 10 + Math.random() * 10
          });
        }
        lastPosRef.current = { x: gameState.playerX, y: gameState.playerY };
@@ -186,10 +193,11 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
     }
     ctx.stroke();
 
-    // 3. Matrix Rain (Background Code)
+    // 3. Enhanced Matrix Rain with Cyberpunk Colors
     ctx.font = '8px monospace';
     for (let i = 0; i < rainRef.current.length; i++) {
-        const char = String.fromCharCode(0x30A0 + Math.random() * 96); 
+        const chars = ['0', '1', 'x', '+', '*', '•', 'λ', 'Σ', 'Δ', '∴'];
+        const char = Math.random() > 0.3 ? chars[Math.floor(Math.random() * chars.length)] : String.fromCharCode(0x30A0 + Math.random() * 96); 
         let x = i * 10;
         let y = rainRef.current[i];
         
@@ -202,9 +210,23 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
             y += (dy / dist) * 10;
         }
 
-        // Vary opacity to create depth
-        ctx.fillStyle = `rgba(0, 255, 70, ${Math.random() * 0.3})`;
+        // Cyberpunk color palette with depth
+        const colorIndex = i % 4;
+        const colors = [
+            `rgba(0, 255, 70, ${Math.random() * 0.4})`,
+            `rgba(0, 255, 255, ${Math.random() * 0.3})`,
+            `rgba(255, 0, 255, ${Math.random() * 0.25})`,
+            `rgba(255, 255, 0, ${Math.random() * 0.2})`
+        ];
+        ctx.fillStyle = colors[colorIndex];
+        
+        if (Math.random() > 0.95) {
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = colors[colorIndex];
+        }
+        
         ctx.fillText(char, x, y);
+        ctx.shadowBlur = 0;
         
         if (y > canvas.height && Math.random() > 0.975) {
             rainRef.current[i] = 0;
@@ -212,27 +234,48 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         rainRef.current[i] += 10; 
     }
 
-    // 4. Hazards (Render as Wireframe Glitches if Scanning)
+    // 4. Enhanced Hazards with Cyberpunk Glitch Effects
     gameState.hazards.forEach(h => {
       if (h.type === 'firewall') {
-          // Solid Wall
-          ctx.fillStyle = '#b91c1c';
+          // Cyberpunk firewall with pulsing effect
+          const pulse = Math.sin(time * 0.05) * 0.3 + 0.7;
+          ctx.fillStyle = `rgba(185, 28, 28, ${pulse})`;
           ctx.fillRect(h.x, h.y, h.width, h.height);
-          // Texture
-          ctx.fillStyle = '#7f1d1d';
-          for(let i=0; i<h.height; i+=10) ctx.fillRect(h.x, h.y + i, h.width, 1);
-          // Glitch overlay
+          
+          // Animated scanlines
+          ctx.fillStyle = 'rgba(127, 29, 29, 0.8)';
+          for(let i=0; i<h.height; i+=10) {
+              const offset = (time + i * 5) % 10;
+              ctx.fillRect(h.x, h.y + i + offset, h.width, 2);
+          }
+          
+          // Glowing edges
+          ctx.shadowBlur = 20;
+          ctx.shadowColor = '#ff0000';
+          ctx.strokeStyle = '#ff0000';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(h.x, h.y, h.width, h.height);
+          ctx.shadowBlur = 0;
+          
+          // Random glitch overlay
           if (Math.random() > 0.9) drawGlitchRect(ctx, h.x, h.y, h.width, h.height, '#ef4444');
       } else {
-          // Normal Hazards
+          // Normal Hazards with enhanced glitch
           drawGlitchRect(ctx, h.x, h.y, h.width, h.height, '#ef4444');
+          
+          // Add warning symbols
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 12px monospace';
+          ctx.fillText('⚠', h.x + h.width/2 - 6, h.y + h.height/2 + 4);
       }
       
-      // ESP Tether
+      // ESP Tether with animated dash
       if (gameState.espEnabled) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 0, 0, 0.4)';
-        ctx.setLineDash([2, 4]);
+        ctx.strokeStyle = 'rgba(255, 0, 255, 0.6)';
+        ctx.setLineDash([4, 8]);
+        ctx.lineDashOffset = -time * 0.5;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(gameState.playerX + 9, gameState.playerY + 9);
         ctx.lineTo(h.x + h.width/2, h.y + h.height/2);
@@ -276,30 +319,63 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
     const currentLvl = CURRICULUM.find(l => l.id === gameState.level);
     const objectiveMet = currentLvl?.objective(gameState);
 
-    // 6. EXIT PORTAL (The Uplink)
+    // 6. Enhanced EXIT PORTAL (The Uplink)
     if (objectiveMet) {
       const portalX = 720, portalY = 180;
       const flicker = Math.random() > 0.1 ? 1 : 0.5;
+      const portalPulse = Math.sin(time * 0.1) * 0.3 + 0.7;
       
-      // Portal "Singularity" Effect
-      const grad = ctx.createRadialGradient(portalX + 20, portalY + 50, 0, portalX + 20, portalY + 50, 60);
-      grad.addColorStop(0, `rgba(255, 255, 255, ${0.9 * flicker})`);
-      grad.addColorStop(0.5, 'rgba(0, 255, 255, 0.3)');
-      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      // Multi-layer Portal with Cyberpunk Colors
+      const grad1 = ctx.createRadialGradient(portalX + 20, portalY + 50, 0, portalX + 20, portalY + 50, 80);
+      grad1.addColorStop(0, `rgba(255, 255, 255, ${0.9 * flicker * portalPulse})`);
+      grad1.addColorStop(0.3, `rgba(0, 255, 255, ${0.6 * portalPulse})`);
+      grad1.addColorStop(0.6, `rgba(255, 0, 255, ${0.4 * portalPulse})`);
+      grad1.addColorStop(1, 'rgba(0, 0, 0, 0)');
       
-      ctx.fillStyle = grad;
-      ctx.fillRect(portalX - 20, portalY - 20, 80, 140); 
+      ctx.fillStyle = grad1;
+      ctx.fillRect(portalX - 40, portalY - 40, 120, 180); 
 
-      // Vertical Data Beam
-      ctx.fillStyle = `rgba(255, 255, 255, ${0.1 * flicker})`;
+      // Rotating energy rings
+      for(let r = 0; r < 3; r++) {
+        const radius = 30 + r * 15;
+        const rot = time * 0.02 + r * 2;
+        ctx.save();
+        ctx.translate(portalX + 20, portalY + 50);
+        ctx.rotate(rot);
+        ctx.strokeStyle = r % 2 === 0 ? `rgba(0, 255, 255, ${0.3 * portalPulse})` : `rgba(255, 0, 255, ${0.3 * portalPulse})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 1.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Vertical Data Beam with particles
+      ctx.fillStyle = `rgba(0, 255, 255, ${0.15 * flicker})`;
       ctx.fillRect(portalX, 0, 40, canvas.height);
-
-      ctx.strokeStyle = '#fff';
-      ctx.strokeRect(portalX, portalY, 40, 100);
       
-      ctx.fillStyle = '#fff';
-      ctx.font = '10px "JetBrains Mono"';
-      ctx.fillText("UPLINK_ESTABLISHED", portalX - 25, portalY - 10);
+      // Portal frame with glow
+      ctx.shadowBlur = 30;
+      ctx.shadowColor = '#00ffff';
+      ctx.strokeStyle = '#00ffff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(portalX, portalY, 40, 100);
+      ctx.shadowBlur = 0;
+      
+      // Animated text
+      ctx.fillStyle = `rgba(255, 255, 255, ${portalPulse})`;
+      ctx.font = 'bold 10px "JetBrains Mono"';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#00ffff';
+      ctx.fillText("UPLINK_ESTABLISHED", portalX - 25, portalY - 15);
+      ctx.shadowBlur = 0;
+      
+      // Data stream particles
+      for(let p = 0; p < 5; p++) {
+        const py = ((time * 2 + p * 50) % canvas.height);
+        ctx.fillStyle = `rgba(0, 255, 255, ${0.5 * Math.random()})`;
+        ctx.fillRect(portalX + 10 + Math.sin(time * 0.1 + p) * 10, py, 3, 8);
+      }
     }
 
     // 7. Player (The Avatar)
@@ -335,12 +411,45 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
     ctx.font = '7px monospace';
     ctx.fillText(gameState.isAdmin ? 'ROOT' : 'USR', gameState.playerX - 2 + dx, gameState.playerY - 4);
 
-    // 8. Floating Texts (Events)
+    // 7.5. Enhanced Particle System Rendering
+    particlesRef.current.forEach((p, i) => {
+        ctx.globalAlpha = Math.max(0, p.life);
+        
+        if (p.glow) {
+            ctx.shadowBlur = p.glow;
+            ctx.shadowColor = p.color;
+        }
+        
+        ctx.fillStyle = p.color;
+        ctx.font = `${p.size || 8}px monospace`;
+        ctx.fillText(p.char || '•', p.x, p.y);
+        
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1.0;
+        
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.1;
+        p.life -= 0.015;
+        
+        if (p.life <= 0) particlesRef.current.splice(i, 1);
+    });
+
+    // 8. Enhanced Floating Texts (Educational Feedback)
     floatingTextsRef.current.forEach((ft, i) => {
-        ctx.fillStyle = ft.color;
         ctx.globalAlpha = Math.max(0, ft.life);
-        ctx.font = 'bold 10px monospace';
+        
+        ctx.shadowBlur = 15 * ft.life;
+        ctx.shadowColor = ft.color;
+        
+        ctx.fillStyle = ft.color;
+        ctx.font = 'bold 11px "JetBrains Mono"';
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(ft.text, ft.x, ft.y);
         ctx.fillText(ft.text, ft.x, ft.y);
+        
+        ctx.shadowBlur = 0;
         ctx.globalAlpha = 1.0;
         
         ft.y += ft.vy;
