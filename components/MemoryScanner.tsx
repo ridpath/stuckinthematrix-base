@@ -190,8 +190,14 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         const currentVal = getLiveValue(addr);
         const prevVal = prevValuesRef.current[addr] ?? currentVal;
         
+        // Map target.type to valueType for comparison
         const targetType = target.type === 'float' ? 'float' : (target.type === 'bool' ? 'bool' : '4byte');
-        if (targetType !== valueType) return false;
+        
+        // Allow scanning if types match OR if scanning for 4byte and target is int/byte/pointer
+        const typeMatch = targetType === valueType || 
+                         (valueType === '4byte' && ['int', 'byte', 'pointer'].includes(target.type));
+        
+        if (!typeMatch) return false;
 
         switch (scanType) {
           case 'exact': return Math.abs(currentVal - valToFind) < 0.1;
@@ -258,6 +264,13 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
 
       <div className="flex-1 flex min-h-0">
         <div className="flex-1 overflow-auto custom-scrollbar border-r border-zinc-900 bg-black/20">
+          {/* Scan Results Header */}
+          {scanCount > 0 && (
+            <div className="sticky top-0 z-20 bg-cyan-900/20 border-b border-cyan-800 p-2 text-[10px] text-cyan-400 font-bold">
+              SCAN #{scanCount}: {foundAddresses.length} address{foundAddresses.length !== 1 ? 'es' : ''} found
+            </div>
+          )}
+          
           <table className="w-full text-left text-[10px]">
             <thead className="sticky top-0 bg-black/95 z-10 border-b border-zinc-800">
               <tr className="text-zinc-600 text-[8px] uppercase">
@@ -267,6 +280,22 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
               </tr>
             </thead>
             <tbody>
+              {foundAddresses.length === 0 && scanCount > 0 && (
+                <tr>
+                  <td colSpan={3} className="p-8 text-center text-zinc-600 text-xs">
+                    <div className="mb-2">No addresses found matching criteria</div>
+                    <div className="text-[10px] text-zinc-700">Try adjusting your search value or type</div>
+                  </td>
+                </tr>
+              )}
+              {foundAddresses.length === 0 && scanCount === 0 && (
+                <tr>
+                  <td colSpan={3} className="p-8 text-center text-zinc-600 text-xs">
+                    <div className="mb-2">🔍 Ready to scan</div>
+                    <div className="text-[10px] text-zinc-700">Select type, enter value (or leave blank for Changed scan), then click First Scan</div>
+                  </td>
+                </tr>
+              )}
               {foundAddresses.map(addr => {
                 const target = virtualMemoryMap[addr];
                 const isChange = changedAddresses[addr] && (Date.now() - changedAddresses[addr] < 800);
@@ -353,7 +382,9 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                         const updated = [...storedAddresses];
                         updated[idx].isEditing = true;
                         setStoredAddresses(updated);
-                      }} className="text-[11px] font-black text-green-500 cursor-pointer">{getLiveValue(item.address).toFixed(0)}</span>
+                      }} className="text-[11px] font-black text-green-500 cursor-pointer hover:text-cyan-400 transition-colors">
+                        {item.type === 'float' ? getLiveValue(item.address).toFixed(2) : getLiveValue(item.address).toFixed(0)}
+                      </span>
                     )}
                   </div>
                 </div>
