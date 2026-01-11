@@ -4,7 +4,7 @@ import { Level } from './types';
 export const level32: Level = {
   id: 32,
   title: "EIP Hijacking: The Observer",
-  description: "The CPU follows the Instruction Pointer (EIP) like a mesmerizing light. It goes where it is told. Overwrite the Return Address (Offset 72) to force the machine to look at `0x080491A2` (The Win Function).",
+  description: "Return address hijacking via stack overflow. When a function is called, the return address (where execution continues after function completes) is pushed onto the stack. In x86 architecture, this is called the Saved Return Address. By overflowing a buffer, you can overwrite this address at offset 72 (0x48 hex) from the buffer start. The goal is to redirect execution to the win function at 0x080491A2. Write a payload of 72+ bytes ending with the bytes '91A2' to overwrite the RET address. When the function returns, EIP jumps to your target instead of the legitimate caller. Use ExploitWorkshop > Debugger to visualize stack layout.",
   requiredSkill: "Control Flow Hijacking",
   objective: (s) => s.eip === '0x080491A2',
   hint: "The stack is a history of where the mind has been. The Return Address is where it plans to go next. Change the plan.",

@@ -4,7 +4,7 @@ import { Level } from './types';
 export const level35: Level = {
   id: 35,
   title: "Info Leak: The Glimpse",
-  description: "ASLR is active. The library shifts in the void. You cannot hit a target you cannot see. Use a format string leak to find the address of `printf` and calculate the base.",
+  description: "Bypassing ASLR via information leakage. Address Space Layout Randomization (ASLR) randomizes library base addresses on each execution, making hardcoded addresses unreliable. However, relative offsets within a library remain constant. If you leak one function's address (e.g., printf), you can calculate the library base: Base = Leaked_Address - Function_Offset. Format string vulnerabilities (%x, %p) can leak stack/memory contents. Here, use a format string in your payload to 'leak' printf's address (simulated by including '0xB7E00000'), then set libcBase to that value. Real exploits chain this with ret2libc or ROP. Use SystemMonitor to observe memory layout.",
   requiredSkill: "Memory Disclosure",
   objective: (s) => s.libcBase !== '00000000',
   hint: "The world is shifting fog. But if you see a lighthouse (printf), you know where the shore (Base) is. `Base = Address_of_Printf - Offset_of_Printf`.",

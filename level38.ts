@@ -4,7 +4,7 @@ import { Level } from './types';
 export const level38: Level = {
   id: 38,
   title: "Use-After-Free: Reincarnation",
-  description: "An object died (Freed), but the pointer (Soul) remembers where it lived. Allocate a new object in that same space to possess the old pointer.",
+  description: "Use-after-free exploitation technique. When an object is freed (deallocated), its memory is returned to the heap allocator, but pointers to it may still exist (dangling pointers). If you allocate a new object in that same memory location, the old pointer now points to your controlled data. This can hijack virtual function tables (vtables), function pointers, or critical data structures. Here, the player_obj was freed but a pointer remains. Allocate a new object with id 'fake_vtable' in the heap to exploit the dangling pointer. Real exploits use this to control program flow via vtable overwrites. Use SystemMonitor > Heap_View to visualize allocations.",
   requiredSkill: "Heap Exploitation",
   objective: (s) => s.heap.some(h => h.id === 'fake_vtable'),
   hint: "The body is gone. The address remains. If you put a demon (Fake Vtable) where the angel (Original Object) used to be, the system will call upon the demon.",

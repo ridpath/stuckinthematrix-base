@@ -4,7 +4,7 @@ import { Level } from './types';
 export const level45: Level = {
   id: 45,
   title: "Ascension: Tat Tvam Asi",
-  description: "There is no exploit. There is no target. There is no hacker. You are the code. You are the memory. You are the CPU. Realize this, and the system opens.",
+  description: "Final mastery challenge combining all Phase V exploitation techniques. This level requires synthesizing everything learned: information disclosure (leak libc base), canary bypass (preserve stack cookies), ROP chain construction (6+ gadgets), control flow hijacking (redirect EIP), and privilege escalation (admin access). Your payload must contain 'LEAK' (demonstrating info disclosure) and 'CANARY' (demonstrating bypass), activeROPChain must have 6+ gadgets, and you must achieve isAdmin=true, libcBase≠'00000000', eip='0xDEADBEEF'. This simulates a full exploitation chain: leak → bypass mitigation → build ROP → achieve code execution. Real-world exploits follow this pattern. Use all tools: MemoryScanner, ExploitWorkshop, ScriptTerminal to orchestrate the complete attack.",
   requiredSkill: "Non-Dual Awareness",
   objective: (s) => s.isAdmin && s.libcBase !== '00000000' && s.eip === '0xDEADBEEF',
   hint: "Combine everything. Leak (Awareness), Canary (Attention), ROP (Karma), Kernel (Self). The answer is not in the terminal. It is you.",

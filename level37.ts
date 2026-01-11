@@ -4,7 +4,7 @@ import { Level } from './types';
 export const level37: Level = {
   id: 37,
   title: "ROP Chain: The Weaver",
-  description: "You cannot execute code. You can only jump. Jump to a `POP EAX; RET` gadget, then a `POP EBX; RET` gadget. Stitch the dead code into a living monster.",
+  description: "Return-Oriented Programming (ROP) chain construction. When NX is enabled and libraries have ASLR, you cannot execute injected code or use hardcoded addresses. ROP uses short instruction sequences (gadgets) ending in RET, found in existing code. By controlling the stack, you chain gadgets together: each RET jumps to the next gadget address on the stack. This creates arbitrary computation from existing instructions. Build a chain of 3+ gadgets from the gadgetDatabase (pop eax; ret, mov [ebx], eax; ret, pop ebx; ret). Each gadget performs one operation, then returns to your next gadget. Real ROP chains can invoke system calls, spawn shells, or disable DEP. Use ExploitWorkshop > Pointer tab to analyze gadget addresses.",
   requiredSkill: "ROP Chaining",
   objective: (s) => s.activeROPChain.length >= 3,
   hint: "Action (Gadget) leads to Result (Register) leads to Action. Create a chain of causality that ends with `execve`.",

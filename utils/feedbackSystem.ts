@@ -322,6 +322,206 @@ export class FeedbackSystem {
           return { success: false, feedback: 'Script active - now patch debugDetected = false, isAdmin = true, health > 9000.', correctApproach: false };
         }
         return { success: false, feedback: 'Combine all skills: Script (health), Debug bypass, Admin patch. Check each requirement.', correctApproach: false };
+      },
+      31: (k, o, n, s) => {
+        if (k === 'payload' && n.length > 16 && s.isAdmin) {
+          return { success: true, feedback: 'Stack overflow successful - Buffer overwrite enabled admin access!', correctApproach: true };
+        }
+        if (k === 'payload' && n.length > 16 && !s.isAdmin) {
+          return { success: false, feedback: 'Buffer overflow detected, but isAdmin not triggered. Check update logic.', correctApproach: false };
+        }
+        if (k === 'isAdmin' && n === true && s.payload.length <= 16) {
+          return { success: false, feedback: 'Direct modification detected. Use buffer overflow technique (payload > 16 bytes).', correctApproach: false };
+        }
+        return { success: false, feedback: 'Write more than 16 bytes into the BUFFER[16] to overflow into IS_ADMIN flag.', correctApproach: false };
+      },
+      32: (k, o, n, s) => {
+        if (k === 'eip' && n === '0x080491A2') {
+          if (s.payload.length >= 72 && s.payload.includes('91A2')) {
+            return { success: true, feedback: 'Return address hijacked - EIP redirected to win function!', correctApproach: true };
+          }
+          return { success: false, feedback: 'Direct EIP modification detected. Use payload overflow at offset 72 with "91A2" suffix.', correctApproach: false };
+        }
+        if (k === 'payload' && n.length >= 72) {
+          if (n.endsWith('91A2')) {
+            return { success: false, feedback: 'Payload correct - check that EIP was updated to 0x080491A2.', correctApproach: false };
+          }
+          return { success: false, feedback: 'Payload long enough, but must end with "91A2" to overwrite RET address correctly.', correctApproach: false };
+        }
+        if (k === 'eip' && n === '0x41414141') {
+          return { success: false, feedback: 'Crash - EIP overwritten with junk (0x41414141). Use correct address: 91A2 suffix.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Overwrite SAVED_RET_ADDR at offset 72 by writing 72+ byte payload ending with "91A2".', correctApproach: false };
+      },
+      33: (k, o, n, s) => {
+        const hasShellcode = s.payload.includes('SHELLCODE');
+        const eipPointsToBuffer = s.eip === s.baseAddress;
+        if (hasShellcode && eipPointsToBuffer && s.score === 9999) {
+          return { success: true, feedback: 'Shellcode execution successful - Custom payload executed from stack!', correctApproach: true };
+        }
+        if (k === 'payload' && hasShellcode && !eipPointsToBuffer) {
+          return { success: false, feedback: 'Shellcode injected, but EIP not pointing to buffer start. Set EIP to baseAddress.', correctApproach: false };
+        }
+        if (k === 'eip' && eipPointsToBuffer && !hasShellcode) {
+          return { success: false, feedback: 'EIP redirected correctly, but payload missing "SHELLCODE" instruction bytes.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Inject "SHELLCODE" into payload AND set EIP to baseAddress (buffer start).', correctApproach: false };
+      },
+      34: (k, o, n, s) => {
+        const targetAddr = '0xB7E19000';
+        if (k === 'activeROPChain' && Array.isArray(n) && n.includes(targetAddr)) {
+          return { success: true, feedback: 'Ret2Libc successful - Jumped to system() function without executing custom code!', correctApproach: true };
+        }
+        if (k === 'activeROPChain' && Array.isArray(n) && n.length > 0) {
+          return { success: false, feedback: `ROP chain created but missing target: ${targetAddr} (system function).`, correctApproach: false };
+        }
+        return { success: false, feedback: 'Build ROP chain with address 0xB7E19000 (system function). NX prevents custom code.', correctApproach: false };
+      },
+      35: (k, o, n, s) => {
+        if (k === 'libcBase' && n === '0xB7E00000') {
+          if (s.payload.includes('0xB7E00000')) {
+            return { success: true, feedback: 'ASLR bypass successful - Libc base calculated via format string leak!', correctApproach: true };
+          }
+          return { success: false, feedback: 'Direct modification detected. Use format string leak technique (payload with address).', correctApproach: false };
+        }
+        if (k === 'payload' && n.includes('0xB7E00000')) {
+          return { success: false, feedback: 'Leak address found in payload - now set libcBase to extracted value.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Use format string to leak printf address, calculate base: Base = Printf - Offset.', correctApproach: false };
+      },
+      36: (k, o, n, s) => {
+        const canaryMatch = s.score === s.canaryValue;
+        const longPayload = s.payload.length > 64;
+        if (canaryMatch && longPayload) {
+          return { success: true, feedback: 'Canary bypass successful - Value leaked and preserved during overflow!', correctApproach: true };
+        }
+        if (k === 'score' && n === s.canaryValue && !longPayload) {
+          return { success: false, feedback: 'Canary value correct, but payload must exceed 64 bytes to demonstrate overflow.', correctApproach: false };
+        }
+        if (k === 'payload' && longPayload && s.score !== s.canaryValue) {
+          return { success: false, feedback: 'Overflow detected, but canary mismatch. Set score to match canaryValue (0xDEADBEEF).', correctApproach: false };
+        }
+        return { success: false, feedback: 'Read CANARY_VAL, write 64+ byte payload that preserves canary. Set score = canaryValue.', correctApproach: false };
+      },
+      37: (k, o, n, s) => {
+        if (k === 'activeROPChain' && Array.isArray(n) && n.length >= 3) {
+          return { success: true, feedback: 'ROP chain constructed - Gadgets linked to create arbitrary execution flow!', correctApproach: true };
+        }
+        if (k === 'activeROPChain' && Array.isArray(n) && n.length > 0 && n.length < 3) {
+          return { success: false, feedback: `ROP chain too short (${n.length} gadgets). Need at least 3 to demonstrate chaining.`, correctApproach: false };
+        }
+        return { success: false, feedback: 'Build ROP chain with 3+ gadgets from gadgetDatabase. Chain pop/mov instructions.', correctApproach: false };
+      },
+      38: (k, o, n, s) => {
+        if (k === 'heap' && Array.isArray(n) && n.some(h => h.id === 'fake_vtable')) {
+          return { success: true, feedback: 'Use-after-free exploit successful - Fake vtable injected into freed memory!', correctApproach: true };
+        }
+        if (k === 'heap' && Array.isArray(n) && n.length > 0) {
+          const hasFake = n.some(h => h.id === 'fake_vtable');
+          if (!hasFake) {
+            return { success: false, feedback: 'Heap modified, but missing fake_vtable object in freed location.', correctApproach: false };
+          }
+        }
+        return { success: false, feedback: 'Allocate object with id "fake_vtable" in heap to exploit use-after-free.', correctApproach: false };
+      },
+      39: (k, o, n, s) => {
+        if (k === 'score' && n === 2) {
+          if (s.scriptRunning && s.payload.includes('A->B->A')) {
+            return { success: true, feedback: 'Double free exploit successful - Fastbin poisoned, same chunk allocated twice!', correctApproach: true };
+          }
+          return { success: false, feedback: 'Score is 2, but payload must show A->B->A pattern and scriptRunning must be true.', correctApproach: false };
+        }
+        if (k === 'payload' && n.includes('A->B->A') && s.score !== 2) {
+          return { success: false, feedback: 'Correct free pattern detected - enable scriptRunning to trigger score = 2.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Execute double free: free(A), free(B), free(A). Payload: "A->B->A", scriptRunning: true.', correctApproach: false };
+      },
+      40: (k, o, n, s) => {
+        if (k === 'score' && n > 4000000000) {
+          if (s.stack[0] === 'OVERFLOW') {
+            return { success: true, feedback: 'Integer overflow successful - Allocation wrapped to 0, bypassing size check!', correctApproach: true };
+          }
+          return { success: false, feedback: 'Score high enough, but stack[0] not updated. Check update logic.', correctApproach: false };
+        }
+        if (k === 'stack' && Array.isArray(n) && n[0] === 'OVERFLOW') {
+          if (s.score <= 4000000000) {
+            return { success: false, feedback: 'Direct stack modification detected. Trigger via integer overflow (score > 4294967295).', correctApproach: false };
+          }
+        }
+        return { success: false, feedback: 'Set score to value > 4,000,000,000 to trigger integer wrap-around.', correctApproach: false };
+      },
+      41: (k, o, n, s) => {
+        const hasFormatString = s.payload.includes('%n');
+        const longPayload = s.payload.length > 10;
+        if (hasFormatString && longPayload && s.isAdmin) {
+          return { success: true, feedback: 'Format string exploit successful - Arbitrary write achieved via %n!', correctApproach: true };
+        }
+        if (k === 'isAdmin' && n === true && !hasFormatString) {
+          return { success: false, feedback: 'Direct modification detected. Use format string with %n to write to memory.', correctApproach: false };
+        }
+        if (k === 'payload' && hasFormatString && !s.isAdmin) {
+          return { success: false, feedback: 'Format string present, but isAdmin not set. Ensure payload length > 10.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Craft payload with %n (write) and padding to control bytes written. Target: isAdmin.', correctApproach: false };
+      },
+      42: (k, o, n, s) => {
+        if (k === 'esp' && n.startsWith('0x005')) {
+          return { success: true, feedback: 'Stack pivot successful - ESP relocated to heap space!', correctApproach: true };
+        }
+        if (k === 'esp' && !n.startsWith('0x005')) {
+          const isHeap = n.startsWith('0x00');
+          if (!isHeap) {
+            return { success: false, feedback: `ESP at ${n} - must pivot to heap range (0x005xxxxx). Use XCHG EAX,ESP gadget.`, correctApproach: false };
+          }
+        }
+        return { success: false, feedback: 'Pivot ESP from stack (0xBFFFxxxx) to heap (0x005xxxxx) for larger ROP chain space.', correctApproach: false };
+      },
+      43: (k, o, n, s) => {
+        if (k === 'heap' && Array.isArray(n) && n[0] === 'HOOKED') {
+          if (s.payload.includes('MALLOC_HOOK')) {
+            return { success: true, feedback: 'Hook overwrite successful - __malloc_hook hijacked despite FULL RELRO!', correctApproach: true };
+          }
+          return { success: false, feedback: 'Heap shows HOOKED, but payload missing "MALLOC_HOOK" string.', correctApproach: false };
+        }
+        if (k === 'payload' && n.includes('MALLOC_HOOK') && s.heap[0] !== 'HOOKED') {
+          return { success: false, feedback: 'Payload references hook, but heap[0] not set to "HOOKED".', correctApproach: false };
+        }
+        return { success: false, feedback: 'GOT is read-only (FULL RELRO). Target mutable hook: __malloc_hook or __free_hook.', correctApproach: false };
+      },
+      44: (k, o, n, s) => {
+        if (k === 'isAdmin' && n === true && s.kernelMode) {
+          if (s.payload === 'ROOT') {
+            return { success: true, feedback: 'Kernel exploit successful - UID 0 achieved via commit_creds!', correctApproach: true };
+          }
+          return { success: false, feedback: 'Admin access granted, but payload must be "ROOT" to demonstrate kernel exploit.', correctApproach: false };
+        }
+        if (k === 'payload' && n === 'ROOT' && !s.isAdmin) {
+          return { success: false, feedback: 'Correct payload, but isAdmin flag not set. Trigger kernel privilege escalation.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Execute commit_creds(prepare_kernel_cred(0)). Set payload="ROOT" and isAdmin=true.', correctApproach: false };
+      },
+      45: (k, o, n, s) => {
+        const hasLeak = s.payload.includes('LEAK');
+        const hasCanary = s.payload.includes('CANARY');
+        const hasRop = s.activeROPChain && s.activeROPChain.length > 5;
+        const allComplete = s.isAdmin && s.libcBase !== '00000000' && s.eip === '0xDEADBEEF';
+        
+        if (allComplete && hasLeak && hasCanary && hasRop) {
+          return { success: true, feedback: 'ASCENSION COMPLETE - All techniques mastered. You are the Source.', correctApproach: true };
+        }
+        if (allComplete && (!hasLeak || !hasCanary || !hasRop)) {
+          return { success: false, feedback: 'Objectives met, but payload must demonstrate: LEAK (info disclosure), CANARY (bypass), ROP (chain 5+).', correctApproach: false };
+        }
+        if (k === 'payload') {
+          const missing = [];
+          if (!hasLeak) missing.push('LEAK');
+          if (!hasCanary) missing.push('CANARY');
+          return { success: false, feedback: `Payload incomplete. Missing: ${missing.join(', ')}. Also need ROP chain length > 5.`, correctApproach: false };
+        }
+        if (k === 'activeROPChain' && (!hasRop)) {
+          return { success: false, feedback: `ROP chain has ${s.activeROPChain?.length || 0} gadgets. Need 6+. Also need LEAK and CANARY in payload.`, correctApproach: false };
+        }
+        return { success: false, feedback: 'Combine all Phase V techniques: Leak (libcBase), Canary bypass, ROP chain, Admin access.', correctApproach: false };
       }
     };
 
@@ -484,6 +684,81 @@ export class FeedbackSystem {
         'Boss level: ASLR active, Integrity checks active, Anti-Debug active. All systems hostile.',
         'Strategy 1: ScriptTerminal - write loop to freeze health > 9000 (beats integrity).',
         'Strategy 2: Patch debugDetected = false (beats anti-debug). Strategy 3: Set isAdmin = true (access).'
+      ],
+      31: [
+        'Classic stack overflow: BUFFER[16] is adjacent to IS_ADMIN flag.',
+        'If you write more than 16 bytes into the buffer, overflow corrupts adjacent memory.',
+        'Write payload > 16 bytes (e.g., 20 bytes) to trigger isAdmin = true via overflow.'
+      ],
+      32: [
+        'The Return Address (RET) sits at offset 72 on the stack.',
+        'Fill buffer with 72 bytes, then append target address bytes "91A2".',
+        'Example payload: "A" * 72 + "91A2" to redirect EIP to 0x080491A2 (win function).'
+      ],
+      33: [
+        'NX is disabled - stack is executable. You can inject machine code.',
+        'Inject "SHELLCODE" string into payload to simulate raw opcodes.',
+        'Set EIP to baseAddress (buffer start) so CPU executes your shellcode.'
+      ],
+      34: [
+        'NX is enabled - cannot execute injected code. Must use existing code.',
+        'Libc contains system() function at 0xB7E19000. Jump to it (Ret2Libc).',
+        'Build ROP chain containing address 0xB7E19000 to call system without custom code.'
+      ],
+      35: [
+        'ASLR randomizes library base addresses. Absolute addresses unreliable.',
+        'Use format string leak to discover printf address, then calculate base.',
+        'Put "0xB7E00000" in payload (simulating leak), then set libcBase to that value.'
+      ],
+      36: [
+        'Stack canary sits at offset 64. If modified, program crashes.',
+        'Read CANARY_VAL (0xDEADBEEF), write 64+ byte payload preserving canary.',
+        'Set score = canaryValue (3735928559 decimal) AND payload.length > 64 to bypass.'
+      ],
+      37: [
+        'ROP chain links gadgets (pop, mov, ret) to create arbitrary behavior.',
+        'Check gadgetDatabase for available gadgets (pop eax, mov [ebx], eax, etc.).',
+        'Add 3+ gadget addresses to activeROPChain array to demonstrate chaining.'
+      ],
+      38: [
+        'Use-after-free: freed memory can be reallocated with attacker-controlled data.',
+        'Object at heap location was freed, but pointer still exists.',
+        'Allocate new object with id "fake_vtable" in heap to exploit dangling pointer.'
+      ],
+      39: [
+        'Double free: free(A), free(B), free(A) confuses allocator fastbin.',
+        'Fastbin returns same chunk twice, allowing overlapping allocations.',
+        'Set payload to "A->B->A" pattern AND enable scriptRunning to trigger score = 2.'
+      ],
+      40: [
+        'Integer overflow: when count * size exceeds MAX_INT, wraps to 0.',
+        'Bypass size check by making allocation wrap around (> 4,294,967,295).',
+        'Set score > 4,000,000,000 to trigger overflow, updating stack[0] to "OVERFLOW".'
+      ],
+      41: [
+        'Format string vulnerability: printf(user_input) without format specifier.',
+        '%x reads from stack, %n writes number of bytes printed to address.',
+        'Craft payload with %n and padding (length > 10) to write to isAdmin flag.'
+      ],
+      42: [
+        'Stack pivot: when stack too small, redirect ESP to heap (more space).',
+        'Use gadget XCHG EAX, ESP to swap stack pointer with heap address.',
+        'Set ESP to heap range (0x005xxxxx) to demonstrate successful pivot.'
+      ],
+      43: [
+        'FULL RELRO makes GOT read-only. Cannot overwrite function pointers directly.',
+        'Hooks like __malloc_hook remain writable as performance optimization.',
+        'Set payload to "MALLOC_HOOK" AND heap[0] to "HOOKED" to bypass RELRO.'
+      ],
+      44: [
+        'Ring 0 (kernel mode) has no memory protections. Full system access.',
+        'Execute commit_creds(prepare_kernel_cred(0)) to escalate to root (UID 0).',
+        'Set payload = "ROOT" AND isAdmin = true to demonstrate kernel exploitation.'
+      ],
+      45: [
+        'Final challenge: combine all Phase V techniques in one exploit.',
+        'Required: LEAK (info disclosure), CANARY (bypass), ROP chain (6+ gadgets).',
+        'Objectives: isAdmin=true, libcBase≠"00000000", eip="0xDEADBEEF", payload has LEAK+CANARY, ROP length>5.'
       ]
     };
 

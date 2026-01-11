@@ -4,7 +4,7 @@ import { Level } from './types';
 export const level31: Level = {
   id: 31,
   title: "Stack Overflow: The Spilled Cup",
-  description: "A local buffer of 16 bytes is adjacent to the 'isAdmin' flag on the stack. If you pour more than 16 bytes into the buffer, it spills over.",
+  description: "Classic buffer overflow exploitation. A local buffer BUFFER[16] is allocated on the stack adjacent to the isAdmin boolean flag. The stack grows downward in memory, so sequential variables are laid out contiguously. When you write more than 16 bytes into the buffer, the overflow corrupts adjacent stack memory, overwriting the isAdmin flag. This is the foundation of stack-based memory corruption exploits. Use MemoryEditor or HexEditor to write a payload exceeding the buffer boundary.",
   requiredSkill: "Stack Smashing",
   objective: (s) => s.isAdmin === true,
   hint: "The cup holds 16 drops. Pour 17. The 17th drop hits the Admin switch.",

@@ -4,7 +4,7 @@ import { Level } from './types';
 export const level33: Level = {
   id: 33,
   title: "Shellcode: The Implanted Thought",
-  description: "The stack is executable (NX Disabled). The mind is open. Inject raw machine code ('SHELLCODE') into the buffer and point the EIP to the start of the buffer.",
+  description: "Arbitrary code execution via shellcode injection. The NX (No-eXecute) bit is disabled, meaning stack memory is both writable AND executable. This allows you to inject raw machine code (shellcode) into the buffer and execute it by redirecting EIP to the buffer's base address. Real-world shellcode consists of x86/x64 opcodes (e.g., /bin/sh spawning). Here, inject the string 'SHELLCODE' to simulate payload bytes, then set EIP to baseAddress (BUFFER_START). When the function returns, CPU executes your injected code. Modern systems enable NX by default to prevent this attack. Use ExploitWorkshop > Source tab to craft payloads.",
   requiredSkill: "Shellcode Execution",
   objective: (s) => s.payload.includes("SHELLCODE") && s.eip === s.baseAddress,
   hint: "Don't just redirect the train; build a new station. Write your opcodes, then jump to them.",
