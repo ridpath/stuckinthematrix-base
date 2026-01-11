@@ -60,9 +60,32 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       { key: 'level', label: 'LEVEL_INDEX', type: 'int', offset: 0x58 }
     ];
     
+    // Decoy/noise values - make scanning more challenging (realistic)
+    const decoyMemory: Array<{ key: 'decoy', label: string, type: 'int' | 'float', offset: number, decoyValue: () => number }> = [
+      { key: 'decoy', label: 'RENDER_FPS', type: 'int', offset: 0x60, decoyValue: () => 60 },
+      { key: 'decoy', label: 'CAMERA_Z', type: 'float', offset: 0x4C, decoyValue: () => gameState.playerX * 0.5 },
+      { key: 'decoy', label: 'DELTA_TIME', type: 'float', offset: 0x64, decoyValue: () => 16.67 },
+      { key: 'decoy', label: 'MAX_HP', type: 'int', offset: 0x14, decoyValue: () => 100 },
+      { key: 'decoy', label: 'ENEMY_COUNT', type: 'int', offset: 0x68, decoyValue: () => gameState.enemies.length },
+      { key: 'decoy', label: 'NOISE_VAL', type: 'int', offset: 0x6C, decoyValue: () => Math.floor(gameState.gameTick / 10) }
+    ];
+    
     globalMemory.forEach(target => {
       const addr = (dynamicBaseInt + target.offset * 8).toString(16).toUpperCase();
       mem[addr] = { ...target, context: 'main' };
+    });
+    
+    // Add decoy values
+    decoyMemory.forEach(decoy => {
+      const addr = (dynamicBaseInt + decoy.offset * 8).toString(16).toUpperCase();
+      mem[addr] = { 
+        key: 'decoy', 
+        label: decoy.label, 
+        type: decoy.type, 
+        offset: decoy.offset,
+        context: 'main',
+        decoyValue: decoy.decoyValue
+      } as any;
     });
 
     // 1. Map Main Game Memory (level-specific targets)
@@ -87,8 +110,13 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
   }, [currentLevel, gameState.baseAddress, gameState.isArchiveOpen, currentSideQuest]);
 
   const getLiveValue = (addr: string) => {
-    const target = virtualMemoryMap[addr];
+    const target = virtualMemoryMap[addr] as any;
     if (target) {
+      // Decoy value (read-only noise)
+      if (target.key === 'decoy' && target.decoyValue) {
+        return target.decoyValue();
+      }
+      
       if (target.context === 'archive') {
          // Read from archiveMemory
          const val = gameState.archiveMemory[target.key];
@@ -244,11 +272,12 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                 const isChange = changedAddresses[addr] && (Date.now() - changedAddresses[addr] < 800);
                 const isStatic = target?.isStatic;
                 const isArchive = target?.context === 'archive';
+                const isDecoy = target?.key === 'decoy';
                 
                 return (
-                  <tr key={addr} className={`hover:bg-zinc-900/50 border-b border-zinc-900/10 group transition-all ${isArchive ? 'bg-blue-900/10' : ''}`}>
-                    <td className={`p-3 font-bold ${isStatic ? 'text-green-500' : (target ? 'text-blue-500' : 'text-zinc-800')}`}>
-                      0x{addr} {isStatic ? '[STATIC]' : ''} {isArchive ? '[ARCHIVE]' : ''}
+                  <tr key={addr} className={`hover:bg-zinc-900/50 border-b border-zinc-900/10 group transition-all ${isArchive ? 'bg-blue-900/10' : ''} ${isDecoy ? 'opacity-50' : ''}`}>
+                    <td className={`p-3 font-bold ${isStatic ? 'text-green-500' : (target ? 'text-blue-500' : 'text-zinc-800')} ${isDecoy ? 'text-zinc-700' : ''}`}>
+                      0x{addr} {isStatic ? '[STATIC]' : ''} {isArchive ? '[ARCHIVE]' : ''} {isDecoy ? '[R/O]' : ''}
                     </td>
                     <td className={`p-3 font-black transition-all ${isChange ? 'text-red-500 translate-x-1' : 'text-zinc-400'}`}>
                       {target?.type === 'pointer' ? '0x' + getLiveValue(addr).toString(16).toUpperCase() : getLiveValue(addr).toFixed(target?.type === 'float' ? 2 : 0)}
@@ -256,6 +285,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                     <td className="p-3 text-right">
                       <button onClick={() => {
                         if (!target) return alert("KERNEL_ERR: No data handle for this offset.");
+                        if (target.key === 'decoy') return alert("READ-ONLY: Decoy values cannot be modified.");
                         if (storedAddresses.find(s => s.address === addr)) return;
                         setStoredAddresses(prev => [...prev, {
                           address: addr,

@@ -240,6 +240,47 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
           </div>
         )}
 
+        {/* CLASS DUMP / STRUCT TAB */}
+        {gameState.monitorTab === 'struct' && (
+          <div className="space-y-4 animate-fade-in">
+            <div className="border border-zinc-800 bg-zinc-900/30 p-4 rounded">
+              <h3 className="text-sm font-bold text-white mb-4 uppercase tracking-widest">Player Object Structure</h3>
+              <div className="font-mono text-xs space-y-2">
+                <div className="grid grid-cols-3 gap-4 text-[9px] text-zinc-600 uppercase font-bold border-b border-zinc-800 pb-2">
+                  <div>Offset</div>
+                  <div>Field</div>
+                  <div>Current Value</div>
+                </div>
+                
+                {[
+                  { offset: '0x00', field: 'level', value: gameState.level, type: 'int' },
+                  { offset: '0x10', field: 'health', value: gameState.health, type: 'int' },
+                  { offset: '0x1C', field: 'ammo', value: gameState.ammo, type: 'int' },
+                  { offset: '0x44', field: 'playerX', value: gameState.playerX.toFixed(2), type: 'float' },
+                  { offset: '0x48', field: 'playerY', value: gameState.playerY.toFixed(2), type: 'float' },
+                  { offset: '0x50', field: 'score', value: gameState.score, type: 'int' },
+                  { offset: '0x54', field: 'gameTick', value: gameState.gameTick, type: 'int' },
+                  { offset: '0x30', field: 'isAdmin', value: gameState.isAdmin ? 'TRUE' : 'FALSE', type: 'bool' },
+                ].map((item, idx) => (
+                  <div key={idx} className="grid grid-cols-3 gap-4 py-2 border-b border-zinc-900/50 hover:bg-zinc-900/40">
+                    <div className="text-green-500 font-bold">{item.offset}</div>
+                    <div className="text-blue-400">{item.field}</div>
+                    <div className="text-white font-bold">{item.value}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            <div className="border border-zinc-800 bg-zinc-900/30 p-4 rounded">
+              <h4 className="text-xs font-bold text-zinc-400 mb-2 uppercase">Usage</h4>
+              <p className="text-[10px] text-zinc-500 leading-relaxed">
+                This view shows the memory structure of the Player object. Each field has a fixed offset from the base address (0x{gameState.baseAddress}). 
+                Use the Memory Scanner to find these values and modify them.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* MEMORY MAP (THE ARCHITECT'S VIEW) */}
         {gameState.monitorTab === 'memory_map' && renderMemoryMap()}
 
