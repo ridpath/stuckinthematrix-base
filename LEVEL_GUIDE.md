@@ -1,0 +1,644 @@
+# Complete Level Walkthrough Guide
+
+## Tools Reference
+
+**Available Tools**:
+- **Memory Scanner** - Find memory addresses by scanning for values
+- **Hex Editor** - View and edit raw memory bytes
+- **Memory Editor** - Direct value modification at known addresses
+- **Exploit Workshop** - ASM debugging, source analysis, pointer chains
+- **Script Terminal** - Lua scripting for automation
+- **System Monitor** - Track memory, CPU, and system events
+- **AI Tutor** - Contextual hints and guidance
+- **Fuzzer** - Runtime behavior testing (advanced)
+
+---
+
+## Phase I: Awakening (Levels 1-8)
+**Theme**: Memory Fundamentals - Learning to see memory as data
+
+### Level 1: First Contact - The Heartbeat
+**Objective**: Set health to 1000
+
+**Tools Needed**: Memory Scanner, Memory Editor
+
+**Walkthrough**:
+1. Open Memory Scanner
+2. Scan for current health value (10) - Integer type
+3. **CRITICAL**: Walk into the VOID hazard to take damage
+4. Your health will drop (to 0 or negative)
+5. In Memory Scanner, scan for "Changed Value"
+6. This isolates the health address
+7. Modify the found address to 1000
+8. Level complete
+
+**Why it works**: You cannot guess the address. You must observe it change to learn the technique.
+
+**AI Tutor Hint**: "The body is not the self. It is a number in RAM. But you cannot rewrite what you cannot observe changing."
+
+---
+
+### Level 2: Variable Hunt
+**Objective**: Modify player health through memory (NOT by moving)
+
+**Tools Needed**: Memory Scanner, Memory Editor
+
+**Walkthrough**:
+1. Open Memory Scanner
+2. Scan for current health value
+3. Take damage or heal if needed to change value
+4. Rescan for changed value
+5. Modify health to required value
+6. Moving the player will NOT complete this level
+
+**Why it works**: This level teaches that some objectives require memory manipulation, not gameplay actions.
+
+**AI Tutor Hint**: "Movement is an illusion. The simulation responds to state changes, not actions."
+
+---
+
+### Level 3: Ammo Scan
+**Objective**: Set ammo to 999
+
+**Tools Needed**: Memory Scanner, Memory Editor
+
+**Walkthrough**:
+1. Fire weapon to reduce ammo
+2. Open Memory Scanner
+3. Scan for current ammo value (decreased value)
+4. Fire again to reduce ammo further
+5. Rescan for "Changed Value"
+6. This narrows down the ammo address
+7. Set ammo to 999
+8. Level complete
+
+**Why it works**: Scan-rescan technique isolates dynamic values.
+
+**AI Tutor Hint**: "The bullet is already fired in memory before the screen updates. Find the counter."
+
+---
+
+### Level 4: Boolean Flip
+**Objective**: Unlock the door by flipping the lock boolean
+
+**Tools Needed**: Memory Scanner, Memory Editor
+
+**Walkthrough**:
+1. Find the door lock boolean in memory
+2. It's stored as 0 (false/locked) or 1 (true/unlocked)
+3. Scan for value 0 (if door is locked)
+4. Flip it to 1
+5. Door unlocks, level complete
+
+**Why it works**: Booleans are just 0/1 in memory.
+
+**AI Tutor Hint**: "True and false are illusions. There is only 0 and 1."
+
+---
+
+### Level 5: String Patch
+**Objective**: Change username to "admin"
+
+**Tools Needed**: Hex Editor, Memory Editor
+
+**Walkthrough**:
+1. Open Hex Editor
+2. Find the username string in memory
+3. Strings are stored as ASCII bytes
+4. Modify the bytes to spell "admin"
+   - 'a' = 0x61
+   - 'd' = 0x64
+   - 'm' = 0x6D
+   - 'i' = 0x69
+   - 'n' = 0x6E
+5. Level complete
+
+**Why it works**: Strings are just arrays of character bytes.
+
+**AI Tutor Hint**: "Your name is not your identity. It is five bytes in the character table."
+
+---
+
+### Level 6: NOP Sled
+**Objective**: Patch security check with NOP instructions
+
+**Tools Needed**: Exploit Workshop (Debugger tab), Hex Editor
+
+**Walkthrough**:
+1. Open Exploit Workshop > Debugger tab
+2. Find the security check instructions
+3. NOP (No Operation) instruction is 0x90
+4. Replace security check bytes with 0x90
+5. This "slides" over the check without executing it
+6. Level complete
+
+**Why it works**: NOP instructions do nothing, effectively disabling code.
+
+**AI Tutor Hint**: "To bypass the guard, make the guard do nothing. 0x90 is stillness."
+
+---
+
+### Level 7: Pointer Chain
+**Objective**: Follow pointer chain to find final value
+
+**Tools Needed**: Exploit Workshop (Pointer tab), Memory Editor
+
+**Walkthrough**:
+1. Open Exploit Workshop > Pointer tab
+2. Start with base pointer address
+3. Dereference it (read the value AT that address)
+4. That value is another address - follow it
+5. Repeat until you reach the final value
+6. Modify the final value
+7. Level complete
+
+**Why it works**: Pointers point to addresses, which point to other addresses.
+
+**AI Tutor Hint**: "The pointer does not hold the truth. It points to another pointer. Follow the chain until you find the source."
+
+---
+
+### Level 8: Conveyor Sort
+**Objective**: Sort memory blocks on conveyor belt
+
+**Tools Needed**: Memory Scanner, Memory Editor
+
+**Walkthrough**:
+1. Observe conveyor belt labels and routing
+2. Each memory block has a value
+3. Sort them into correct order
+4. Use Memory Scanner to find block addresses
+5. Modify values to sort them
+6. Level complete
+
+**Why it works**: Memory organization - sorting data structures.
+
+**AI Tutor Hint**: "Order is imposed. Chaos is natural. Sort the stream."
+
+---
+
+## Phase II: Construct (Levels 9-15)
+**Theme**: Memory Structures - Understanding how memory is organized
+
+### Level 9: Stack Push/Pop
+**Objective**: Manipulate stack correctly using LIFO
+
+**Tools Needed**: Memory Editor, System Monitor (watch stack)
+
+**Walkthrough**:
+1. Observe stack visualization in UI
+2. Stack is Last In First Out (LIFO)
+3. Push values onto stack (they go on top)
+4. Pop values from stack (removes from top)
+5. Complete the stack challenge
+6. Level complete
+
+**Why it works**: Stack is a fundamental data structure for function calls.
+
+**AI Tutor Hint**: "The stack is a tower. The last brick placed is the first removed."
+
+---
+
+### Level 10: Heap Clear
+**Objective**: Clear heap memory correctly
+
+**Tools Needed**: Memory Editor, System Monitor (watch heap)
+
+**Walkthrough**:
+1. Observe heap visualization in UI
+2. Heap is dynamic memory allocation
+3. Find allocated blocks
+4. Free/clear them correctly
+5. Level complete
+
+**Why it works**: Heap management - allocate and free memory.
+
+**AI Tutor Hint**: "The heap is formless. It grows and shrinks with need. Free what is not needed."
+
+---
+
+### Levels 11-15: Advanced Structures
+**Objective**: Complex pointer chains, mutexes, data structures
+
+**Tools Needed**: Exploit Workshop (all tabs), Memory Editor, System Monitor
+
+**Walkthrough**:
+1. Level 11: Multi-level pointer dereferencing (follow chains deeper)
+2. Level 12: Mutex/lock manipulation (flip lock bits)
+3. Level 13: Network packet concepts (find packet data in memory)
+4. Level 14: Complex data structures (arrays, structs)
+5. Level 15: Advanced pointer challenges (pointer arithmetic)
+
+**Why it works**: Building on fundamentals to understand complex memory layouts.
+
+**AI Tutor Hint**: "The structure is a pattern imposed on chaos. See the pattern, modify the pattern."
+
+---
+
+## Phase III: Glitch (Levels 16-24)
+**Theme**: Control Flow - Hijacking program execution
+
+### Level 16: ASM Patching
+**Objective**: Patch assembly instructions to change behavior
+
+**Tools Needed**: Exploit Workshop (Debugger tab), Hex Editor
+
+**Walkthrough**:
+1. Open Exploit Workshop > Debugger
+2. Identify target instruction (e.g., JNZ - Jump if Not Zero)
+3. Patch it with NOP (0x90) to skip check
+4. Or patch with JMP to force jump
+5. Level complete
+
+**Why it works**: ASM instructions control program flow. Change them, change behavior.
+
+**AI Tutor Hint**: "The jump is a decision. Patch the decision, control the path."
+
+---
+
+### Level 17: Function Hooking
+**Objective**: Hook a function to redirect its execution
+
+**Tools Needed**: Exploit Workshop (Source tab), Memory Editor
+
+**Walkthrough**:
+1. Open Exploit Workshop > Source
+2. Find function to hook
+3. Overwrite first bytes with JMP to your code
+4. Your code executes instead
+5. Level complete
+
+**Why it works**: Hooking redirects function calls to your code.
+
+**AI Tutor Hint**: "The function believes it is executing. It does not know you have replaced it."
+
+---
+
+### Level 18: Trampoline
+**Objective**: Create trampoline to preserve original function
+
+**Tools Needed**: Exploit Workshop (Source + Debugger), Memory Editor
+
+**Walkthrough**:
+1. Save original function bytes
+2. Replace function start with JMP to your code
+3. Your code does custom logic
+4. Jump back to saved original bytes (trampoline)
+5. Original function continues
+6. Level complete
+
+**Why it works**: Trampolines let you add code before/after original function.
+
+**AI Tutor Hint**: "The trampoline is the middle path. Execute both worlds."
+
+---
+
+### Level 19: Jump Table Repair
+**Objective**: Fix corrupted jump table entries
+
+**Tools Needed**: Exploit Workshop (Debugger), Hex Editor
+
+**Walkthrough**:
+1. Jump tables are arrays of addresses
+2. Find corrupted entries
+3. Repair them to point to correct addresses
+4. Program control flow restored
+5. Level complete
+
+**Why it works**: Jump tables implement switch statements.
+
+**AI Tutor Hint**: "The table of paths is broken. Repair the signposts."
+
+---
+
+### Level 20: Opaque Predicates
+**Objective**: Simplify obfuscated control flow
+
+**Tools Needed**: Exploit Workshop (Debugger), Memory Editor
+
+**Walkthrough**:
+1. Find predicates that are always true/false
+2. Remove redundant checks
+3. Simplify control flow
+4. Level complete
+
+**Why it works**: Opaque predicates are obfuscation - they always evaluate the same way.
+
+**AI Tutor Hint**: "The question is false. It always has the same answer. Remove the illusion."
+
+---
+
+### Levels 21-24: Advanced Logic
+**Tools Needed**: Multiple tools, Script Terminal for automation
+
+**Walkthrough**:
+- Level 21: XOR constraint solving (find key that XORs to target)
+- Level 22: Multi-stage validation bypass (defeat layered checks)
+- Level 23: Algorithm reversing (reverse hash/check algorithm)
+- Level 24: Checksum evasion (modify value while keeping checksum valid)
+
+**AI Tutor Hint**: "The algorithm is deterministic. Reverse it, control it."
+
+---
+
+## Phase IV: Agents (Levels 25-30)
+**Theme**: Anti-Cheat & Evasion - Fighting back against defenses
+
+### Level 25: Watchdog/Persistence
+**Objective**: Bypass watchdog that resets your changes
+
+**Tools Needed**: Script Terminal, Memory Editor
+
+**Walkthrough**:
+1. Watchdog thread resets memory values periodically
+2. Open Script Terminal
+3. Write Lua script to continuously rewrite value:
+```lua
+while true do
+  setMemory(0x401000, 1000)
+  sleep(10)
+end
+```
+4. Run script - it fights the watchdog
+5. Level complete
+
+**Why it works**: Automation beats automation.
+
+**AI Tutor Hint**: "The guard resets your work. You must work faster than the guard resets."
+
+---
+
+### Level 26: Anti-Debug (RDTSC)
+**Objective**: Evade timing-based detection
+
+**Tools Needed**: Exploit Workshop, Memory Editor
+
+**Walkthrough**:
+1. RDTSC (Read Time Stamp Counter) detects debuggers
+2. It measures execution time
+3. Patch RDTSC check or fake the timer value
+4. Level complete
+
+**Why it works**: Debuggers slow execution. Fake the timer to hide slowdown.
+
+**AI Tutor Hint**: "Time is measured. The debugger bends time. Unbend it."
+
+---
+
+### Level 27: Multi-Layered Defense
+**Objective**: Defeat integrity check AND anti-debug simultaneously
+
+**Tools Needed**: Multiple tools, Script Terminal
+
+**Walkthrough**:
+1. Bypass integrity check (patch checksum)
+2. Bypass anti-debug (patch RDTSC)
+3. Both must be defeated at once
+4. Use Script Terminal for coordination
+5. Level complete
+
+**Why it works**: Real systems have multiple defenses.
+
+**AI Tutor Hint**: "The shield has layers. Pierce all layers or pierce none."
+
+---
+
+### Level 28: ASLR Concepts
+**Objective**: Calculate addresses with ASLR (randomized base)
+
+**Tools Needed**: Exploit Workshop, Memory Editor
+
+**Walkthrough**:
+1. ASLR randomizes base address each run
+2. Use base-relative addressing
+3. Find base address (leaks or known location)
+4. Add offset to base to get target
+5. Level complete
+
+**Why it works**: Base + Offset = Target, even if base changes.
+
+**AI Tutor Hint**: "The foundation moves, but the structure above remains relative. Find the base."
+
+---
+
+### Level 29: Lua Scripting Automation
+**Objective**: Automate complex memory operation with script
+
+**Tools Needed**: Script Terminal
+
+**Walkthrough**:
+1. Open Script Terminal
+2. Write Lua script to automate challenge:
+```lua
+-- Example: Scan and modify
+for addr = 0x400000, 0x500000, 4 do
+  local val = readMemory(addr)
+  if val == 42 then
+    setMemory(addr, 1337)
+  end
+end
+```
+3. Execute script
+4. Level complete
+
+**Why it works**: Scripting automates tedious tasks.
+
+**AI Tutor Hint**: "The manual path is slow. Write the incantation once, execute it infinite times."
+
+---
+
+### Level 30: Boss Level - All Defensive Systems
+**Objective**: Combine all evasion techniques
+
+**Tools Needed**: ALL TOOLS
+
+**Walkthrough**:
+1. Defeat watchdog (Script Terminal automation)
+2. Defeat anti-debug (Patch RDTSC)
+3. Defeat ASLR (Calculate base + offset)
+4. Defeat integrity check (Patch checksum)
+5. Use Script Terminal to coordinate
+6. Level complete
+
+**Why it works**: Integration of all Phase IV techniques.
+
+**AI Tutor Hint**: "The final test is not a new technique. It is all techniques together. The master uses all tools."
+
+---
+
+## Phase V: Source (Levels 31-45)
+**Theme**: Binary Exploitation - Real vulnerability exploitation
+
+### Level 31: Buffer Overflow
+**Objective**: Overflow buffer to corrupt memory
+
+**Tools Needed**: Memory Editor, Hex Editor
+
+**Walkthrough**:
+1. Find buffer in memory
+2. Write more data than buffer can hold
+3. Overflow overwrites adjacent memory
+4. Level complete
+
+**Why it works**: Buffers have fixed size. Overflow writes past the end.
+
+**AI Tutor Hint**: "The cup overflows. The overflow becomes the exploit."
+
+---
+
+### Level 32: EIP Hijacking
+**Objective**: Overwrite return address to control execution
+
+**Tools Needed**: Memory Editor, Exploit Workshop
+
+**Walkthrough**:
+1. Buffer overflow overwrites stack
+2. Find return address on stack
+3. Overwrite it with your target address
+4. Function returns to your address
+5. Level complete
+
+**Why it works**: Return address controls where function returns. Control it = control execution.
+
+**AI Tutor Hint**: "The function thinks it knows where to return. Lie to it."
+
+---
+
+### Level 33: Shellcode Execution
+**Objective**: Inject and execute custom shellcode
+
+**Tools Needed**: Hex Editor, Memory Editor, Exploit Workshop
+
+**Walkthrough**:
+1. Write shellcode (custom ASM instructions)
+2. Inject it into memory buffer
+3. Point EIP to shellcode address
+4. Shellcode executes
+5. Level complete
+
+**Why it works**: If you control EIP and inject code, you run arbitrary code.
+
+**AI Tutor Hint**: "The code is yours. Inject the incantation, point the instruction pointer, execute."
+
+---
+
+### Level 34: ret2libc
+**Objective**: Bypass NX with return-to-libc
+
+**Tools Needed**: Exploit Workshop, Memory Editor
+
+**Walkthrough**:
+1. NX/DEP prevents executing stack data
+2. Instead of shellcode, return to existing function (libc)
+3. Chain function calls via stack
+4. Level complete
+
+**Why it works**: Existing code is executable. Reuse it instead of injecting new code.
+
+**AI Tutor Hint**: "The new code is forbidden. Use the old code in new ways."
+
+---
+
+### Level 35: Information Leak
+**Objective**: Exploit info leak to defeat ASLR
+
+**Tools Needed**: Memory Editor, Exploit Workshop
+
+**Walkthrough**:
+1. Find info leak (prints address, crashes reveal address, etc.)
+2. Leak reveals randomized address
+3. Use leaked address to calculate others
+4. Level complete
+
+**Why it works**: ASLR only works if addresses are secret. Leak breaks secrecy.
+
+**AI Tutor Hint**: "The system leaks its own position. Listen to the leak."
+
+---
+
+### Levels 36-40: Advanced Heap Exploitation
+**Tools Needed**: All exploitation tools, Script Terminal
+
+**Walkthrough**:
+- Level 36: Stack canary bypass (leak canary, overwrite with same value)
+- Level 37: ROP chain construction (chain gadgets for complex exploit)
+- Level 38: Use-after-free (use freed memory that's reallocated)
+- Level 39: Double free (free same memory twice for corruption)
+- Level 40: Integer overflow (overflow int to wrap to small value)
+
+**AI Tutor Hint**: "The heap is chaos. Exploit the chaos."
+
+---
+
+### Levels 41-44: Expert Techniques
+**Tools Needed**: All tools, deep understanding
+
+**Walkthrough**:
+- Level 41: Format string (use %n to write to arbitrary address)
+- Level 42: Stack pivot (move stack pointer to controlled memory)
+- Level 43: FULL RELRO bypass (defeat read-only relocations)
+- Level 44: Kernel exploitation (Ring 3 to Ring 0 techniques)
+
+**AI Tutor Hint**: "The kernel is the final illusion. Break it, and you are free."
+
+---
+
+### Level 45: Final Challenge
+**Objective**: Full exploitation chain - leak + canary + ROP + admin
+
+**Tools Needed**: ALL TOOLS, ALL KNOWLEDGE
+
+**Walkthrough**:
+1. Exploit info leak to defeat ASLR
+2. Leak stack canary value
+3. Build ROP chain to bypass NX
+4. Overwrite return address with ROP chain
+5. Gain admin access
+6. Level complete
+
+**Why it works**: Real exploits chain multiple techniques.
+
+**AI Tutor Hint**: "The final test is not a level. It is the proof that you have awakened. There is no spoon."
+
+---
+
+## Side Quests (Lena151 Archive)
+
+**Accessing Side Quests**:
+1. Click Archive icon in toolbar
+2. Archive Window opens showing quest list
+3. Navigate with Previous/Next buttons
+4. Complete quest objectives in archive memory (0x900000+ range)
+
+**How They Work**:
+- Each quest simulates old software (nagware, keygens, packers, etc.)
+- Use Memory Scanner/Editor on archive memory
+- Objectives are similar to main levels but focused on reverse engineering
+- Complete 40 quests total
+
+**Agent Interdiction**:
+- If you stay in Archive for 60+ seconds, Agent Interdiction triggers
+- "SYSTEM TRACE DETECTED" warning appears
+- Access Phreaking Lab to bypass
+- Complete 3 phreaking challenges (ANI, Operator, Blue Box)
+- Trace timer resets, continue
+
+---
+
+## AI Tutor Voice Guide
+
+**Morpheus/Nisargadatta Maharaj Persona**:
+- Cryptic yet insightful
+- Questions reality and assumptions
+- Guides without giving direct answers
+- Technical knowledge wrapped in philosophy
+- "The memory is not the territory"
+- "To hack the system, first hack your assumption the system is real"
+
+**Phases**:
+- **Observer (Levels 1-10)**: "Watch the values. What changes?"
+- **Tinkerer (Levels 11-25)**: "You changed the byte, but it reverted. Why?"
+- **Analyst (Levels 26-45)**: "The Kernel protects with rings. How do you cross without a gate?"
+
+**Without Gemini API**:
+The tutor will provide fallback hints based on level context and attempt history (see next section for implementation).
