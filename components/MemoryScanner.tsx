@@ -183,6 +183,10 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         ? foundAddresses 
         : allMappedAddresses;
 
+      console.log('[SCAN DEBUG] Scanning for:', valToFind, 'Type:', valueType, 'ScanType:', scanType);
+      console.log('[SCAN DEBUG] Current ammo in gameState:', gameState.ammo);
+      console.log('[SCAN DEBUG] Pool size:', pool.length);
+      
       const results = pool.filter(addr => {
         const target = virtualMemoryMap[addr];
         if (!target) return false;
@@ -198,6 +202,11 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                          (valueType === '4byte' && ['int', 'byte', 'pointer'].includes(target.type));
         
         if (!typeMatch) return false;
+        
+        // Debug ammo specifically
+        if (target.key === 'ammo') {
+          console.log('[SCAN DEBUG] Found ammo at address:', addr, 'Value:', currentVal, 'Looking for:', valToFind);
+        }
 
         switch (scanType) {
           case 'exact': return Math.abs(currentVal - valToFind) < 0.1;
@@ -208,6 +217,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         }
       });
 
+      console.log('[SCAN DEBUG] Found', results.length, 'results');
       setFoundAddresses(results);
       setScanCount(prev => prev + 1);
       setIsScanning(false);
@@ -231,6 +241,9 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-b from-[#050505] to-[#0a0a15] font-mono border border-cyan-900/30 overflow-hidden shadow-[0_0_50px_rgba(0,255,255,0.2)]">
+      <div className="p-2 bg-zinc-900/50 border-b border-zinc-800 text-[9px] text-zinc-400">
+        <span className="font-bold text-cyan-500">Current:</span> HP={gameState.health} | AMMO={gameState.ammo} | X={gameState.playerX.toFixed(1)} | Lvl={gameState.level}
+      </div>
       <div className="p-4 bg-gradient-to-r from-zinc-900/60 via-cyan-900/20 to-zinc-900/60 border-b border-cyan-800/50 grid grid-cols-4 gap-4 items-end backdrop-blur-sm">
         <div className="flex flex-col gap-1.5">
           <label className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Value Type</label>

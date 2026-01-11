@@ -404,11 +404,12 @@ const App: React.FC = () => {
             const newBase = (0x400000 + Math.floor(Math.random() * 0xFFFFF)).toString(16).toUpperCase();
             return {
               ...prev,
-              ...nextLvl.initialState,
               level: nextLvlId,
+              ...nextLvl.initialState,
+              health: nextLvl.initialState?.health ?? 100,
               playerX: 50,
               playerY: 200,
-              baseAddress: newBase,
+              baseAddress: nextLvl.initialState?.baseAddress ?? newBase,
               platforms: nextLvl.platforms || [],
               hazards: nextLvl.hazards || [],
               // Reset learning validation for new level
@@ -533,8 +534,9 @@ const App: React.FC = () => {
       setGameState(prev => ({
           ...prev,
           ...currentLevel.initialState,
-          health: 100,
+          health: currentLevel.initialState?.health ?? 100,
           playerX: 50,
+          playerY: 200,
           isGameOver: false,
           bsodActive: false
       }));
