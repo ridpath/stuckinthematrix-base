@@ -23,16 +23,17 @@
 **Tools Needed**: Memory Scanner, Memory Editor
 
 **Walkthrough**:
-1. Open Memory Scanner
-2. Scan for current health value (10) - Integer type
-3. **CRITICAL**: Walk into the VOID hazard to take damage
-4. Your health will drop (to 0 or negative)
-5. In Memory Scanner, scan for "Changed Value"
-6. This isolates the health address
-7. Modify the found address to 1000
-8. Level complete
+1. Open Memory Scanner, select **Integer** type
+2. Scan for current health value: **100** (check HUD at top-left)
+3. **CRITICAL**: Walk into the red VOID hazard to take damage
+4. Your health will drop to 90
+5. In Memory Scanner, select "Changed Value" and click "Next Scan"
+6. This isolates the health address (should show 1-2 results)
+7. Click the green "+" button to add it to your watch list
+8. Modify the value to **1000**
+9. Level complete
 
-**Why it works**: You cannot guess the address. You must observe it change to learn the technique.
+**Why it works**: You cannot guess the address. You must observe it change to learn the scan-rescan technique.
 
 **AI Tutor Hint**: "The body is not the self. It is a number in RAM. But you cannot rewrite what you cannot observe changing."
 
