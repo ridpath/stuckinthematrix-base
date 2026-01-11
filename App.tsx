@@ -15,7 +15,8 @@ import ArchiveWindow from './components/ArchiveWindow';
 import AgentInterdiction from './components/AgentInterdiction'; 
 import PhreakingLab from './components/PhreakingLab';
 import Fuzzer from './components/Fuzzer';
-import IRCClient from './components/IRCClient'; // NEW IMPORT
+import IRCClient from './components/IRCClient';
+import BSODScreen from './components/BSODScreen';
 import { GameState } from './types';
 import { CURRICULUM } from './levels';
 import { SIDE_QUESTS } from './sideQuests';
@@ -603,10 +604,10 @@ const App: React.FC = () => {
       <IRCClient gameState={gameState} />
 
       {/* BSOD PRANK (Infinite Loop / Heap Overflow) */}
-      {gameState.bsodActive && <BSOD onRestart={handleRestartLevel} />}
+      {gameState.bsodActive && <BSODScreen onReboot={handleRestartLevel} />}
 
       {/* GAME OVER (Death) */}
-      {gameState.isGameOver && !gameState.bsodActive && <BSOD onRestart={handleRestartLevel} />}
+      {gameState.isGameOver && !gameState.bsodActive && <BSODScreen onReboot={handleRestartLevel} />}
 
       {showIntro && <MorpheusIntro onStart={() => {
           synth.init();
