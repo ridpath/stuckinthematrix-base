@@ -4,10 +4,10 @@ import { Level } from './types';
 export const level29: Level = {
   id: 29,
   title: "Automation: The Puppet Master",
-  description: "Manual hacking is too slow for this sector. Write a Lua script to automatically scan for 100 health and set it to 9999.",
+  description: "Task requires automation - manual memory editing is inefficient for complex modifications. Learn Lua scripting for memory manipulation. Open ScriptTerminal and write a script that: 1) Scans memory for value 100, 2) Stores the address, 3) Writes 9999 to that address. This simulates real game hacking tools like Cheat Engine's Lua scripting, Process Hacker automation, or frida scripts for mobile reverse engineering.",
   requiredSkill: "Lua Scripting",
   objective: (s) => s.health === 9999 && s.scriptRunning,
-  hint: "Use `scan(100)` then `write(addr, 9999)` in the Script Terminal. Let the code do the work.",
+  hint: "ScriptTerminal syntax: addr = scan(100); write(addr, 9999); Enable scriptRunning to execute. Check SystemMonitor to verify execution.",
   tutorPersona: "The Puppeteer: Why pull the strings yourself? Build a machine to pull them for you. Sit back and watch.",
   memoryLayout: [
     { key: 'health', label: 'HEALTH_VAL', type: 'int', offset: 0x10 }

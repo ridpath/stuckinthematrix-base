@@ -4,10 +4,10 @@ import { Level } from './types';
 export const level30: Level = {
   id: 30,
   title: "Boss: Ascension",
-  description: "ASLR is active. Integrity checks are active. Debugger detection is live. Combine all your skills. Become The One.",
+  description: "FINAL CHALLENGE - All defensive systems active simultaneously: ASLR (randomized addresses), Integrity Watchdog (reverts changes), Anti-Debug (RDTSC timing), Access Control (admin required). This simulates a fully protected production system. Required approach: 1) ScriptTerminal - write loop to maintain health > 9000 (defeats watchdog), 2) MemoryEditor - patch DEBUG flag to false at 0x800 (defeats RDTSC), 3) MemoryEditor - set ADMIN to true at 0x30 (escalates privileges). All three must succeed simultaneously. Welcome to The Source.",
   requiredSkill: "Mastery (All Skills)",
   objective: (s) => s.health > 9000 && !s.debugDetected && s.isAdmin,
-  hint: "There is no spoon. (Script: Freeze Health, Hook Debug Check, Patch Admin).",
+  hint: "There is no spoon. Strategy: ScriptTerminal (freeze health loop) + MemoryEditor (DEBUG=false, ADMIN=true). Check SystemMonitor to verify all conditions met.",
   tutorPersona: "Morpheus: I can only show you the door. You're the one that has to walk through it. Free your mind.",
   memoryLayout: [
     { key: 'health', label: 'HEALTH', type: 'int', offset: 0x10 },

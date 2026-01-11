@@ -241,6 +241,87 @@ export class FeedbackSystem {
           return { success: false, feedback: 'Good - NOP enabled. Now modify health > 100 to complete objective.', correctApproach: false };
         }
         return { success: false, feedback: 'First NOP the checksum, then increase health above 100.', correctApproach: false };
+      },
+      25: (k, o, n, s) => {
+        if (k === 'health' && n > 1000) {
+          if (s.scriptRunning) {
+            return { success: true, feedback: 'Script automation successful - Outpacing the watchdog!', correctApproach: true };
+          }
+          return { success: false, feedback: 'Manual modification detected - watchdog will reset this. Use ScriptTerminal automation.', correctApproach: false };
+        }
+        if (k === 'scriptRunning' && n === true) {
+          return { success: false, feedback: 'Script running - now ensure it writes health > 1000 faster than watchdog resets.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Activate scriptRunning with a loop that writes health to 9999 continuously.', correctApproach: false };
+      },
+      26: (k, o, n, s) => {
+        if (k === 'debugDetected' && n === false && s.isAdmin) {
+          return { success: true, feedback: 'Anti-debug bypass complete - RDTSC timing check defeated!', correctApproach: true };
+        }
+        if (k === 'debugDetected' && n === false && !s.isAdmin) {
+          return { success: false, feedback: 'Debug flag patched, but ADMIN_ACCESS still required.', correctApproach: false };
+        }
+        if (k === 'isAdmin' && n === true && s.debugDetected) {
+          return { success: false, feedback: 'Admin set, but debugDetected must be false. Patch the DEBUG_FLAG.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Set debugDetected to false AND isAdmin to true to bypass timing checks.', correctApproach: false };
+      },
+      27: (k, o, n, s) => {
+        if (k === 'health' && n > 9000 && !s.debugDetected) {
+          if (s.scriptRunning) {
+            return { success: true, feedback: 'Multi-vector attack successful - Integrity + Debug both bypassed!', correctApproach: true };
+          }
+          return { success: false, feedback: 'Health high but watchdog will reset without script. Enable scriptRunning.', correctApproach: false };
+        }
+        if (k === 'scriptRunning' && n === true) {
+          return { success: false, feedback: 'Script active - now patch debugDetected to false and ensure health > 9000.', correctApproach: false };
+        }
+        if (k === 'debugDetected' && n === false) {
+          return { success: false, feedback: 'Debug bypassed - now use script to freeze health > 9000.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Combine scripting (health freeze) + debug bypass (debugDetected = false).', correctApproach: false };
+      },
+      28: (k, o, n, s) => {
+        if (k === 'pointerChainBase' && n !== '000000' && n !== '123456') {
+          return { success: true, feedback: 'ASLR concepts understood - Base address located via offset calculation!', correctApproach: true };
+        }
+        if (k === 'baseAddress') {
+          return { success: false, feedback: 'Do not chase the shifting base - use pointer offsets to calculate relative positions.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Modify pointerChainBase to show understanding of relative addressing (any value except defaults).', correctApproach: false };
+      },
+      29: (k, o, n, s) => {
+        if (k === 'health' && n === 9999 && s.scriptRunning) {
+          return { success: true, feedback: 'Lua automation successful - Script scan + write executed perfectly!', correctApproach: true };
+        }
+        if (k === 'health' && n === 9999 && !s.scriptRunning) {
+          return { success: false, feedback: 'Manual modification detected - use ScriptTerminal automation instead.', correctApproach: false };
+        }
+        if (k === 'scriptRunning' && n === true) {
+          return { success: false, feedback: 'Script running - ensure it scans for 100 and writes 9999.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Write a Lua script: scan(100), then write(addr, 9999). Enable scriptRunning.', correctApproach: false };
+      },
+      30: (k, o, n, s) => {
+        const allComplete = s.health > 9000 && !s.debugDetected && s.isAdmin;
+        if (allComplete) {
+          return { success: true, feedback: 'MASTERY ACHIEVED - All systems compromised, welcome to The Source!', correctApproach: true };
+        }
+        if (k === 'health' && n > 9000) {
+          if (!s.scriptRunning) {
+            return { success: false, feedback: 'Health modified but integrity checks will revert without script automation.', correctApproach: false };
+          }
+          if (s.debugDetected) {
+            return { success: false, feedback: 'Health frozen but anti-debug still active. Patch debugDetected.', correctApproach: false };
+          }
+          if (!s.isAdmin) {
+            return { success: false, feedback: 'Health frozen, debug bypassed, but missing ADMIN access.', correctApproach: false };
+          }
+        }
+        if (k === 'scriptRunning' && n === true) {
+          return { success: false, feedback: 'Script active - now patch debugDetected = false, isAdmin = true, health > 9000.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Combine all skills: Script (health), Debug bypass, Admin patch. Check each requirement.', correctApproach: false };
       }
     };
 
@@ -373,6 +454,36 @@ export class FeedbackSystem {
         'System validates: HEALTH must match CHECKSUM. If you change health, alarm triggers.',
         'First NOP the checksum comparison instruction (set isNopEnabled to true).',
         'Then increase health above 100 to complete the objective without triggering alarm.'
+      ],
+      25: [
+        'A watchdog resets PROTECTED_VAL every 40 ticks. Manual edits cannot outpace it.',
+        'Open ScriptTerminal. Write a loop: while true do write(health_addr, 9999) end',
+        'Your script writes faster than the watchdog resets. Enable scriptRunning to execute the loop.'
+      ],
+      26: [
+        'Anti-debug uses RDTSC (CPU timestamp counter). Pausing with debugger creates timing gaps.',
+        'The system checks: if (Time_End - Time_Start > threshold) then DEBUG_DETECTED.',
+        'Patch DEBUG_FLAG (debugDetected) to false AND set ADMIN_ACCESS (isAdmin) to true to bypass.'
+      ],
+      27: [
+        'Three defenses: Integrity checks (reset health), Anti-Debug (detects tools), Multi-layer.',
+        'First: Write script in ScriptTerminal to continuously freeze health > 9000.',
+        'Second: Patch IS_DEBUGGED (debugDetected) to false. Both must succeed simultaneously.'
+      ],
+      28: [
+        'ASLR randomizes base addresses each run. Absolute addresses (0x100) become invalid.',
+        'Only relative offsets remain constant: Target = Base + Offset.',
+        'Modify SOURCE_BASE (pointerChainBase) to demonstrate understanding of base-relative addressing.'
+      ],
+      29: [
+        'Manual memory edits are inefficient. Automation via Lua scripting is required.',
+        'Open ScriptTerminal. Use: addr = scan(100); write(addr, 9999);',
+        'Enable scriptRunning to execute the automated scan-and-write sequence.'
+      ],
+      30: [
+        'Boss level: ASLR active, Integrity checks active, Anti-Debug active. All systems hostile.',
+        'Strategy 1: ScriptTerminal - write loop to freeze health > 9000 (beats integrity).',
+        'Strategy 2: Patch debugDetected = false (beats anti-debug). Strategy 3: Set isAdmin = true (access).'
       ]
     };
 
@@ -559,6 +670,41 @@ export class FeedbackSystem {
         'ammo': 'Wrong target - this is about checksum evasion via NOP patching.',
         'doorLocked': 'Wrong target - NOP the integrity check, then increase health.',
         'isAdmin': 'Wrong target - complete objective: NOP check + health > 100.'
+      },
+      25: {
+        'ammo': 'Wrong target - this level teaches automated scripting to outpace watchdog resets.',
+        'score': 'Wrong target - use ScriptTerminal to continuously write health > 1000.',
+        'isAdmin': 'Wrong target - the objective is persistence via script automation.',
+        'doorLocked': 'Wrong target - focus on scriptRunning and health modification.'
+      },
+      26: {
+        'health': 'Wrong target - this level is about anti-debug (RDTSC timing) bypass.',
+        'ammo': 'Wrong target - patch debugDetected to false and set isAdmin to true.',
+        'score': 'Wrong target - the objective requires both debug bypass and admin access.',
+        'doorLocked': 'Wrong target - defeat the timing check by patching memory flags.'
+      },
+      27: {
+        'ammo': 'Wrong target - this is multi-layered defense combining script + debug bypass.',
+        'score': 'Wrong target - use ScriptTerminal to freeze health AND patch debugDetected.',
+        'isAdmin': 'Wrong target - objective is health > 9000 with scriptRunning + no debug.',
+        'doorLocked': 'Wrong target - combine automation and anti-debug techniques.'
+      },
+      28: {
+        'health': 'Wrong target - this level teaches ASLR and relative addressing concepts.',
+        'ammo': 'Wrong target - understand base-relative offsets, not absolute addresses.',
+        'score': 'Wrong target - modify pointerChainBase to show ASLR understanding.',
+        'isAdmin': 'Wrong target - the lesson is about pointer arithmetic with randomized bases.'
+      },
+      29: {
+        'ammo': 'Wrong target - this level requires Lua scripting automation.',
+        'score': 'Wrong target - write script to scan(100) then write(addr, 9999).',
+        'isAdmin': 'Wrong target - objective is automated scan + write via ScriptTerminal.',
+        'doorLocked': 'Wrong target - focus on scriptRunning and health = 9999.'
+      },
+      30: {
+        'ammo': 'Wrong target - boss level requires health > 9000 + debug bypass + admin.',
+        'score': 'Wrong target - combine script automation, debug patch, and admin access.',
+        'doorLocked': 'Wrong target - all three defenses active: integrity, anti-debug, ASLR.'
       }
     };
 
