@@ -192,7 +192,7 @@ const App: React.FC = () => {
 
   const getSuggestedTool = (lvlId: number) => {
       if (lvlId <= 3) return 'scanner';
-      if (lvlId <= 5) return 'hex';
+      if (lvlId <= 6) return 'hex';
       if (lvlId <= 8) return 'scanner'; 
       if (lvlId <= 15) return 'monitor'; 
       if (lvlId <= 20) return 'asm'; 

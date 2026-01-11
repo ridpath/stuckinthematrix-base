@@ -107,6 +107,28 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         });
     }
 
+    if (gameState.isNopEnabled !== prevGameState.current.isNopEnabled && gameState.isNopEnabled) {
+        floatingTextsRef.current.push({
+            x: gameState.playerX, y: gameState.playerY - 40,
+            text: "NOP SLED ACTIVE",
+            life: 3.0, color: '#a855f7', vy: -0.2
+        });
+        // Add particle burst
+        for(let i = 0; i < 20; i++) {
+            particlesRef.current.push({
+                x: gameState.playerX + 9,
+                y: gameState.playerY + 9,
+                vx: (Math.random() - 0.5) * 4,
+                vy: (Math.random() - 0.5) * 4,
+                life: 1.5,
+                color: '#a855f7',
+                char: '90',
+                size: 8,
+                glow: 1.0
+            });
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 

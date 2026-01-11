@@ -76,6 +76,7 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
       
       if (memoryBank === 'main') {
           // Inject ACTUAL Game State values
+          if (i === 0x08) byteValue = gameState.isNopEnabled ? "01" : "00"; 
           if (i === 0x10) byteValue = Math.floor(gameState.health).toString(16).padStart(2, '0');
           if (i === 0x30) byteValue = gameState.isAdmin ? "01" : "00"; 
           // Inject Fake Pointers for immersion
@@ -210,6 +211,7 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
                               const newVal = prompt("Write Hex:", byte);
                               if (newVal) {
                                 if (memoryBank === 'main') {
+                                    if (globalIndex === 0x08) onApplyHack('isNopEnabled', newVal === "01");
                                     if (globalIndex === 0x10) onApplyHack('health', parseInt(newVal, 16));
                                     if (globalIndex === 0x30) onApplyHack('isAdmin', newVal === "01");
                                     if (globalIndex >= 100 && globalIndex < 120) {

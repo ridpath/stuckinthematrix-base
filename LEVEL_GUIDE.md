@@ -158,22 +158,52 @@
 
 ---
 
-### Level 6: NOP Sled
-**Objective**: Patch security check with NOP instructions
+### Level 6: Code Patching - The NOP Sled
+**Objective**: Enable NOP patch to bypass security check
 
-**Tools Needed**: Exploit Workshop (Debugger tab), Hex Editor
+**Tools Needed**: Hex Editor (Primary) OR Exploit Workshop Debugger (Educational)
 
-**Walkthrough**:
-1. Open Exploit Workshop > Debugger tab
-2. Find the security check instructions
-3. NOP (No Operation) instruction is 0x90
-4. Replace security check bytes with 0x90
-5. This "slides" over the check without executing it
-6. Level complete
+**Walkthrough (Hex Editor Method - RECOMMENDED)**:
+1. Open **HEX EDITOR**
+2. Find offset **0x08** (highlighted in **GREEN**)
+3. Current byte: **00** (security check active)
+4. **Single-click** to inspect - Data Inspector shows Boolean: FALSE
+5. **Double-click** to edit
+6. Enter **01** (enables NOP patch)
+7. Visual feedback: "NOP SLED ACTIVE" appears on screen
+8. Level complete
 
-**Why it works**: NOP instructions do nothing, effectively disabling code.
+**Alternative: Exploit Workshop (Educational)**:
+1. Open **EXPLOIT WORKSHOP** tool (top toolbar, looks like "ASM")
+2. Click **DBG** tab (Debugger)
+3. View the disassembly - find address **0x0040100E**
+4. Notice instruction: `je 0x00401015` (Jump if Equal)
+5. This is the security check that would lock you out
+6. Switch to **HEX EDITOR** and flip the flag at offset 0x08 to **01**
+7. The patch simulates overwriting `74 05` (JE opcode) with `90 90` (NOP NOP)
 
-**AI Tutor Hint**: "To bypass the guard, make the guard do nothing. 0x90 is stillness."
+**What is a NOP Sled?**
+- **NOP** = No Operation (opcode `0x90` in x86/x64)
+- CPU executes NOP in 1 cycle, then moves to next instruction
+- Used in exploits to create a "landing zone" for shellcode
+- Also used to disable code by replacing instructions with NOPs
+
+**Real-World Example**:
+```assembly
+Original Code:
+0x0040100E:  74 05        je 0x00401015   ; Jump to lock if condition met
+0x00401010:  E8 4B...     call UpdatePhysics
+
+Patched Code:
+0x0040100E:  90 90        nop nop         ; Do nothing, just continue
+0x00401010:  E8 4B...     call UpdatePhysics
+```
+
+**Why it works**: By replacing the conditional jump (JE) with NOP instructions, the CPU never jumps to the lock routine. Execution "slides" past the security check. This is why it's called a NOP sled - like sliding on ice, the CPU glides past without stopping.
+
+**Real-World Context**: Game trainers use NOP patches to disable anti-cheat checks, remove time limits, or bypass DRM. Malware analysts NOP out anti-debugging checks. This is a fundamental binary patching technique.
+
+**AI Tutor Hint**: "At 0x0040100E, the judgment waits. 74 05 - two bytes that decide your fate. Replace them with 90 90 - two bytes of nothing. The CPU will slide past the check like it was never there."
 
 ---
 
