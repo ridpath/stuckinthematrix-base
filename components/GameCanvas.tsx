@@ -237,28 +237,56 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
     // 4. Enhanced Hazards with Cyberpunk Glitch Effects
     gameState.hazards.forEach(h => {
       if (h.type === 'firewall') {
-          // Cyberpunk firewall with pulsing effect
-          const pulse = Math.sin(time * 0.05) * 0.3 + 0.7;
-          ctx.fillStyle = `rgba(185, 28, 28, ${pulse})`;
-          ctx.fillRect(h.x, h.y, h.width, h.height);
-          
-          // Animated scanlines
-          ctx.fillStyle = 'rgba(127, 29, 29, 0.8)';
-          for(let i=0; i<h.height; i+=10) {
-              const offset = (time + i * 5) % 10;
-              ctx.fillRect(h.x, h.y + i + offset, h.width, 2);
+          // Firewall appearance changes when isAdmin is true
+          if (gameState.isAdmin) {
+              // Deactivated/bypassed firewall - dim green
+              const pulse = Math.sin(time * 0.05) * 0.2 + 0.3;
+              ctx.fillStyle = `rgba(34, 197, 94, ${pulse})`;
+              ctx.fillRect(h.x, h.y, h.width, h.height);
+              
+              // Dim scanlines
+              ctx.fillStyle = 'rgba(34, 197, 94, 0.3)';
+              for(let i=0; i<h.height; i+=10) {
+                  const offset = (time + i * 5) % 10;
+                  ctx.fillRect(h.x, h.y + i + offset, h.width, 2);
+              }
+              
+              // Green glow for "unlocked" state
+              ctx.shadowBlur = 15;
+              ctx.shadowColor = '#22c55e';
+              ctx.strokeStyle = '#22c55e';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(h.x, h.y, h.width, h.height);
+              ctx.shadowBlur = 0;
+              
+              // ACCESS GRANTED text
+              ctx.fillStyle = '#22c55e';
+              ctx.font = 'bold 10px monospace';
+              ctx.fillText('UNLOCKED', h.x + h.width/2 - 30, h.y + h.height/2);
+          } else {
+              // Active firewall - red and blocking
+              const pulse = Math.sin(time * 0.05) * 0.3 + 0.7;
+              ctx.fillStyle = `rgba(185, 28, 28, ${pulse})`;
+              ctx.fillRect(h.x, h.y, h.width, h.height);
+              
+              // Animated scanlines
+              ctx.fillStyle = 'rgba(127, 29, 29, 0.8)';
+              for(let i=0; i<h.height; i+=10) {
+                  const offset = (time + i * 5) % 10;
+                  ctx.fillRect(h.x, h.y + i + offset, h.width, 2);
+              }
+              
+              // Glowing edges
+              ctx.shadowBlur = 20;
+              ctx.shadowColor = '#ff0000';
+              ctx.strokeStyle = '#ff0000';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(h.x, h.y, h.width, h.height);
+              ctx.shadowBlur = 0;
+              
+              // Random glitch overlay
+              if (Math.random() > 0.9) drawGlitchRect(ctx, h.x, h.y, h.width, h.height, '#ef4444');
           }
-          
-          // Glowing edges
-          ctx.shadowBlur = 20;
-          ctx.shadowColor = '#ff0000';
-          ctx.strokeStyle = '#ff0000';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(h.x, h.y, h.width, h.height);
-          ctx.shadowBlur = 0;
-          
-          // Random glitch overlay
-          if (Math.random() > 0.9) drawGlitchRect(ctx, h.x, h.y, h.width, h.height, '#ef4444');
       } else {
           // Normal Hazards with enhanced glitch
           drawGlitchRect(ctx, h.x, h.y, h.width, h.height, '#ef4444');

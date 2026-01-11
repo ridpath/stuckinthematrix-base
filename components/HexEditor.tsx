@@ -248,6 +248,12 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
           {inspector ? (
               <div className="p-4 space-y-4">
                   <div>
+                      <label className="text-[8px] text-zinc-500 uppercase font-bold block mb-1">Boolean</label>
+                      <div className="font-mono text-xs font-bold" style={{color: inspector.int8 === 0 ? '#ef4444' : inspector.int8 === 1 ? '#22c55e' : '#fbbf24'}}>
+                        {inspector.int8 === 0 ? 'FALSE (0x00)' : inspector.int8 === 1 ? 'TRUE (0x01)' : `UNDEF (0x${inspector.hex})`}
+                      </div>
+                  </div>
+                  <div>
                       <label className="text-[8px] text-zinc-500 uppercase font-bold block mb-1">8-bit (Byte)</label>
                       <div className="text-green-400 font-mono text-xs">{inspector.int8}</div>
                   </div>

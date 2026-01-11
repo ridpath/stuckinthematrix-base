@@ -198,8 +198,10 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         const targetType = target.type === 'float' ? 'float' : (target.type === 'bool' ? 'bool' : '4byte');
         
         // Allow scanning if types match OR if scanning for 4byte and target is int/byte/pointer
+        // Also allow bool to match 4byte when searching for 0 or 1 (common for boolean scanning)
         const typeMatch = targetType === valueType || 
-                         (valueType === '4byte' && ['int', 'byte', 'pointer'].includes(target.type));
+                         (valueType === '4byte' && ['int', 'byte', 'pointer', 'bool'].includes(target.type)) ||
+                         (valueType === 'bool' && target.type === 'bool');
         
         if (!typeMatch) return false;
         

@@ -4,11 +4,11 @@ import { Level } from './types';
 export const level4: Level = {
   id: 4,
   title: "Privilege Escalation: The Bit Flip",
-  description: "A security gate blocks the exit at X=600. The system checks a boolean flag 'isAdmin' to determine access rights. Currently: FALSE (stored as 0 in memory). Required: TRUE (stored as 1). Use Memory Scanner to find ACCESS_FLAG at offset 0x30 and change it from 0 to 1. The gate will open when isAdmin becomes true.",
-  requiredSkill: "Boolean Data Type & Privilege Escalation",
+  description: "A security gate blocks the exit at X=600. The system checks a boolean flag 'isAdmin' to determine access rights. Currently: FALSE (0x00 in memory). Required: TRUE (0x01). Open the HEX EDITOR (suggested tool) to view raw memory bytes. Find offset 0x30 which contains the ACCESS_FLAG byte. Double-click the byte, change from '00' to '01', and watch the gate unlock. This is direct memory manipulation - you're editing the raw binary data that controls game logic.",
+  requiredSkill: "Hex Editing & Boolean Manipulation",
   objective: (s) => s.isAdmin === true,
-  hint: "1. Open Memory Scanner. 2. Scan for Boolean type or Integer value 0. 3. Find ACCESS_FLAG (isAdmin) at offset 0x30. 4. Change value from 0 (FALSE) to 1 (TRUE). In memory, booleans are just bytes: 0x00 = false, 0x01 = true. Simple bit flip grants admin access.",
-  tutorPersona: "The Operator: Authority is an illusion. In the real world, becoming admin requires credentials, authentication, trust. In memory, it is just a switch at address 0x30. A single bit separates 'GUEST' from 'ROOT'. Flip it. The system will obey.",
+  hint: "1. Switch to HEX EDITOR tool (it will be suggested). 2. Look for GREEN highlighted byte at offset 0x30 (row 0x...030). 3. Single-click to inspect it (shows as bool), double-click to edit. 4. Enter '01' (for TRUE). 5. Gate unlocks. Alternative: Use Memory Scanner to scan for Boolean value 0, then change to 1.",
+  tutorPersona: "The Operator: Authority is an illusion. In the real world, becoming admin requires credentials, authentication, trust. In memory, it is just a switch at offset 0x30 in the process heap. A single byte flip - 0x00 to 0x01 - separates 'GUEST' from 'ROOT'. Edit the hex. The system will obey.",
   memoryLayout: [{ key: 'isAdmin', label: 'ACCESS_FLAG', type: 'bool', offset: 0x30 }],
   initialState: { isAdmin: false },
   platforms: [

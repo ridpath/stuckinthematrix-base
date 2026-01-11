@@ -82,21 +82,34 @@
 
 ---
 
-### Level 4: Boolean Flip
-**Objective**: Unlock the door by flipping the lock boolean
+### Level 4: Privilege Escalation - The Bit Flip
+**Objective**: Set isAdmin to TRUE to unlock the security gate
 
-**Tools Needed**: Memory Scanner, Memory Editor
+**Tools Needed**: Hex Editor (Primary) OR Memory Scanner (Alternative)
 
-**Walkthrough**:
-1. Find the door lock boolean in memory
-2. It's stored as 0 (false/locked) or 1 (true/unlocked)
-3. Scan for value 0 (if door is locked)
-4. Flip it to 1
-5. Door unlocks, level complete
+**Walkthrough (Hex Editor Method - RECOMMENDED)**:
+1. Open **HEX EDITOR** (it will be suggested as default tool)
+2. Look at the memory dump - you'll see rows of hex bytes
+3. Find offset **0x30** (it will be highlighted in **GREEN**)
+4. The byte should currently show **00** (FALSE)
+5. **Single-click** the byte to select it - the Data Inspector (right panel) will show it's a Boolean
+6. **Double-click** the byte to edit it
+7. Enter **01** (for TRUE)
+8. Press Enter/OK - the gate unlocks immediately
+9. Walk past the gate at X=600 to complete the level
 
-**Why it works**: Booleans are just 0/1 in memory.
+**Alternative Method (Memory Scanner)**:
+1. Open Memory Scanner, select **Boolean** type
+2. Scan for value **0** (false)
+3. Find ACCESS_FLAG in results
+4. Modify to **1** (true)
+5. Gate unlocks
 
-**AI Tutor Hint**: "True and false are illusions. There is only 0 and 1."
+**Why it works**: Booleans in memory are just single bytes: 0x00 = FALSE, 0x01 = TRUE. By directly editing the raw hex byte, you're changing the program's access control flag. This is how real privilege escalation exploits work - finding and flipping security flags in memory.
+
+**Real-World Context**: This simulates finding and exploiting a privilege flag in a running process. Games like GTA use similar flags (isGodMode, hasAllWeapons), and security vulnerabilities often involve manipulating boolean checks like isAuthenticated or isAdmin.
+
+**AI Tutor Hint**: "Authority is just a bit in memory. 0x00 = Slave. 0x01 = Master. Flip it."
 
 ---
 

@@ -562,6 +562,7 @@ const App: React.FC = () => {
       
       const hitWall = prev.hazards.find(h => 
           h.type === 'firewall' &&
+          !prev.isAdmin &&
           nextX < h.x + h.width && nextX + 18 > h.x &&
           nextY < h.y + h.height && nextY + 18 > h.y
       );
