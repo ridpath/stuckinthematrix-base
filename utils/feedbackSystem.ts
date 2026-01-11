@@ -105,6 +105,63 @@ export class FeedbackSystem {
           return { success: false, feedback: 'Set BELT_VELOCITY to 0 or negative to stop/reverse the belt.', correctApproach: false };
         }
         return { success: false, feedback: 'Modify BELT_VELOCITY (score) to control conveyor direction.', correctApproach: false };
+      },
+      9: (k, o, n, s) => {
+        if (k === 'esp' && n === '0x00000400') {
+          return { success: true, feedback: 'Stack pointer reset - History erased!', correctApproach: true };
+        }
+        if (k === 'stack') {
+          return { success: false, feedback: 'Do not modify stack contents - modify the ESP pointer itself.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Change ATTENTION_POINTER (ESP) to 0x00000400.', correctApproach: false };
+      },
+      10: (k, o, n, s) => {
+        if (k === 'heap' && Array.isArray(n) && n.length === 0) {
+          return { success: true, feedback: 'Memory freed - Heap cleared!', correctApproach: true };
+        }
+        if (k === 'baseAddress') {
+          return { success: false, feedback: 'Do not modify the pointer - clear the heap array itself.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Clear the heap array - set it to an empty array [].', correctApproach: false };
+      },
+      11: (k, o, n, s) => {
+        if (k === 'isAdmin' && n === true) {
+          return { success: true, feedback: 'Firewall activated - Connection terminated!', correctApproach: true };
+        }
+        if (k === 'packets') {
+          return { success: false, feedback: 'Do not modify packets - toggle the firewall flag instead.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Enable FIREWALL_STATUS (isAdmin) to block malicious traffic.', correctApproach: false };
+      },
+      12: (k, o, n, s) => {
+        if (k === 'score' && n === 0) {
+          return { success: true, feedback: 'XOR key nullified - Encryption bypassed!', correctApproach: true };
+        }
+        return { success: false, feedback: 'Set XOR_KEY_VAL (score) to 0 to bypass encryption.', correctApproach: false };
+      },
+      13: (k, o, n, s) => {
+        if (k === 'mutexLocked' && n === false) {
+          return { success: true, feedback: 'Mutex seized - Lock broken!', correctApproach: true };
+        }
+        return { success: false, feedback: 'Change SYS_MUTEX_0 (mutexLocked) from true to false.', correctApproach: false };
+      },
+      14: (k, o, n, s) => {
+        if (k === 'score' && n === s.health) {
+          return { success: true, feedback: 'Checksum synchronized - Integrity validation passed!', correctApproach: true };
+        }
+        if (k === 'health') {
+          return { success: false, feedback: 'Wrong approach - modify CHECKSUM_EXPECT to match health, not vice versa.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Set CHECKSUM_EXPECT (score) to match HEALTH_VAL (100).', correctApproach: false };
+      },
+      15: (k, o, n, s) => {
+        if (k === 'score' && n === 1) {
+          return { success: true, feedback: 'Data structure linked - Path restored!', correctApproach: true };
+        }
+        if (k === 'baseAddress') {
+          return { success: false, feedback: 'Do not modify the root pointer - link the right child node.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Set NODE_LINKED (score) to 1 to connect the tree path.', correctApproach: false };
       }
     };
 
@@ -157,6 +214,41 @@ export class FeedbackSystem {
         'The conveyor belt velocity is controlled by BELT_VELOCITY at 0x90.',
         'Current value: 12.0 (pushing you backwards/left).',
         'Set to 0 to stop, or negative value (e.g., -20) to reverse direction.'
+      ],
+      9: [
+        'The stack pointer (ESP) marks the boundary of active stack memory.',
+        'Find ATTENTION_POINTER (ESP) in memory - currently at 0xBFFF0000.',
+        'Change ESP to 0x00000400 (hex: 400) to reset the stack and clear history.'
+      ],
+      10: [
+        'The heap contains unreferenced memory allocations.',
+        'Find the heap array in memory - it contains 3 objects.',
+        'Clear the heap by setting it to an empty array [] to free all memory.'
+      ],
+      11: [
+        'Check System Monitor > Net_Sniff to see the malicious packet from 192.168.1.50.',
+        'Find FIREWALL_STATUS boolean at offset 0x300.',
+        'Set FIREWALL_STATUS to true (1) to block the connection.'
+      ],
+      12: [
+        'The XOR cipher encrypts coordinates: Real_Pos = Encrypted_Pos XOR Key.',
+        'Current key is 65 (0x41). If key is 0, XOR returns the original value.',
+        'Set XOR_KEY_VAL (score) to 0 to bypass encryption.'
+      ],
+      13: [
+        'A mutex lock is blocking access - another thread won\'t release it.',
+        'Find SYS_MUTEX_0 at offset 0x450 - currently locked (true).',
+        'Force the mutex to false (0) to break the deadlock.'
+      ],
+      14: [
+        'The system validates data integrity: HEALTH must equal CHECKSUM.',
+        'HEALTH_VAL is 100, but CHECKSUM_EXPECT is 999 - they don\'t match.',
+        'Set CHECKSUM_EXPECT (score) to 100 to match health.'
+      ],
+      15: [
+        'The binary tree path is broken - Root->Right pointer is null.',
+        'Find NODE_LINKED flag at offset 0x600 - currently 0 (disconnected).',
+        'Set NODE_LINKED to 1 to establish the tree connection.'
       ]
     };
 
@@ -250,6 +342,45 @@ export class FeedbackSystem {
         'health': 'Wrong target - modify BELT_VELOCITY (score), not health.',
         'ammo': 'Wrong target - this is about physics/velocity manipulation.',
         'isAdmin': 'Wrong target - control the conveyor belt velocity.'
+      },
+      9: {
+        'stack': 'Wrong target - do not modify stack contents, modify the ESP pointer.',
+        'health': 'Wrong target - this level teaches stack pointer manipulation.',
+        'ammo': 'Wrong target - find and modify ATTENTION_POINTER (ESP).',
+        'maxStackSize': 'Wrong target - modify ESP, not the stack size limit.'
+      },
+      10: {
+        'baseAddress': 'Wrong target - do not modify the pointer, clear the heap array.',
+        'health': 'Wrong target - this level is about heap memory management.',
+        'ammo': 'Wrong target - clear the heap array to free memory.',
+        'esp': 'Wrong target - this is heap, not stack.'
+      },
+      11: {
+        'packets': 'Wrong target - do not modify packets, toggle the firewall.',
+        'health': 'Wrong target - activate FIREWALL_STATUS (isAdmin).',
+        'ammo': 'Wrong target - this is about network filtering.',
+        'score': 'Wrong target - toggle the firewall boolean.'
+      },
+      12: {
+        'health': 'Wrong target - modify XOR_KEY_VAL (score), not health.',
+        'ammo': 'Wrong target - this is about cryptographic bypass.',
+        'isAdmin': 'Wrong target - nullify the XOR key to bypass encryption.'
+      },
+      13: {
+        'health': 'Wrong target - unlock SYS_MUTEX_0 (mutexLocked).',
+        'ammo': 'Wrong target - this is about concurrency/synchronization.',
+        'isAdmin': 'Wrong target - break the mutex deadlock.'
+      },
+      14: {
+        'health': 'Wrong approach - modify the checksum to match health, not vice versa.',
+        'ammo': 'Wrong target - synchronize CHECKSUM_EXPECT with HEALTH_VAL.',
+        'isAdmin': 'Wrong target - this is about data integrity validation.'
+      },
+      15: {
+        'baseAddress': 'Wrong target - do not modify the root pointer, link the child node.',
+        'health': 'Wrong target - this is about data structure patching.',
+        'ammo': 'Wrong target - set NODE_LINKED flag to connect the tree.',
+        'esp': 'Wrong target - this is about tree structures, not stack.'
       }
     };
 

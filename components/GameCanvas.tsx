@@ -431,6 +431,76 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
        });
     }
 
+    // 10. Heap Visualization (Level 10)
+    if (gameState.level === 10 && gameState.heap && gameState.heap.length > 0) {
+      const heapX = 50, heapY = 50;
+      const blockWidth = 80, blockHeight = 40, blockGap = 10;
+      
+      ctx.fillStyle = 'rgba(10, 10, 20, 0.95)';
+      ctx.fillRect(heapX - 10, heapY - 25, (blockWidth + blockGap) * gameState.heap.length + 10, blockHeight + 50);
+      ctx.strokeStyle = '#eab308';
+      ctx.strokeRect(heapX - 10, heapY - 25, (blockWidth + blockGap) * gameState.heap.length + 10, blockHeight + 50);
+      
+      ctx.fillStyle = '#eab308';
+      ctx.font = 'bold 10px "JetBrains Mono"';
+      ctx.fillText('HEAP ALLOCATIONS', heapX, heapY - 10);
+      
+      gameState.heap.forEach((block, idx) => {
+        const x = heapX + idx * (blockWidth + blockGap);
+        const y = heapY;
+        
+        const grad = ctx.createLinearGradient(x, y, x, y + blockHeight);
+        grad.addColorStop(0, 'rgba(234, 179, 8, 0.3)');
+        grad.addColorStop(1, 'rgba(234, 179, 8, 0.1)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, blockWidth, blockHeight);
+        
+        ctx.strokeStyle = '#eab308';
+        ctx.strokeRect(x, y, blockWidth, blockHeight);
+        
+        ctx.fillStyle = '#fff';
+        ctx.font = '8px "JetBrains Mono"';
+        ctx.fillText(`ID: ${block.id}`, x + 5, y + 15);
+        ctx.fillText(`${block.size} bytes`, x + 5, y + 28);
+        
+        ctx.fillStyle = '#eab308';
+        ctx.font = '6px monospace';
+        ctx.fillText(`0x${(0x800000 + idx * 0x1000).toString(16).toUpperCase()}`, x + 5, y + 38);
+      });
+    }
+
+    // 11. Stack Visualization (Level 9)
+    if (gameState.level === 9 && gameState.stack && gameState.stack.length > 0) {
+      const stackX = 50, stackY = 200;
+      const stackItemHeight = 20, stackWidth = 100;
+      
+      ctx.fillStyle = 'rgba(10, 10, 20, 0.95)';
+      ctx.fillRect(stackX - 10, stackY - stackItemHeight * gameState.stack.length - 30, stackWidth + 20, stackItemHeight * gameState.stack.length + 50);
+      ctx.strokeStyle = '#06b6d4';
+      ctx.strokeRect(stackX - 10, stackY - stackItemHeight * gameState.stack.length - 30, stackWidth + 20, stackItemHeight * gameState.stack.length + 50);
+      
+      ctx.fillStyle = '#06b6d4';
+      ctx.font = 'bold 10px "JetBrains Mono"';
+      ctx.fillText('STACK', stackX, stackY - stackItemHeight * gameState.stack.length - 15);
+      
+      gameState.stack.forEach((item, idx) => {
+        const y = stackY - (idx + 1) * stackItemHeight;
+        
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.2)';
+        ctx.fillRect(stackX, y, stackWidth, stackItemHeight - 2);
+        ctx.strokeStyle = '#06b6d4';
+        ctx.strokeRect(stackX, y, stackWidth, stackItemHeight - 2);
+        
+        ctx.fillStyle = '#fff';
+        ctx.font = '8px "JetBrains Mono"';
+        ctx.fillText(item.toString(), stackX + 5, y + 13);
+      });
+      
+      ctx.fillStyle = '#06b6d4';
+      ctx.font = 'bold 8px "JetBrains Mono"';
+      ctx.fillText(`ESP: ${gameState.esp}`, stackX, stackY + 15);
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';
