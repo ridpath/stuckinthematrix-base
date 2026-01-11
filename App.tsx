@@ -820,6 +820,17 @@ const App: React.FC = () => {
 
         <section className="flex-1 flex flex-col gap-4 min-w-0">
           <div className="h-[300px] shrink-0 border border-zinc-900 rounded-xl overflow-hidden shadow-2xl relative">
+             <div className="absolute top-2 left-2 z-20 flex flex-col gap-1">
+                 <div className="bg-black/80 backdrop-blur px-2 py-1 rounded border border-zinc-800 text-[9px] font-mono">
+                    <span className="text-red-400 font-bold">HP:</span> <span className="text-white">{gameState.health}</span>
+                 </div>
+                 <div className="bg-black/80 backdrop-blur px-2 py-1 rounded border border-zinc-800 text-[9px] font-mono">
+                    <span className="text-yellow-400 font-bold">AMMO:</span> <span className="text-white">{gameState.ammo}</span>
+                 </div>
+                 <div className="bg-black/80 backdrop-blur px-2 py-1 rounded border border-zinc-800 text-[9px] font-mono">
+                    <span className="text-cyan-400 font-bold">X:</span> <span className="text-white">{Math.floor(gameState.playerX)}</span>
+                 </div>
+             </div>
              <div className="absolute top-2 right-2 z-20 flex gap-2">
                  <div className="bg-black/60 backdrop-blur px-2 py-1 rounded border border-zinc-800 text-[8px] text-zinc-400">
                     CAM_01 [LIVE]

@@ -59,24 +59,25 @@
 
 ---
 
-### Level 3: Ammo Scan
-**Objective**: Set ammo to 999
+### Level 3: Pointers - The Witness
+**Objective**: Set ammo above 900 (you'll see AMMO value in HUD on top-left)
 
 **Tools Needed**: Memory Scanner, Memory Editor
 
 **Walkthrough**:
-1. Fire weapon to reduce ammo
-2. Open Memory Scanner
-3. Scan for current ammo value (decreased value)
-4. Fire again to reduce ammo further
-5. Rescan for "Changed Value"
-6. This narrows down the ammo address
-7. Set ammo to 999
-8. Level complete
+1. Check the HUD (top-left of game screen) - you'll see **AMMO: 50**
+2. This level teaches POINTERS - a static address that points to a dynamic value
+3. Open Memory Scanner
+4. Scan for current ammo value: **50** (Integer type)
+5. Look at the memory layout - find **THE_WITNESS (Static)** pointer
+6. The pointer at offset 0x0 contains the address where ammo is stored
+7. Modify the **ammo value** to **1000** (not the pointer itself)
+8. Watch HUD update to AMMO: 1000
+9. Level complete
 
-**Why it works**: Scan-rescan technique isolates dynamic values.
+**Why it works**: Pointers are static addresses that point to dynamic data. The pointer never changes, but what it points to can move.
 
-**AI Tutor Hint**: "The bullet is already fired in memory before the screen updates. Find the counter."
+**AI Tutor Hint**: "Do not look at the object; it is fleeting. Look at the finger pointing to the object. That is the Pointer."
 
 ---
 
