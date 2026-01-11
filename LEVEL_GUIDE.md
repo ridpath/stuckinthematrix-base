@@ -38,22 +38,24 @@
 
 ---
 
-### Level 2: Variable Hunt
-**Objective**: Modify player health through memory (NOT by moving)
+### Level 2: Ghost Walk - Floating Points
+**Objective**: Reach X > 600 (teleport past the firewall)
 
 **Tools Needed**: Memory Scanner, Memory Editor
 
 **Walkthrough**:
-1. Open Memory Scanner
-2. Scan for current health value
-3. Take damage or heal if needed to change value
-4. Rescan for changed value
-5. Modify health to required value
-6. Moving the player will NOT complete this level
+1. Notice the firewall blocking your path at X=400
+2. You start at X=50, exit is at X>600
+3. Move left/right a bit and watch your X coordinate change
+4. Open Memory Scanner, select **Float** type
+5. Scan for your current X value (around 50-100)
+6. Move again, then scan for "Changed Value"
+7. Modify the found address to **650** to teleport past the firewall
+8. Level complete
 
-**Why it works**: This level teaches that some objectives require memory manipulation, not gameplay actions.
+**Why it works**: Your X coordinate is a float in memory. By directly modifying it, you teleport past obstacles.
 
-**AI Tutor Hint**: "Movement is an illusion. The simulation responds to state changes, not actions."
+**AI Tutor Hint**: "Walls are only solid because the simulation tells you where you stop. But position is just a float in memory."
 
 ---
 
