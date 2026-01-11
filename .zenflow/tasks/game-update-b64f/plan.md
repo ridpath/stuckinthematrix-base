@@ -18,47 +18,252 @@ Do not make assumptions on important decisions — get clarification first.
 
 ## Workflow Steps
 
-### [ ] Step: Technical Specification
+### [x] Step: Technical Specification
 
-Assess the task's difficulty, as underestimating it leads to poor outcomes.
-- easy: Straightforward implementation, trivial bug fix or feature
-- medium: Moderate complexity, some edge cases or caveats to consider
-- hard: Complex logic, many caveats, architectural considerations, or high-risk changes
+**Difficulty Assessment: HARD**
 
-Create a technical specification for the task that is appropriate for the complexity level:
-- Review the existing codebase architecture and identify reusable components.
-- Define the implementation approach based on established patterns in the project.
-- Identify all source code files that will be created or modified.
-- Define any necessary data model, API, or interface changes.
-- Describe verification steps using the project's test and lint commands.
-
-Save the output to `{@artifacts_path}/spec.md` with:
-- Technical context (language, dependencies)
-- Implementation approach
-- Source code structure changes
-- Data model / API / interface changes
-- Verification approach
-
-If the task is complex enough, create a detailed implementation plan based on `{@artifacts_path}/spec.md`:
-- Break down the work into concrete tasks (incrementable, testable milestones)
-- Each task should reference relevant contracts and include verification steps
-- Replace the Implementation step below with the planned tasks
-
-Rule of thumb for step size: each step should represent a coherent unit of work (e.g., implement a component, add an API endpoint, write tests for a module). Avoid steps that are too granular (single function).
-
-Save to `{@artifacts_path}/plan.md`. If the feature is trivial and doesn't warrant this breakdown, keep the Implementation step below as is.
+Completed technical specification saved to `spec.md`. This is a complex enhancement requiring:
+- Systematic validation of 45 main levels + 40 side quests
+- Educational objective improvements
+- Visual/UX enhancements (cyberpunk aesthetic)
+- Learning validation system
+- Documentation updates
 
 ---
 
-### [ ] Step: Implementation
+### [ ] Step: Setup and Infrastructure
 
-Implement the task according to the technical specification and general engineering best practices.
+**Goal**: Install dependencies and create supporting utilities
 
-1. Break the task into steps where possible.
-2. Implement the required changes in the codebase.
-3. Add and run relevant tests and linters.
-4. Perform basic manual verification if applicable.
-5. After completion, write a report to `{@artifacts_path}/report.md` describing:
-   - What was implemented
-   - How the solution was tested
-   - The biggest issues or challenges encountered
+**Tasks**:
+1. Run `npm install` to install all dependencies
+2. Verify build works: `npm run build`
+3. Create `utils/feedbackSystem.ts` - centralized player feedback utility
+4. Create `utils/levelValidator.ts` - automated level testing utility
+5. Update `types.ts` with new GameState fields for learning validation
+
+**Verification**:
+- Build completes without errors
+- TypeScript compiles successfully
+- New utilities importable in App.tsx
+
+---
+
+### [ ] Step: Phase I Level Fixes (Levels 1-8)
+
+**Goal**: Fix and enhance Awakening phase levels (Memory Fundamentals)
+
+**Tasks**:
+1. Level 1: Add validation to prevent lucky guesses, improve hints
+2. Level 2: Fix movement-based objective to be memory-based
+3. Level 3: Verify ammo scanning works correctly
+4. Level 4: Verify boolean logic works
+5. Level 5: Verify string manipulation works
+6. Level 6: Verify NOP/patch works
+7. Level 7: Verify pointer chains work
+8. Level 8: Fix conveyor belt labels, add visual clarity
+
+**Verification**:
+- Manually play through each level
+- Verify each teaches stated concept
+- Confirm no guessing required
+- Check platforms allow reaching exit
+
+---
+
+### [ ] Step: Phase II Level Fixes (Levels 9-15)
+
+**Goal**: Fix and enhance Construct phase (Memory Structures & Pointers)
+
+**Tasks**:
+1. Level 9: Verify stack manipulation works
+2. Level 10: Add heap visualization, verify clearing works
+3. Level 11-15: Verify pointer chains, mutex, network sniffing concepts
+4. Add visual indicators for complex structures
+5. Improve hints for pointer dereferencing
+
+**Verification**:
+- Play through levels 9-15
+- Verify multi-level pointer chains work
+- Check visual representations are clear
+
+---
+
+### [ ] Step: Phase III Level Fixes (Levels 16-24)
+
+**Goal**: Fix and enhance Glitch phase (Control Flow & Logic Hijacking)
+
+**Tasks**:
+1. Levels 16-20: Verify ASM patching, function hooking works
+2. Levels 21-24: Verify XOR, CRC, constraint solving works
+3. Add ExploitWorkshop integration hints
+4. Improve assembly visualization
+5. Add validation for correct vs lucky solutions
+
+**Verification**:
+- Play through levels 16-24
+- Verify ASM modifications take effect
+- Check constraint puzzles are solvable
+
+---
+
+### [ ] Step: Phase IV Level Fixes (Levels 25-30)
+
+**Goal**: Fix and enhance Agents phase (Anti-Cheat & Evasion)
+
+**Tasks**:
+1. Level 25: Verify watchdog and scripting automation
+2. Levels 26-27: Verify anti-debug detection works
+3. Levels 28-30: Verify obfuscation and ASLR concepts
+4. Ensure ScriptTerminal integration works properly
+5. Add feedback when anti-cheat triggers
+
+**Verification**:
+- Play through levels 25-30
+- Verify scripting system works
+- Check anti-cheat mechanics are clear
+
+---
+
+### [ ] Step: Phase V Level Fixes (Levels 31-45)
+
+**Goal**: Fix and enhance Source phase (Binary Exploitation & Ring 0)
+
+**Tasks**:
+1. Levels 31-35: Verify buffer overflow, ROP chain building
+2. Levels 36-40: Verify heap exploitation, format strings
+3. Levels 41-44: Verify kernel exploitation concepts
+4. Level 45: Create guided workshop for final challenge
+5. Ensure payload validation actually checks comprehension
+
+**Verification**:
+- Play through levels 31-45
+- Verify ROP chain builder works
+- Verify final level is challenging but achievable
+- Check Ghost Mode easter egg triggers correctly
+
+---
+
+### [ ] Step: Side Quest Validation (All 40 Quests)
+
+**Goal**: Ensure all Lena151-inspired side quests work correctly
+
+**Tasks**:
+1. Test quests 1-10 (nag screens, keygens, time trials, etc.)
+2. Test quests 11-20 (packers, random nags, inline comparisons, etc.)
+3. Test quests 21-30 (remaining challenges)
+4. Test quests 31-40 (remaining challenges)
+5. Fix ArchiveWindow navigation and memory management
+6. Verify Agent Interdiction trigger works correctly
+7. Test Phreaking Lab bypass functionality
+
+**Verification**:
+- All 40 quests completable via memory modification
+- Archive window opens/closes cleanly
+- Agent Interdiction triggers after 60s
+- Phreaking bypass works
+
+---
+
+### [ ] Step: Visual and UX Enhancements
+
+**Goal**: Enhance cyberpunk/hacker aesthetic to be visually impressive
+
+**Tasks**:
+1. Refine color palette (neon green, cyan, magenta accents)
+2. Add Matrix-style background effects (code rain)
+3. Improve particle system usage (success feedback, trails)
+4. Enhance GameCanvas rendering (player sprite, effects)
+5. Polish tool UI (MemoryScanner, HexEditor visual improvements)
+6. Add glitch transitions between levels
+7. Improve floating text system for educational feedback
+
+**Verification**:
+- Visual consistency across all screens
+- Effects don't impact performance (60fps maintained)
+- Cyberpunk aesthetic clear and immersive
+- No visual clutter or confusion
+
+---
+
+### [ ] Step: Learning Validation System
+
+**Goal**: Add intelligent feedback system to prevent guessing
+
+**Tasks**:
+1. Implement attempt tracking (scanned addresses, modified keys)
+2. Add contextual hint system (progressive hints based on time stuck)
+3. Create validation functions for each level
+4. Add feedback for incorrect modifications
+5. Integrate with AITutor for smarter hints
+6. Add success validation (verify method, not just result)
+
+**Verification**:
+- System detects incorrect modifications
+- Hints appear at appropriate times
+- AI tutor provides relevant guidance
+- Players receive educational feedback
+
+---
+
+### [ ] Step: Documentation Update
+
+**Goal**: Update README.md to be professional and accurate
+
+**Tasks**:
+1. Remove all emoji from README.md
+2. Update installation instructions (add npm install)
+3. Add comprehensive gameplay guide
+4. Document all tools and their purposes
+5. Update feature list to match current state
+6. Add troubleshooting section
+7. Clean up formatting and maintain professional tone
+
+**Verification**:
+- No emoji in README.md
+- Instructions clear and complete
+- All features documented accurately
+- Professional tone throughout
+
+---
+
+### [ ] Step: Full Playthrough Testing
+
+**Goal**: Complete end-to-end validation of entire game
+
+**Tasks**:
+1. Fresh start: Play levels 1-8 (Phase I)
+2. Continue: Play levels 9-15 (Phase II)
+3. Continue: Play levels 16-24 (Phase III)
+4. Continue: Play levels 25-30 (Phase IV)
+5. Continue: Play levels 31-45 (Phase V)
+6. Test 10 random side quests
+7. Test Agent Interdiction trigger and completion
+8. Test Phreaking Lab
+9. Test all easter eggs (Konami code, basement, ghost mode)
+10. Document any remaining issues
+
+**Verification**:
+- All 45 levels completable in sequence
+- No soft locks or dead ends
+- Learning objectives clear at each level
+- Visual polish consistent
+- Performance acceptable (60fps, <200MB RAM)
+
+---
+
+### [ ] Step: Final Report
+
+**Goal**: Document what was implemented and lessons learned
+
+**Tasks**:
+1. Write comprehensive report to `report.md`
+2. List all changes made (by file)
+3. Document testing results
+4. Note any known issues or future improvements
+5. Include before/after comparisons
+
+**Verification**:
+- Report complete and detailed
+- All changes documented
+- Testing results included
