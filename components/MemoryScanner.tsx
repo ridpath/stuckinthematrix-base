@@ -55,7 +55,9 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       { key: 'ammo', label: 'AMMO_COUNT', type: 'int', offset: 0x1C },
       { key: 'playerX', label: 'PHYSICS_X', type: 'float', offset: 0x44 },
       { key: 'playerY', label: 'PHYSICS_Y', type: 'float', offset: 0x48 },
-      { key: 'score', label: 'SCORE_VAL', type: 'int', offset: 0x50 }
+      { key: 'score', label: 'SCORE_VAL', type: 'int', offset: 0x50 },
+      { key: 'gameTick', label: 'ENGINE_TICK', type: 'int', offset: 0x54 },
+      { key: 'level', label: 'LEVEL_INDEX', type: 'int', offset: 0x58 }
     ];
     
     globalMemory.forEach(target => {
@@ -145,35 +147,23 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
     const valToFind = parseFloat(searchValue);
 
     setTimeout(() => {
-      const baseSearch = parseInt(gameState.baseAddress, 16);
+      // Realistic scan pool: Only scan addresses that actually exist in virtualMemoryMap
+      // This prevents scanning random noise addresses that can't be modified
+      const allMappedAddresses = Object.keys(virtualMemoryMap);
       
-      // Default pool: Main Game range. If Archive is open, add Archive specific range (0x900000+)
       let pool = (isNextScan && foundAddresses.length > 0) 
         ? foundAddresses 
-        : [...Array(MEM_SIZE)].map((_, i) => (baseSearch - 128 + i * 8).toString(16).toUpperCase());
-      
-      if (gameState.isArchiveOpen && !isNextScan) {
-         // Add explicit known archive addresses to scan pool for gameplay fluidity
-         currentSideQuest.memoryLayout.forEach(t => {
-            pool.push(t.offset.toString(16).toUpperCase());
-         });
-      }
-
-      // Also add static addresses to pool if they exist in layout
-      currentLevel.memoryLayout.forEach(t => {
-        if (t.isStatic) {
-          const sAddr = (parseInt(SYSTEM_BASE_ADDR, 16) + t.offset * 8).toString(16).toUpperCase();
-          if (!pool.includes(sAddr)) pool.push(sAddr);
-        }
-      });
+        : allMappedAddresses;
 
       const results = pool.filter(addr => {
+        const target = virtualMemoryMap[addr];
+        if (!target) return false;
+        
         const currentVal = getLiveValue(addr);
         const prevVal = prevValuesRef.current[addr] ?? currentVal;
         
-        const target = virtualMemoryMap[addr];
-        const targetType = target?.type === 'float' ? 'float' : '4byte';
-        if (target && targetType !== valueType) return false;
+        const targetType = target.type === 'float' ? 'float' : (target.type === 'bool' ? 'bool' : '4byte');
+        if (targetType !== valueType) return false;
 
         switch (scanType) {
           case 'exact': return Math.abs(currentVal - valToFind) < 0.1;
