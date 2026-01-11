@@ -162,6 +162,85 @@ export class FeedbackSystem {
           return { success: false, feedback: 'Do not modify the root pointer - link the right child node.', correctApproach: false };
         }
         return { success: false, feedback: 'Set NODE_LINKED (score) to 1 to connect the tree path.', correctApproach: false };
+      },
+      16: (k, o, n, s) => {
+        if (k === 'isNopEnabled' && n === true) {
+          return { success: true, feedback: 'NOP patch applied - Jump eliminated, execution flows through!', correctApproach: true };
+        }
+        if (k === 'doorLocked') {
+          return { success: false, feedback: 'Patching ASM is the lesson - enable isNopEnabled flag, not direct doorLocked.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Enable NOP_PATCH (isNopEnabled) to replace the JZ instruction.', correctApproach: false };
+      },
+      17: (k, o, n, s) => {
+        if (k === 'scriptRunning' && n === true) {
+          return { success: true, feedback: 'Script hook active - All validation stages bypassed!', correctApproach: true };
+        }
+        if (k === 'multiStageStatus') {
+          return { success: false, feedback: 'Manual modification detected - use ScriptTerminal to hook the function.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Activate SCRIPT_HOOK (scriptRunning) to override validation checks.', correctApproach: false };
+      },
+      18: (k, o, n, s) => {
+        if (k === 'isAdmin' && n === true) {
+          return { success: true, feedback: 'Trampoline executed - Payload injected into heap space!', correctApproach: true };
+        }
+        return { success: false, feedback: 'Set AUTH_CHECK (isAdmin) to true via trampoline hook.', correctApproach: false };
+      },
+      19: (k, o, n, s) => {
+        if (k === 'score' && n === 0x401000) {
+          return { success: true, feedback: 'Jump table repaired - Case 2 now points to valid handler!', correctApproach: true };
+        }
+        if (k === 'jumpTableCorrupted') {
+          return { success: false, feedback: 'Repair the jump table by setting score to correct address (0x401000).', correctApproach: false };
+        }
+        return { success: false, feedback: 'Patch JUMP_TABLE_ENTRY (score) to 0x401000 (4198400 decimal).', correctApproach: false };
+      },
+      20: (k, o, n, s) => {
+        if (k === 'doorLocked' && n === false) {
+          return { success: true, feedback: 'Opaque predicate bypassed - Impossible condition forced!', correctApproach: true };
+        }
+        return { success: false, feedback: 'Change OBSCURE_LOCK (doorLocked) from true to false.', correctApproach: false };
+      },
+      21: (k, o, n, s) => {
+        if (k === 'xorKey' && n === 0x52) {
+          return { success: true, feedback: 'XOR constraint solved - Key unlocked! (0x52 ^ 0x41 = 0x13)', correctApproach: true };
+        }
+        if (k === 'xorKey' && n !== 0x52) {
+          return { success: false, feedback: `Wrong key: ${n} ^ 0x41 = ${(n ^ 0x41).toString(16)}. Need result to be 0x13.`, correctApproach: false };
+        }
+        return { success: false, feedback: 'Calculate INPUT_KEY: What value XORed with 0x41 gives 0x13?', correctApproach: false };
+      },
+      22: (k, o, n, s) => {
+        const allStagesComplete = s.multiStageStatus[0] && s.multiStageStatus[1] && s.multiStageStatus[2];
+        if (allStagesComplete) {
+          return { success: true, feedback: 'All validation stages satisfied - Cerberus defeated!', correctApproach: true };
+        }
+        return { success: false, feedback: 'Check System Monitor > C_Solver to see stage requirements.', correctApproach: false };
+      },
+      23: (k, o, n, s) => {
+        if (k === 'serialInput' && n === 'VALID_KEY') {
+          return { success: true, feedback: 'Algorithm reversed - ASCII sum equals 100!', correctApproach: true };
+        }
+        const input = String(n || '');
+        let sum = 0;
+        for (let i = 0; i < input.length; i++) sum += input.charCodeAt(i);
+        if (sum !== 100) {
+          return { success: false, feedback: `Current string ASCII sum: ${sum}. Need exactly 100. Try single char 'd' (ASCII 100).`, correctApproach: false };
+        }
+        return { success: false, feedback: 'Input string whose character ASCII values sum to 100.', correctApproach: false };
+      },
+      24: (k, o, n, s) => {
+        if (k === 'health' && n > 100 && s.isNopEnabled) {
+          return { success: true, feedback: 'Checksum check disabled - Health modified without triggering alarm!', correctApproach: true };
+        }
+        if (k === 'health' && n > 100 && !s.isNopEnabled) {
+          return { success: false, feedback: 'Alarm triggered! NOP the checksum comparison first (isNopEnabled).', correctApproach: false };
+        }
+        if (k === 'isNopEnabled' && n === true) {
+          return { success: false, feedback: 'Good - NOP enabled. Now modify health > 100 to complete objective.', correctApproach: false };
+        }
+        return { success: false, feedback: 'First NOP the checksum, then increase health above 100.', correctApproach: false };
       }
     };
 
@@ -249,6 +328,51 @@ export class FeedbackSystem {
         'The binary tree path is broken - Root->Right pointer is null.',
         'Find NODE_LINKED flag at offset 0x600 - currently 0 (disconnected).',
         'Set NODE_LINKED to 1 to establish the tree connection.'
+      ],
+      16: [
+        'Open ExploitWorkshop > Debugger to see disassembly at 0x0040100E.',
+        'The instruction JZ (0x74) creates a conditional jump to "Access Denied".',
+        'Enable isNopEnabled flag to replace JZ with NOP - execution flows through instead of jumping.'
+      ],
+      17: [
+        'Three validation functions must all return true - that\'s tedious.',
+        'Open ScriptTerminal tab - write a script to hook the function return.',
+        'Set scriptRunning to true to force all multiStageStatus entries to true.'
+      ],
+      18: [
+        'The function at 0x00401000 is only 5 bytes - not enough for your payload.',
+        'Concept: Write a JMP to heap space, execute payload there, JMP back.',
+        'Set isAdmin to true to simulate successful trampoline hook execution.'
+      ],
+      19: [
+        'A switch statement uses a Jump Table - array of addresses for each case.',
+        'Case 2 points to invalid address (crash). You need to repair it.',
+        'Set score to 0x401000 (decimal: 4198400) to patch the corrupted table entry.'
+      ],
+      20: [
+        'The code checks: if (EAX ^ EAX != 0) { lock_door(); } - This is always false.',
+        'Obfuscation trick: condition never true, but confuses analysis tools.',
+        'Force doorLocked to false to bypass this "opaque predicate" check.'
+      ],
+      21: [
+        'The gate requires: KEY ^ 0x41 == 0x13.',
+        'XOR is reversible: If A ^ B = C, then C ^ B = A.',
+        'Calculate 0x13 ^ 0x41 = 0x52 (decimal: 82). Set xorKey to 0x52.'
+      ],
+      22: [
+        'Cerberus has three heads (validation stages) - all must be satisfied.',
+        'Check System Monitor > C_Solver tab to see each stage requirement.',
+        'Modify memory to satisfy Length Check, Prefix Check, and Value Check simultaneously.'
+      ],
+      23: [
+        'The algorithm sums ASCII values of input characters - total must be 100.',
+        'Example: \'d\' has ASCII value 100. That works!',
+        'Modify serialInput to any string whose character codes sum to 100 (e.g., "d").'
+      ],
+      24: [
+        'System validates: HEALTH must match CHECKSUM. If you change health, alarm triggers.',
+        'First NOP the checksum comparison instruction (set isNopEnabled to true).',
+        'Then increase health above 100 to complete the objective without triggering alarm.'
       ]
     };
 
@@ -381,6 +505,60 @@ export class FeedbackSystem {
         'health': 'Wrong target - this is about data structure patching.',
         'ammo': 'Wrong target - set NODE_LINKED flag to connect the tree.',
         'esp': 'Wrong target - this is about tree structures, not stack.'
+      },
+      16: {
+        'doorLocked': 'Wrong approach - the lesson is ASM patching, not direct memory modification.',
+        'health': 'Wrong target - this level teaches NOP instruction patching.',
+        'ammo': 'Wrong target - enable the NOP_PATCH flag (isNopEnabled).',
+        'score': 'Wrong target - patch the JZ instruction via isNopEnabled.'
+      },
+      17: {
+        'multiStageStatus': 'Wrong approach - use ScriptTerminal to hook the function, not manual array edit.',
+        'health': 'Wrong target - this is about function hooking via scripting.',
+        'ammo': 'Wrong target - activate scriptRunning to bypass validations.',
+        'score': 'Wrong target - hook the validation function using ScriptTerminal.'
+      },
+      18: {
+        'health': 'Wrong target - this level teaches trampoline hooking concepts.',
+        'ammo': 'Wrong target - modify AUTH_CHECK (isAdmin) via trampoline.',
+        'score': 'Wrong target - the objective requires setting isAdmin to true.',
+        'doorLocked': 'Wrong target - focus on privilege escalation (isAdmin).'
+      },
+      19: {
+        'jumpTableCorrupted': 'Wrong approach - repair by patching the address value (score), not the flag.',
+        'health': 'Wrong target - this is about jump table repair in switch statements.',
+        'ammo': 'Wrong target - patch the corrupted jump table entry (score to 0x401000).',
+        'doorLocked': 'Wrong target - fix the switch-case jump table pointer.'
+      },
+      20: {
+        'health': 'Wrong target - this level is about deobfuscation and opaque predicates.',
+        'ammo': 'Wrong target - bypass the OBSCURE_LOCK (doorLocked).',
+        'score': 'Wrong target - flip the doorLocked boolean to bypass the trick condition.',
+        'isAdmin': 'Wrong target - focus on the obfuscated lock mechanism.'
+      },
+      21: {
+        'health': 'Wrong target - this is a cryptography constraint puzzle.',
+        'ammo': 'Wrong target - solve the XOR equation: KEY ^ 0x41 = 0x13.',
+        'score': 'Wrong target - modify INPUT_KEY (xorKey) to 0x52.',
+        'doorLocked': 'Wrong target - satisfy the XOR constraint with correct key value.'
+      },
+      22: {
+        'health': 'Wrong target - check System Monitor > C_Solver for stage requirements.',
+        'ammo': 'Wrong target - satisfy all three Cerberus validation stages.',
+        'score': 'Wrong target - this is about multi-stage pipeline validation.',
+        'doorLocked': 'Wrong target - complete all stages shown in C_Solver tab.'
+      },
+      23: {
+        'health': 'Wrong target - this level is about algorithm reversing.',
+        'ammo': 'Wrong target - modify serialInput with string whose ASCII sum = 100.',
+        'score': 'Wrong target - the password is based on character ASCII values.',
+        'doorLocked': 'Wrong target - reverse the authentication algorithm.'
+      },
+      24: {
+        'score': 'Wrong target - first disable checksum (isNopEnabled), then modify health.',
+        'ammo': 'Wrong target - this is about checksum evasion via NOP patching.',
+        'doorLocked': 'Wrong target - NOP the integrity check, then increase health.',
+        'isAdmin': 'Wrong target - complete objective: NOP check + health > 100.'
       }
     };
 

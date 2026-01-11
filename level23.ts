@@ -4,15 +4,14 @@ import { Level } from './types';
 export const level23: Level = {
   id: 23,
   title: "Reverse Engineering: The Oracle's Key",
-  description: "The authentication algorithm sums the ASCII values of your input characters. The total must equal exactly 100.",
+  description: "The authentication algorithm has been reverse-engineered: it sums the ASCII values of your input characters. The total must equal exactly 100. This is algorithm reversing - understanding the validation logic to craft a valid input.",
   requiredSkill: "Algorithm Reversing",
   objective: (s) => s.serialInput === "VALID_KEY",
-  hint: "ASCII 'd' is 100. '2' is 50. '22' is 100. Find any string whose characters add up to 100. (Try 'd')",
-  tutorPersona: "The Oracle: The password is not a word. It is a weight. The total weight of your letters must be 100.",
+  hint: "Examples: ASCII 'd' = 100 (perfect!), '22' = 50+50 = 100, or any combination summing to 100. Modify serialInput in memory to a string whose character codes sum to 100.",
+  tutorPersona: "The Oracle: The password is not a word, not a phrase. It is a weight. The total weight of your letters - their numerical essence - must balance at exactly 100. One heavy letter or many light ones, the scale does not care.",
   memoryLayout: [],
   initialState: { serialInput: "" },
   update: (s) => {
-    // Real logic: Calculate sum of chars
     const input = s.serialInput || "";
     let sum = 0;
     for(let i=0; i<input.length; i++) sum += input.charCodeAt(i);
