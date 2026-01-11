@@ -459,33 +459,39 @@ const App: React.FC = () => {
           if (gameplayKeys.includes(key)) {
               const validationResult = FeedbackSystem.validateModification(key, oldValue, value, prev.level, prev);
               
+              // REALISM: Always apply the modification (like real memory hacking)
+              // Validation only determines feedback and whether objective is met
+              const newState = { ...prev, [key]: value };
+              const levelCompleted = currentLevel.objective(newState);
+              
               if (validationResult.success) {
-                  synth.playSuccess(); // Success sound
+                  synth.playSuccess();
                   addNotification(validationResult.feedback, 'success');
                   
-                  // Record solve time if this completes the level
-                  const levelCompleted = currentLevel.objective({ ...prev, [key]: value });
                   const solveTime = levelCompleted ? Date.now() - prev.levelStartTime : 0;
                   
                   return { 
-                      ...prev, 
-                      [key]: value, 
+                      ...newState, 
                       attemptHistory: updatedAttempts,
                       levelSolveTime: levelCompleted ? solveTime : prev.levelSolveTime,
                       perfectRun: prev.perfectRun && validationResult.correctApproach === true
                   };
               } else {
-                  synth.playGlitch(); // Error sound
-                  addNotification(validationResult.feedback, 'warn');
+                  // Still apply the modification, but give different feedback
+                  synth.playScan(800);
                   
-                  // Track incorrect attempt
+                  // Only show warning if it's clearly wrong approach, otherwise just neutral feedback
+                  const feedbackType = validationResult.feedback.includes('INVALID') ? 'warn' : 'info';
+                  if (feedbackType === 'warn') {
+                      addNotification(validationResult.feedback, 'warn');
+                  }
+                  
                   const failedAttempts = {
                       ...updatedAttempts,
                       incorrectAttempts: updatedAttempts.incorrectAttempts + 1
                   };
                   
-                  // Don't apply the modification if it's wrong, but do track the attempt
-                  return { ...prev, attemptHistory: failedAttempts, perfectRun: false };
+                  return { ...newState, attemptHistory: failedAttempts, perfectRun: false };
               }
           }
           
