@@ -49,11 +49,28 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
     const dynamicBaseInt = parseInt(gameState.baseAddress, 16);
     const staticBaseInt = parseInt(SYSTEM_BASE_ADDR, 16);
 
-    // 1. Map Main Game Memory
+    // 0. Global Always-Scannable Values (for realism - HUD values are always in memory)
+    const globalMemory: MemoryTarget[] = [
+      { key: 'health', label: 'PLAYER_HP', type: 'int', offset: 0x10 },
+      { key: 'ammo', label: 'AMMO_COUNT', type: 'int', offset: 0x1C },
+      { key: 'playerX', label: 'PHYSICS_X', type: 'float', offset: 0x44 },
+      { key: 'playerY', label: 'PHYSICS_Y', type: 'float', offset: 0x48 },
+      { key: 'score', label: 'SCORE_VAL', type: 'int', offset: 0x50 }
+    ];
+    
+    globalMemory.forEach(target => {
+      const addr = (dynamicBaseInt + target.offset * 8).toString(16).toUpperCase();
+      mem[addr] = { ...target, context: 'main' };
+    });
+
+    // 1. Map Main Game Memory (level-specific targets)
     currentLevel.memoryLayout.forEach(target => {
       const base = target.isStatic ? staticBaseInt : dynamicBaseInt;
       const addr = (base + target.offset * 8).toString(16).toUpperCase();
-      mem[addr] = { ...target, context: 'main' };
+      // Only add if not already in global memory (avoid duplicates)
+      if (!mem[addr]) {
+        mem[addr] = { ...target, context: 'main' };
+      }
     });
 
     // 2. Map Archive (Side Quest) Memory - Only if Archive is "Open" or running
