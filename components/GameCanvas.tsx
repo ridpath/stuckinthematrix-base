@@ -99,6 +99,14 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         });
     }
 
+    if (gameState.inventory[0] !== prevGameState.current.inventory[0]) {
+        floatingTextsRef.current.push({
+            x: gameState.playerX, y: gameState.playerY - 40,
+            text: `ID: ${gameState.inventory[0]}`,
+            life: 2.5, color: gameState.inventory[0] === 'TRINITY' ? '#06b6d4' : '#fbbf24', vy: -0.3
+        });
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 

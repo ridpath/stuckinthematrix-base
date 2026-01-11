@@ -113,26 +113,48 @@
 
 ---
 
-### Level 5: String Patch
-**Objective**: Change username to "admin"
+### Level 5: Identity Spoofing - String Manipulation
+**Objective**: Change USER_ID_STR from "GUEST" to "TRINITY"
 
-**Tools Needed**: Hex Editor, Memory Editor
+**Tools Needed**: Hex Editor (Primary)
 
-**Walkthrough**:
-1. Open Hex Editor
-2. Find the username string in memory
-3. Strings are stored as ASCII bytes
-4. Modify the bytes to spell "admin"
-   - 'a' = 0x61
-   - 'd' = 0x64
-   - 'm' = 0x6D
-   - 'i' = 0x69
-   - 'n' = 0x6E
-5. Level complete
+**Walkthrough (Byte-by-Byte Method - RECOMMENDED)**:
+1. Open **HEX EDITOR**
+2. Find offset **100 (0x64)** - this is USER_ID_STR location
+3. Current bytes spell **"GUEST"**:
+   - `47` = 'G'
+   - `55` = 'U'
+   - `45` = 'E'
+   - `53` = 'S'
+   - `54` = 'T'
+4. **Double-click each byte** and change to spell **"TRINITY"**:
+   - Byte 100: `47` → **54** (G → T)
+   - Byte 101: `55` → **52** (U → R)
+   - Byte 102: `45` → **49** (E → I)
+   - Byte 103: `53` → **4E** (S → N)
+   - Byte 104: `54` → **49** (T → I)
+   - Byte 105: Add **54** (new byte for T)
+   - Byte 106: Add **59** (new byte for Y)
+5. System recognizes you as TRINITY - level complete
 
-**Why it works**: Strings are just arrays of character bytes.
+**Alternative: Quick String Mode**:
+1. Double-click any byte at offset 100-106
+2. When prompted "Overwrite inventory string directly?", choose **'y'**
+3. Enter **TRINITY** when asked for new item name
+4. Level complete (but less educational!)
 
-**AI Tutor Hint**: "Your name is not your identity. It is five bytes in the character table."
+**ASCII Reference for String Editing**:
+- **T** = 0x54 (84)
+- **R** = 0x52 (82)
+- **I** = 0x49 (73)
+- **N** = 0x4E (78)
+- **Y** = 0x59 (89)
+
+**Why it works**: Strings in memory are sequential ASCII bytes. By overwriting bytes 100-106, you're literally rewriting your identity in the game's memory. This is how trainers modify player names, cheat codes work (IDDQD in DOOM was checked as bytes), and how save file editors change character names.
+
+**Real-World Context**: This mirrors save game editing, game trainer name spoofing, and authentication bypass techniques where username strings are modified in memory to impersonate other users.
+
+**AI Tutor Hint**: "Trinity: They know my name. But names are just bytes. Wear mine like a mask. 54 52 49 4E 49 54 59."
 
 ---
 
