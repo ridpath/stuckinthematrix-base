@@ -60,6 +60,51 @@ export class FeedbackSystem {
           return { success: true, feedback: 'Phase shift successful!', correctApproach: true };
         }
         return { success: false, feedback: 'Scan for your X position (Float type).', correctApproach: false };
+      },
+      3: (k, o, n, s) => {
+        if (k === 'ammo' && n > 900) {
+          return { success: true, feedback: 'Ammunition cache unlocked!', correctApproach: true };
+        }
+        if (k === 'baseAddress') {
+          return { success: false, feedback: 'Do not modify the pointer - modify what it points to (ammo).', correctApproach: false };
+        }
+        return { success: false, feedback: 'Find and modify the TRANSIENT_DATA (ammo) value.', correctApproach: false };
+      },
+      4: (k, o, n, s) => {
+        if (k === 'isAdmin' && n === true) {
+          return { success: true, feedback: 'Access granted - Privilege escalation successful!', correctApproach: true };
+        }
+        return { success: false, feedback: 'Toggle the ACCESS_FLAG (isAdmin) to true.', correctApproach: false };
+      },
+      5: (k, o, n, s) => {
+        if (k === 'inventory' && Array.isArray(n) && n[0] === 'TRINITY') {
+          return { success: true, feedback: 'Identity spoofed - System recognizes you as TRINITY!', correctApproach: true };
+        }
+        return { success: false, feedback: 'Overwrite USER_ID_STR bytes to spell TRINITY (54 52 49 4E 49 54 59).', correctApproach: false };
+      },
+      6: (k, o, n, s) => {
+        if (k === 'isNopEnabled' && n === true) {
+          return { success: true, feedback: 'NOP patch applied - Security check bypassed!', correctApproach: true };
+        }
+        return { success: false, feedback: 'Enable OPCODE_OVERWRITE (NOP patch flag).', correctApproach: false };
+      },
+      7: (k, o, n, s) => {
+        if (k === 'doorLocked' && n === false) {
+          return { success: true, feedback: 'Lock state flipped - Door opened!', correctApproach: true };
+        }
+        if (k === 'inventory') {
+          return { success: false, feedback: 'You could find a key... or just flip the lock bit directly.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Change LOCK_STATE (doorLocked) from true to false.', correctApproach: false };
+      },
+      8: (k, o, n, s) => {
+        if (k === 'score') {
+          if (n <= 0) {
+            return { success: true, feedback: 'Belt velocity modified - Physics engine compromised!', correctApproach: true };
+          }
+          return { success: false, feedback: 'Set BELT_VELOCITY to 0 or negative to stop/reverse the belt.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Modify BELT_VELOCITY (score) to control conveyor direction.', correctApproach: false };
       }
     };
 
@@ -84,9 +129,34 @@ export class FeedbackSystem {
         'Once found, change your X coordinate to a value greater than 600.'
       ],
       3: [
-        'Look for the ammo counter in memory.',
-        'Scan for current ammo (30), fire a shot, scan again.',
-        'Modify the ammo value to exceed 50.'
+        'Look for the ammo counter in memory (starts at 50).',
+        'Find THE_WITNESS pointer (static address) that points to ammo location.',
+        'Modify the TRANSIENT_DATA (ammo) value to exceed 900.'
+      ],
+      4: [
+        'Look for the ACCESS_FLAG boolean in memory.',
+        'Scan for value 0 (false) or use Boolean type scan.',
+        'Change the value from 0 (false) to 1 (true) to unlock the gate.'
+      ],
+      5: [
+        'Open the Hex Editor to see raw bytes.',
+        'Find USER_ID_STR at offset 100 - currently contains GUEST.',
+        'Overwrite bytes to spell TRINITY: 54 52 49 4E 49 54 59 in hex.'
+      ],
+      6: [
+        'Find the OPCODE_OVERWRITE flag at offset 0x08.',
+        'This flag controls whether NOP patch is enabled.',
+        'Change the value from 0 (disabled) to 1 (enabled) to bypass the security check.'
+      ],
+      7: [
+        'Look for LOCK_STATE boolean controlling the door.',
+        'Current value: 1 (true/locked). Required: 0 (false/unlocked).',
+        'Flip the bit to open the door without finding a key.'
+      ],
+      8: [
+        'The conveyor belt velocity is controlled by BELT_VELOCITY at 0x90.',
+        'Current value: 12.0 (pushing you backwards/left).',
+        'Set to 0 to stop, or negative value (e.g., -20) to reverse direction.'
       ]
     };
 
@@ -150,6 +220,36 @@ export class FeedbackSystem {
         'health': 'Wrong target - you need to modify your X POSITION, not health.',
         'ammo': 'Wrong target - this is about float coordinates, not ammo.',
         'playerY': 'Wrong axis - modify X coordinate, not Y.'
+      },
+      3: {
+        'health': 'Wrong target - focus on AMMO, not health.',
+        'playerX': 'Wrong target - this level teaches pointer scanning for ammo.',
+        'baseAddress': 'Do not modify the pointer itself - modify what it points to (ammo).'
+      },
+      4: {
+        'health': 'Wrong target - you need to flip the ACCESS_FLAG (isAdmin).',
+        'ammo': 'Wrong target - find and toggle the isAdmin boolean.',
+        'playerX': 'Wrong target - this is about privilege escalation via boolean flip.'
+      },
+      5: {
+        'health': 'Wrong target - you need to modify the USER_ID_STR string.',
+        'ammo': 'Wrong target - this level is about string/hex editing.',
+        'isAdmin': 'Wrong approach - overwrite the identity STRING, not admin flag.'
+      },
+      6: {
+        'health': 'Wrong target - enable the OPCODE_OVERWRITE (NOP patch) flag.',
+        'ammo': 'Wrong target - this is about ASM patching, not ammo.',
+        'isAdmin': 'Wrong target - you need NOP patch, not admin rights.'
+      },
+      7: {
+        'health': 'Wrong target - flip the LOCK_STATE (doorLocked) boolean.',
+        'ammo': 'Wrong target - this is about state manipulation, not combat.',
+        'isAdmin': 'Wrong target - focus on the door lock, not admin flag.'
+      },
+      8: {
+        'health': 'Wrong target - modify BELT_VELOCITY (score), not health.',
+        'ammo': 'Wrong target - this is about physics/velocity manipulation.',
+        'isAdmin': 'Wrong target - control the conveyor belt velocity.'
       }
     };
 
