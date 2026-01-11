@@ -526,11 +526,11 @@ const App: React.FC = () => {
   const handleRestartLevel = () => {
       setGameState(prev => ({
           ...prev,
+          ...currentLevel.initialState,
           health: 100,
           playerX: 50,
           isGameOver: false,
-          bsodActive: false, // Clear BSOD
-          ...currentLevel.initialState
+          bsodActive: false
       }));
       synth.init();
   };
