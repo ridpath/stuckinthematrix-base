@@ -20,6 +20,7 @@ interface StoredAddress {
 interface MemoryScannerProps {
   gameState: GameState;
   onApplyHack: (key: string, value: any) => void;
+  onScan?: (addresses: string[]) => void;
 }
 
 type ScanType = 'exact' | 'increased' | 'decreased' | 'changed';
@@ -27,7 +28,7 @@ type ValueType = '4byte' | 'float' | 'bool';
 
 const MEM_SIZE = 512;
 
-const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack }) => {
+const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, onScan }) => {
   const [searchValue, setSearchValue] = useState('');
   const [scanType, setScanType] = useState<ScanType>('exact');
   const [valueType, setValueType] = useState<ValueType>('4byte');
@@ -169,6 +170,11 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack })
       setFoundAddresses(results);
       setScanCount(prev => prev + 1);
       setIsScanning(false);
+      
+      // Track scan attempt
+      if (onScan) {
+          onScan(results);
+      }
     }, 300);
   };
 

@@ -21,6 +21,7 @@ import { CURRICULUM } from './levels';
 import { SIDE_QUESTS } from './sideQuests';
 import { CODEX_ENTRIES } from './constants';
 import { synth } from './utils/audioSynth';
+import { FeedbackSystem } from './utils/feedbackSystem';
 
 
 // Alert Component for Immersion
@@ -173,7 +174,17 @@ const App: React.FC = () => {
         mutationRate: 0.1,
         strategy: 'bitflip',
         log: ['[FUZZ] Chaos Engine Initialized...']
-    }
+    },
+    // Learning Validation State
+    attemptHistory: {
+        scannedAddresses: [],
+        modifiedKeys: [],
+        incorrectAttempts: 0,
+        hintsUsed: 0
+    },
+    levelStartTime: Date.now(),
+    levelSolveTime: 0,
+    perfectRun: true
   }));
 
   const currentLevel = CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0];
@@ -278,6 +289,30 @@ const App: React.FC = () => {
       return () => clearInterval(timer);
   }, [gameState.isArchiveOpen, gameState.agentInterdictionActive]);
 
+  // Contextual Hint System - Progressive hints based on time stuck
+  useEffect(() => {
+      if (showIntro || showBriefing || isBreaching || isAscended || gameState.agentInterdictionActive || gameState.isGameOver) return;
+      
+      const hintTimer = setInterval(() => {
+          const timeStuck = Date.now() - gameState.levelStartTime;
+          const hint = FeedbackSystem.getProgressiveHint(gameState.level, timeStuck, gameState);
+          
+          if (hint) {
+              addNotification(`HINT: ${hint}`, 'info');
+              setGameState(prev => ({
+                  ...prev,
+                  attemptHistory: {
+                      ...prev.attemptHistory,
+                      hintsUsed: prev.attemptHistory.hintsUsed + 1
+                  },
+                  perfectRun: false
+              }));
+          }
+      }, 60000); // Check every minute
+      
+      return () => clearInterval(hintTimer);
+  }, [gameState.level, gameState.levelStartTime, showIntro, showBriefing, isBreaching, isAscended, gameState.agentInterdictionActive, gameState.isGameOver]);
+
 
   useEffect(() => {
     // Audio: Update background hum based on clarity (Level)
@@ -374,7 +409,17 @@ const App: React.FC = () => {
               playerY: 200,
               baseAddress: newBase,
               platforms: nextLvl.platforms || [],
-              hazards: nextLvl.hazards || []
+              hazards: nextLvl.hazards || [],
+              // Reset learning validation for new level
+              attemptHistory: {
+                  scannedAddresses: [],
+                  modifiedKeys: [],
+                  incorrectAttempts: 0,
+                  hintsUsed: 0
+              },
+              levelStartTime: Date.now(),
+              levelSolveTime: 0,
+              perfectRun: true
             };
           });
           setIsBreaching(false);
@@ -385,17 +430,74 @@ const App: React.FC = () => {
   }, [isBreaching]);
 
   const handleHack = (key: string, value: any) => {
-      synth.playScan(1200); // High pitch blip on modification
-      setGameState(prev => ({ ...prev, [key]: value }));
-      
-      // Generate Notification
-      let valDisplay = value.toString();
-      if (typeof value === 'object') valDisplay = "[DATA_STRUCT]";
-      if (valDisplay.length > 20) valDisplay = valDisplay.substring(0, 20) + "...";
-      // Avoid notification spam for rapid fuzzer updates
-      if (key !== 'fuzzer' && key !== 'bsodActive') {
-          addNotification(`PATCH APPLIED: ${key.toUpperCase()} -> ${valDisplay}`, 'success');
-      }
+      setGameState(prev => {
+          const oldValue = prev[key as keyof GameState];
+          
+          // Track attempt
+          const updatedAttempts = {
+              ...prev.attemptHistory,
+              modifiedKeys: [...prev.attemptHistory.modifiedKeys, key]
+          };
+          
+          // Validate modification for main game keys (not meta keys like fuzzer, chatHistory, etc.)
+          const gameplayKeys = ['health', 'playerX', 'playerY', 'ammo', 'score', 'isAdmin', 'isNopEnabled', 
+                                'inventory', 'doorLocked', 'mutexLocked', 'heap', 'stack', 'esp', 'eip',
+                                'baseAddress', 'multiStageStatus', 'scriptRunning', 'payload', 'activeROPChain',
+                                'luaScript', 'xorKey', 'canaryValue', 'libcBase', 'kernelMode', 'relroLevel',
+                                'integrityCheckTimer', 'debugDetected', 'jumpTableCorrupted', 'serialInput'];
+          
+          // Also validate archive memory modifications
+          if (key === 'archiveMemory') {
+              // Skip validation for archive memory (side quests have separate validation)
+              synth.playScan(1200);
+              let valDisplay = "[ARCHIVE_DATA]";
+              addNotification(`ARCHIVE PATCH: ${valDisplay}`, 'success');
+              return { ...prev, [key]: value, attemptHistory: updatedAttempts };
+          }
+          
+          if (gameplayKeys.includes(key)) {
+              const validationResult = FeedbackSystem.validateModification(key, oldValue, value, prev.level, prev);
+              
+              if (validationResult.success) {
+                  synth.playSuccess(); // Success sound
+                  addNotification(validationResult.feedback, 'success');
+                  
+                  // Record solve time if this completes the level
+                  const levelCompleted = currentLevel.objective({ ...prev, [key]: value });
+                  const solveTime = levelCompleted ? Date.now() - prev.levelStartTime : 0;
+                  
+                  return { 
+                      ...prev, 
+                      [key]: value, 
+                      attemptHistory: updatedAttempts,
+                      levelSolveTime: levelCompleted ? solveTime : prev.levelSolveTime,
+                      perfectRun: prev.perfectRun && validationResult.correctApproach === true
+                  };
+              } else {
+                  synth.playGlitch(); // Error sound
+                  addNotification(validationResult.feedback, 'warn');
+                  
+                  // Track incorrect attempt
+                  const failedAttempts = {
+                      ...updatedAttempts,
+                      incorrectAttempts: updatedAttempts.incorrectAttempts + 1
+                  };
+                  
+                  // Don't apply the modification if it's wrong, but do track the attempt
+                  return { ...prev, attemptHistory: failedAttempts, perfectRun: false };
+              }
+          }
+          
+          // For non-gameplay keys (UI state, tools, etc.), apply without validation
+          synth.playScan(1200);
+          let valDisplay = value.toString();
+          if (typeof value === 'object') valDisplay = "[DATA_STRUCT]";
+          if (valDisplay.length > 20) valDisplay = valDisplay.substring(0, 20) + "...";
+          if (key !== 'fuzzer' && key !== 'bsodActive' && key !== 'chatHistory') {
+              addNotification(`PATCH APPLIED: ${key.toUpperCase()} -> ${valDisplay}`, 'info');
+          }
+          return { ...prev, [key]: value };
+      });
   };
 
   const handleAdvanceArchive = () => {
@@ -408,6 +510,16 @@ const App: React.FC = () => {
           archiveMemory: SIDE_QUESTS[nextIndex].initialState
        }
     });
+  };
+
+  const handleScan = (addresses: string[]) => {
+      setGameState(prev => ({
+          ...prev,
+          attemptHistory: {
+              ...prev.attemptHistory,
+              scannedAddresses: [...new Set([...prev.attemptHistory.scannedAddresses, ...addresses])]
+          }
+      }));
   };
 
   const handleRestartLevel = () => {
@@ -715,7 +827,7 @@ const App: React.FC = () => {
              <GameCanvas gameState={gameState} onTick={() => {}} />
           </div>
           <div className="flex-1 min-h-0 bg-[#080808] border border-zinc-900 rounded-xl overflow-hidden relative shadow-2xl flex flex-col">
-            {gameState.activeTool === 'scanner' && <MemoryScanner gameState={gameState} onApplyHack={handleHack} />}
+            {gameState.activeTool === 'scanner' && <MemoryScanner gameState={gameState} onApplyHack={handleHack} onScan={handleScan} />}
             {gameState.activeTool === 'hex' && <HexEditor gameState={gameState} onApplyHack={handleHack} />}
             {gameState.activeTool === 'monitor' && <SystemMonitor gameState={gameState} onUpdateTab={(t) => handleHack('monitorTab', t)} />}
             {gameState.activeTool === 'tutor' && <AITutor gameState={gameState} challenges={CURRICULUM} onApplyHack={handleHack} />}

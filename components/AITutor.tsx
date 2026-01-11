@@ -78,7 +78,8 @@ const AITutor: React.FC<AITutorProps> = ({ gameState, challenges, onApplyHack })
       userMsg,
       JSON.stringify(gameState),
       currentLevel.tutorPersona,
-      currentMode
+      currentMode,
+      gameState.attemptHistory
     );
 
     // Apply Retro Filter

@@ -29,14 +29,31 @@ const getApiKey = () => {
   return key;
 };
 
-export const getTutorResponse = async (userPrompt: string, gameStateJson: string, levelGoal: string, mode: string) => {
+export const getTutorResponse = async (userPrompt: string, gameStateJson: string, levelGoal: string, mode: string, attemptHistory?: any) => {
   const apiKey = getApiKey();
   
   if (!apiKey) {
-    return "CONNECTION_ERROR: API Key missing. Create a .env file in root with VITE_API_KEY=your_key and restart.";
+    return "CONNECTION_ERROR: API Key missing. Create a.env file in root with VITE_API_KEY=your_key and restart.";
   }
 
   const ai = new GoogleGenAI({ apiKey });
+  
+  // Parse attempt history to provide context
+  let attemptContext = '';
+  if (attemptHistory) {
+    attemptContext = `
+    LEARNING PROGRESS:
+    - Scanned Addresses: ${attemptHistory.scannedAddresses?.length || 0} (exploration)
+    - Modifications Attempted: ${attemptHistory.modifiedKeys?.length || 0}
+    - Incorrect Attempts: ${attemptHistory.incorrectAttempts || 0} (failed validations)
+    - Hints Used: ${attemptHistory.hintsUsed || 0}
+    
+    GUIDANCE NOTES:
+    ${attemptHistory.incorrectAttempts > 3 ? '- Player is struggling - provide clearer direction without giving answer.' : ''}
+    ${attemptHistory.scannedAddresses?.length > 20 ? '- Player is scanning extensively - guide them to right memory region.' : ''}
+    ${attemptHistory.hintsUsed > 0 ? '- Player has used hints - build on that knowledge.' : ''}
+    `;
+  }
   
   try {
     const response = await ai.models.generateContent({
@@ -49,6 +66,7 @@ export const getTutorResponse = async (userPrompt: string, gameStateJson: string
         - Ask the user *why* they think a specific approach failed.
         - Guide them to the concept (e.g., "If the address changes every time, what is the one thing that stays the same relative to the base?").
         - **Reinforcement:** If they succeed, ask them to explain *how* they did it in one sentence before congratulating them.
+        - **Validation-Aware**: If the player has many incorrect attempts, they're modifying the wrong memory. Guide them to the correct target without revealing it directly.
         
         TONE:
         - Cryptic, technical, yet deeply philosophical (Nisargadatta Maharaj meets Phrack Magazine).
@@ -63,6 +81,7 @@ export const getTutorResponse = async (userPrompt: string, gameStateJson: string
         CONTEXT:
         Main Quest Goal: ${levelGoal}
         Game State: ${gameStateJson}
+        ${attemptContext}
         
         USER INPUT: "${userPrompt}"
         
@@ -70,6 +89,7 @@ export const getTutorResponse = async (userPrompt: string, gameStateJson: string
         - Identify if the user is stuck or just exploring.
         - Provide a hint that requires *thinking*, not just *doing*.
         - If they mention "Grimoire" or "Codex", refer to the hidden knowledge they are unlocking.
+        - Use attempt history to tailor your response - if they've failed many times, be more direct; if they're exploring well, be more cryptic.
       `,
       config: {
         temperature: 0.9, 
