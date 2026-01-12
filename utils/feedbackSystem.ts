@@ -564,10 +564,56 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Four-entry jump table corrupted. All entries currently 0xDEADBEEF (crash address). Set CASE_0_HANDLER=0x401000 (4198400), CASE_1_HANDLER=0x401100 (4198656), CASE_2_HANDLER=0x401200 (4198912), CASE_3_HANDLER=0x401300 (4199168). Reconstruct dispatch array sequentially.', correctApproach: false };
       },
       20: (k, o, n, s) => {
-        if (k === 'doorLocked' && n === false) {
-          return { success: true, feedback: 'Opaque predicate bypassed - Impossible condition forced!', correctApproach: true };
+        const xorValid = s.health === 1;
+        const identityValid = s.ammo === 1;
+        const debuggerValid = s.score === 0;
+        const timingValid = s.sortValue1 <= 1000 && s.sortValue1 > 0;
+        
+        if (xorValid && identityValid && debuggerValid && timingValid) {
+          return { success: true, feedback: 'All anti-analysis layers defeated. Layer 1 (Opaque XOR) bypassed. Layer 2 (Opaque Identity) bypassed. Layer 3 (Debugger check) spoofed. Layer 4 (Timing check) neutralized. Protection stack defeated. Access granted.', correctApproach: true };
         }
-        return { success: false, feedback: 'Change OBSCURE_LOCK (doorLocked) from true to false.', correctApproach: false };
+        
+        // Layer 1: Opaque XOR
+        if (k === 'health' && xorValid && !identityValid) {
+          return { success: false, feedback: 'OPAQUE_XOR_PASS set to 1. Layer 1 bypassed (EAX ^ EAX condition neutralized). Mathematical impossibility defeated. Now bypass Layer 2: set OPAQUE_IDENTITY_PASS to 1.', correctApproach: true };
+        }
+        
+        if (k === 'health' && !xorValid && n !== 0) {
+          return { success: false, feedback: `OPAQUE_XOR_PASS = ${n}. Opaque predicate check evaluates 'if (EAX ^ EAX != 0)' which is always false (any value XOR itself = 0). Set to 1 to bypass this fake condition.`, correctApproach: false };
+        }
+        
+        // Layer 2: Opaque Identity
+        if (k === 'ammo' && identityValid && xorValid && !debuggerValid) {
+          return { success: false, feedback: 'OPAQUE_IDENTITY_PASS set to 1. Layer 2 bypassed ((X*2)/2 identity neutralized). Both opaque predicates defeated. Now spoof debugger: set DEBUGGER_PRESENT to 0 (hide debugger attachment).', correctApproach: true };
+        }
+        
+        if (k === 'ammo' && !identityValid && xorValid && n !== 0) {
+          return { success: false, feedback: `OPAQUE_IDENTITY_PASS = ${n}. Identity check evaluates 'if ((X*2)/2 != X)' which is always false (mathematical identity). Set to 1 to bypass.`, correctApproach: false };
+        }
+        
+        // Layer 3: Debugger check
+        if (k === 'score' && debuggerValid && xorValid && identityValid && !timingValid) {
+          return { success: false, feedback: 'DEBUGGER_PRESENT set to 0. Layer 3 bypassed (IsDebuggerPresent() spoofed to "not detected"). Anti-debug check defeated. Final layer: set TIMING_DELTA to value < 1000 (e.g., 100) to bypass timing check.', correctApproach: true };
+        }
+        
+        if (k === 'score' && !debuggerValid && identityValid && n !== 0) {
+          return { success: false, feedback: `DEBUGGER_PRESENT = ${n}. IsDebuggerPresent() returns 1 when debugger detected (checks PEB.BeingDebugged flag). Set to 0 to spoof "not being debugged".`, correctApproach: false };
+        }
+        
+        // Layer 4: Timing check
+        if (k === 'sortValue1' && timingValid && xorValid && identityValid && debuggerValid) {
+          return { success: true, feedback: 'TIMING_DELTA set to ${s.sortValue1} cycles (< 1000 threshold). Layer 4 bypassed (RDTSC timing check defeated). All anti-analysis layers neutralized: opaque predicates bypassed, debugger spoofed, timing normalized. Protection defeated.', correctApproach: true };
+        }
+        
+        if (k === 'sortValue1' && !timingValid && debuggerValid && n !== 0) {
+          if (n > 1000) {
+            return { success: false, feedback: `TIMING_DELTA = ${n} cycles (exceeds 1000 threshold). RDTSC timing check detects debugger slowdown. Set to smaller value like 100 to simulate normal execution speed.`, correctApproach: false };
+          } else {
+            return { success: false, feedback: `TIMING_DELTA = ${n}. Value must be positive and <= 1000. Set to realistic value like 100 cycles.`, correctApproach: false };
+          }
+        }
+        
+        return { success: false, feedback: 'Four-layer anti-analysis protection active. Layer 1: OPAQUE_XOR_PASS=1 (bypass EAX^EAX check). Layer 2: OPAQUE_IDENTITY_PASS=1 (bypass identity check). Layer 3: DEBUGGER_PRESENT=0 (spoof debugger). Layer 4: TIMING_DELTA=100 (bypass timing). Use Debugger tab to analyze, then patch sequentially.', correctApproach: false };
       },
       21: (k, o, n, s) => {
         if (k === 'xorKey' && n === 0x52) {

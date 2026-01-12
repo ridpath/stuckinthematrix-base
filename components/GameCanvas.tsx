@@ -2582,6 +2582,169 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    // 21. Anti-Analysis Layers Visualization (Level 20)
+    if (gameState.level === 20) {
+      const antiX = 100, antiY = 25;
+      
+      const opaqueXor = gameState.health;
+      const opaqueIdentity = gameState.ammo;
+      const debuggerPresent = gameState.score;
+      const timingDelta = gameState.sortValue1;
+      
+      const xorValid = opaqueXor === 1;
+      const identityValid = opaqueIdentity === 1;
+      const debuggerValid = debuggerPresent === 0;
+      const timingValid = timingDelta <= 1000 && timingDelta > 0;
+      const allValid = xorValid && identityValid && debuggerValid && timingValid;
+      
+      // Title
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allValid ? '[ ANTI-ANALYSIS DEFEATED - ALL LAYERS BYPASSED ]' : '[ PROTECTION ACTIVE - ANALYSIS DETECTION ENABLED ]',
+        400,
+        antiY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 600, boxHeight = 290;
+      const boxX = antiX, boxY = antiY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allValid ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Header
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('MULTI-LAYER ANTI-ANALYSIS PROTECTION STACK', boxX + 8, boxY + 13);
+      
+      // Layer visualization
+      const layerStartY = boxY + 35;
+      const layerHeight = 60;
+      
+      const drawLayer = (y: number, layerNum: number, name: string, technique: string, checkValue: number | string, valid: boolean, explanation: string) => {
+        const layerColor = valid ? '#22c55e' : '#ef4444';
+        
+        // Layer box
+        ctx.fillStyle = valid ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+        ctx.fillRect(boxX + 20, y, boxWidth - 40, layerHeight);
+        ctx.strokeStyle = layerColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX + 20, y, boxWidth - 40, layerHeight);
+        
+        // Layer number badge
+        ctx.fillStyle = layerColor;
+        ctx.fillRect(boxX + 20, y, 50, 20);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText(`LAYER ${layerNum}`, boxX + 25, y + 13);
+        
+        // Layer name
+        ctx.fillStyle = layerColor;
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText(name, boxX + 80, y + 13);
+        
+        // Technique
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '8px monospace';
+        ctx.fillText(technique, boxX + 30, y + 32);
+        
+        // Current value
+        ctx.fillStyle = layerColor;
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(`Value: ${checkValue}`, boxX + 350, y + 13);
+        
+        // Status
+        ctx.fillStyle = valid ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 8px monospace';
+        const status = valid ? '✓ BYPASSED' : '✗ ACTIVE';
+        ctx.fillText(status, boxX + 480, y + 13);
+        
+        // Explanation
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText(explanation, boxX + 30, y + 46);
+        
+        // Status indicator bar
+        if (valid) {
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(boxX + 30, y + 52, boxWidth - 60, 3);
+        } else {
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(boxX + 30, y + 52, boxWidth - 60, 3);
+        }
+      };
+      
+      // Four layers
+      let layerY = layerStartY;
+      drawLayer(
+        layerY,
+        1,
+        'OPAQUE_XOR',
+        'if (EAX ^ EAX != 0) fail();  // Always false - mathematical impossibility',
+        opaqueXor,
+        xorValid,
+        'XOR identity: X ^ X = 0 always. Condition never true. Junk logic for CFG obfuscation.'
+      );
+      
+      layerY += layerHeight + 5;
+      drawLayer(
+        layerY,
+        2,
+        'OPAQUE_IDENTITY',
+        'if ((X * 2) / 2 != X) fail();  // Always false - identity property',
+        opaqueIdentity,
+        identityValid,
+        'Multiply-divide identity: (X*2)/2 = X always. Another fake check confusing symbolic execution.'
+      );
+      
+      layerY += layerHeight + 5;
+      drawLayer(
+        layerY,
+        3,
+        'DEBUGGER_CHECK',
+        'IsDebuggerPresent() - Checks PEB.BeingDebugged flag',
+        debuggerPresent === 0 ? '0 (Not detected)' : '1 (DETECTED)',
+        debuggerValid,
+        'Anti-debug: Reads PEB offset 0x2. Returns 1 if debugger attached. Spoof to 0.'
+      );
+      
+      layerY += layerHeight + 5;
+      drawLayer(
+        layerY,
+        4,
+        'TIMING_CHECK',
+        `RDTSC delta threshold check (must be < 1000 cycles)`,
+        `${timingDelta} cycles`,
+        timingValid,
+        'Anti-trace: RDTSC measures CPU cycles. Single-stepping adds delay. Detects debugger slowdown.'
+      );
+      
+      // Bottom analysis hint
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('TIP: Open ExploitWorkshop > Debugger to analyze assembly and identify opaque predicates', boxX + boxWidth / 2, boxY + boxHeight + 12);
+      
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = '8px monospace';
+      const antiStatus = allValid
+        ? 'All checks neutralized → Opaque predicates bypassed → Anti-debug defeated → Timing spoofed → Access granted'
+        : 'Protection layers active → Analysis detected → Debugger presence flagged → Timing threshold exceeded → Access denied';
+      ctx.fillText(antiStatus, boxX + boxWidth / 2, boxY + boxHeight + 24);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';
