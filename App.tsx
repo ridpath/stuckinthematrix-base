@@ -192,7 +192,7 @@ const App: React.FC = () => {
 
   const getSuggestedTool = (lvlId: number) => {
       if (lvlId <= 3) return 'scanner';
-      if (lvlId <= 6) return 'hex';
+      if (lvlId <= 7) return 'hex';
       if (lvlId <= 8) return 'scanner'; 
       if (lvlId <= 15) return 'monitor'; 
       if (lvlId <= 20) return 'asm'; 
@@ -562,7 +562,7 @@ const App: React.FC = () => {
       
       const hitWall = prev.hazards.find(h => 
           h.type === 'firewall' &&
-          !prev.isAdmin &&
+          (prev.level === 4 ? !prev.isAdmin : prev.level === 7 ? prev.doorLocked : true) &&
           nextX < h.x + h.width && nextX + 18 > h.x &&
           nextY < h.y + h.height && nextY + 18 > h.y
       );

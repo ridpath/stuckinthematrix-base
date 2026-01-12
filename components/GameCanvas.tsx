@@ -129,6 +129,28 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    if (gameState.doorLocked !== prevGameState.current.doorLocked && !gameState.doorLocked) {
+        floatingTextsRef.current.push({
+            x: gameState.playerX, y: gameState.playerY - 40,
+            text: "DOOR UNLOCKED",
+            life: 3.0, color: '#22c55e', vy: -0.2
+        });
+        // Add particle burst with lock symbols
+        for(let i = 0; i < 15; i++) {
+            particlesRef.current.push({
+                x: gameState.playerX + 9,
+                y: gameState.playerY + 9,
+                vx: (Math.random() - 0.5) * 3,
+                vy: (Math.random() - 0.5) * 3,
+                life: 1.8,
+                color: '#22c55e',
+                char: '🔓',
+                size: 10,
+                glow: 1.2
+            });
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -267,8 +289,11 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
     // 4. Enhanced Hazards with Cyberpunk Glitch Effects
     gameState.hazards.forEach(h => {
       if (h.type === 'firewall') {
-          // Firewall appearance changes when isAdmin is true
-          if (gameState.isAdmin) {
+          // Determine if firewall is bypassed based on level
+          const isBypassed = (gameState.level === 4 && gameState.isAdmin) || 
+                            (gameState.level === 7 && !gameState.doorLocked);
+          
+          if (isBypassed) {
               // Deactivated/bypassed firewall - dim green
               const pulse = Math.sin(time * 0.05) * 0.2 + 0.3;
               ctx.fillStyle = `rgba(34, 197, 94, ${pulse})`;
@@ -289,10 +314,11 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
               ctx.strokeRect(h.x, h.y, h.width, h.height);
               ctx.shadowBlur = 0;
               
-              // ACCESS GRANTED text
+              // Level-specific text
               ctx.fillStyle = '#22c55e';
               ctx.font = 'bold 10px monospace';
-              ctx.fillText('UNLOCKED', h.x + h.width/2 - 30, h.y + h.height/2);
+              const unlockText = gameState.level === 7 ? 'DOOR OPEN' : 'UNLOCKED';
+              ctx.fillText(unlockText, h.x + h.width/2 - 30, h.y + h.height/2);
           } else {
               // Active firewall - red and blocking
               const pulse = Math.sin(time * 0.05) * 0.3 + 0.7;
@@ -313,6 +339,13 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
               ctx.lineWidth = 2;
               ctx.strokeRect(h.x, h.y, h.width, h.height);
               ctx.shadowBlur = 0;
+              
+              // Level-specific locked text
+              if (gameState.level === 7) {
+                  ctx.fillStyle = '#ef4444';
+                  ctx.font = 'bold 10px monospace';
+                  ctx.fillText('LOCKED', h.x + h.width/2 - 25, h.y + h.height/2);
+              }
               
               // Random glitch overlay
               if (Math.random() > 0.9) drawGlitchRect(ctx, h.x, h.y, h.width, h.height, '#ef4444');

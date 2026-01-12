@@ -207,23 +207,157 @@ Patched Code:
 
 ---
 
-### Level 7: Pointer Chain
-**Objective**: Follow pointer chain to find final value
+### Level 7: Boolean Logic Bypass - Direct State Manipulation
+**Objective**: Unlock the security gate by manipulating the lock state boolean
 
-**Tools Needed**: Exploit Workshop (Pointer tab), Memory Editor
+**Concept**: Speedrunners and game hackers discovered that most "progression gates" in games (locked doors, level requirements, item checks) are just boolean flags in memory. Instead of playing through the intended 15+ minute quest to find a key, you can directly flip the `isLocked` flag from TRUE to FALSE. The game engine checks this flag every frame - change it, and the door thinks it's already been unlocked.
 
-**Walkthrough**:
-1. Open Exploit Workshop > Pointer tab
-2. Start with base pointer address
-3. Dereference it (read the value AT that address)
-4. That value is another address - follow it
-5. Repeat until you reach the final value
-6. Modify the final value
-7. Level complete
+**Real-World Context**:
+- **Speedrunning**: Any% runners use memory manipulation to skip key-finding sequences in games like Resident Evil, Zelda, and Metroid
+- **Save Game Editing**: Unlocking content without completing prerequisites (all cars unlocked in racing games, all levels available, etc.)
+- **DRM Bypass**: Software trials check `isTrial=true` boolean flags - change to false, unlimited access
+- **Game Trainers**: "Unlock All Levels", "Disable Tutorial" options flip progression booleans
 
-**Why it works**: Pointers point to addresses, which point to other addresses.
+**Memory Layout**:
+- **Offset 0x60**: `LOCK_STATE` (doorLocked) - Boolean (1 byte)
+  - Current: `01` (TRUE/locked)
+  - Required: `00` (FALSE/unlocked)
+- **Offset 0x80**: `POCKET_CONTENTS` (inventory) - String
+  - Current: "LINT" (useless junk item)
 
-**AI Tutor Hint**: "The pointer does not hold the truth. It points to another pointer. Follow the chain until you find the source."
+**Visual Cue**: The gate at X=310 is RED with "LOCKED" text when doorLocked=true. When you flip it to false, it turns GREEN with "DOOR OPEN" text.
+
+---
+
+#### **Method 1: Hex Editor (Recommended - Educational)**
+
+**Step-by-Step**:
+1. **Open Hex Editor** from the toolbar
+2. **Navigate to offset 0x60** - This is labeled `LOCK_STATE` in the layout
+3. **Observe current value**: `01` (TRUE/locked) - highlighted in green
+4. **Select the byte** - Click on the `01` at offset 0x60
+5. **Check Data Inspector** (right panel):
+   - Boolean: `TRUE (0x01)` in green
+   - This confirms the door is locked
+6. **Double-click the byte** to edit
+7. **Enter new value**: `00` (FALSE)
+8. **Press Enter** to apply
+
+**What Happens**:
+- The Data Inspector updates to show `FALSE (0x00)` in red
+- "DOOR UNLOCKED" floating text appears above player
+- Green unlock particle burst (🔓 symbols)
+- The gate transforms: RED "LOCKED" → GREEN "DOOR OPEN"
+- You can now walk through at X=310
+
+**Why This Works**:
+The game's collision detection code looks like:
+```c
+if (door.isLocked) {
+    blockPlayer();
+} else {
+    allowPassage();
+}
+```
+
+When you change the byte at 0x60 from `01` to `00`, the condition evaluates to false and the door opens. You've bypassed the entire key-finding mechanic.
+
+---
+
+#### **Method 2: Memory Scanner (Alternative)**
+
+**Step-by-Step**:
+1. **Open Memory Scanner** from toolbar
+2. **First Scan**: Leave value blank, click "First Scan"
+3. **Look for `doorLocked`** in the results - it will show value `1` (true)
+4. **Note the address** (something like `0x00401060`)
+5. **Click "Modify Value"** button next to it
+6. **Enter new value**: `0` (false)
+7. **Apply the change**
+
+**Result**: Same as Method 1 - door unlocks immediately.
+
+---
+
+#### **Why Is This Called "State Manipulation"?**
+
+Game state = all the variables that define the current game situation:
+- Player position, health, inventory
+- Enemy positions and AI states  
+- Level completion flags, unlocked doors, active quests
+- Timers, counters, triggers
+
+**In traditional gameplay**, you manipulate state *indirectly*:
+- Find key → add to inventory → use on door → door unlocks
+- This is the "intended" state transition path
+
+**In memory hacking**, you manipulate state *directly*:
+- Change `door.isLocked` from true to false
+- Skip all intermediate steps
+- The game doesn't know the difference - it just reads the flag
+
+**Real-World Example: Doom Eternal (2020)**
+Speedrunners discovered memory addresses for level progression flags. By flipping these booleans, they could:
+- Skip cutscenes that are "unskippable"
+- Unlock doors without finding keycards  
+- Complete levels in seconds instead of minutes
+
+**Another Example: Software Licenses**
+Many programs check:
+```c
+if (user.isPremium) {
+    enableAllFeatures();
+} else {
+    showUpgradePrompt();
+}
+```
+
+Find the `isPremium` boolean in memory, change from `00` to `01`, and you've "upgraded" without paying. (This is why modern software uses encrypted license validation and server-side checks!)
+
+---
+
+#### **Real Assembly Code (Simplified)**
+
+What the game is actually executing every frame:
+```asm
+; Check door lock status
+mov al, [0x00401060]      ; Load doorLocked byte into AL register
+test al, al               ; Test if zero
+jz door_open              ; Jump if zero (unlocked)
+
+; Door is locked - block player
+call BlockPlayerMovement
+jmp end
+
+door_open:
+; Door is unlocked - allow passage  
+call AllowPlayerMovement
+
+end:
+ret
+```
+
+When you change the byte at `0x00401060` from `01` to `00`:
+- The `test al, al` instruction sets the Zero Flag
+- The `jz door_open` jump is taken
+- Player can pass through
+
+You've modified the data that controls the code's execution path.
+
+---
+
+#### **Speedrun Category: "Lockless%" vs "Any%"**
+
+In the speedrunning community:
+- **Any%**: Complete the game by any means (glitches, exploits allowed)
+- **100%**: Complete all objectives legitimately
+- **Lockless%**: Hypothetical category where you never collect keys, just flip door flags
+
+This level teaches the Lockless% technique - why waste time searching for keys when you can rewrite the lock itself?
+
+---
+
+**AI Tutor Hint**: *"Doors are illusions. A locked door is just a boolean variable set to TRUE. The key is narrative - the lock is logic. Speedrunners have been doing this for decades. Why play through 30 minutes of fetch quests when you can flip a single bit?"*
 
 ---
 

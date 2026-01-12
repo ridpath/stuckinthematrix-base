@@ -3,12 +3,12 @@ import { Level } from './types';
 
 export const level7: Level = {
   id: 7,
-  title: "Logic Gates: State Manipulation",
-  description: "A locked door (firewall at X=310) blocks your path. In traditional gameplay, you would search for a KEY item and add it to inventory. But in memory hacking, every game state is just data. The door's lock status is a boolean at offset 0x60: LOCK_STATE. Current: TRUE (locked). Required: FALSE (unlocked). You can bypass the entire key-finding mechanic by directly flipping the lock bit.",
-  requiredSkill: "Game State Manipulation & Logic Bypass",
+  title: "Boolean Logic Bypass: Direct State Manipulation",
+  description: "A locked security gate blocks your path at X=310. In normal gameplay, you'd explore the map, fight enemies, solve puzzles to find the GOLD_KEY, then return to unlock this door. That's 15+ minutes of gameplay. But speedrunners discovered a faster route: the door's lock state is a single boolean at address 0x00401060 (offset 0x60 in our memory map). The game checks 'if (door.isLocked) blockPlayer();' every frame. Change that byte from 0x01 (TRUE) to 0x00 (FALSE) and the door thinks it's already unlocked. No key required. This is how Any% speedruns skip entire game sections - they manipulate state flags directly. Real-world equivalent: DRM checks, trial/demo mode flags, save game validation. Tools: Hex Editor (offset 0x60: LOCK_STATE).",
+  requiredSkill: "State Flag Manipulation & Boolean Logic Bypass",
   objective: (s) => s.doorLocked === false,
-  hint: "1. Open Memory Scanner. 2. Look for LOCK_STATE (doorLocked) at offset 0x60. 3. Current value: 1 (TRUE/locked). 4. Change to: 0 (FALSE/unlocked). Note: You could also try adding a 'KEY' to POCKET_CONTENTS, but direct state manipulation is faster. This is the essence of memory hacking - why play the game as intended when you can rewrite the rules?",
-  tutorPersona: "The Keymaker: I see doors. Doors everywhere. Each door is locked by a single bit. Most players search for keys... but the enlightened know: the lock itself is just a variable. Door.isLocked = true? Change it to false. The key never existed. The lock never existed. Only the bit existed, and you control the bit.",
+  hint: "Open Hex Editor. Navigate to offset 0x60 (LOCK_STATE). Current value: 01 (TRUE/locked). Double-click and change to: 00 (FALSE/unlocked). The Data Inspector will show Boolean interpretation. Alternative: Use Memory Scanner to find 'doorLocked' and freeze it to 0. Watch the door transform from RED (locked) to GREEN (unlocked). This technique is used in speedruns, save editors, and DRM bypasses.",
+  tutorPersona: "The Lockpicker: Doors are illusions. A locked door is just a boolean variable set to TRUE. The game engine asks: 'Is the door locked?' If you control memory, you control the answer. The key is narrative - the lock is logic. Speedrunners have been doing this for decades. Why play through 30 minutes of fetch quests when you can flip a single bit? Every permission check, every progression gate, every 'you need X to proceed' - they're all just if() statements reading from memory. Rewrite the condition. Rewrite reality.",
   memoryLayout: [
     { key: 'doorLocked', label: 'LOCK_STATE', type: 'bool', offset: 0x60 },
     { key: 'inventory', label: 'POCKET_CONTENTS', type: 'string', offset: 0x80 }

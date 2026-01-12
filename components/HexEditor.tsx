@@ -214,6 +214,7 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
                                     if (globalIndex === 0x08) onApplyHack('isNopEnabled', newVal === "01");
                                     if (globalIndex === 0x10) onApplyHack('health', parseInt(newVal, 16));
                                     if (globalIndex === 0x30) onApplyHack('isAdmin', newVal === "01");
+                                    if (globalIndex === 0x60) onApplyHack('doorLocked', newVal !== "00");
                                     if (globalIndex >= 100 && globalIndex < 120) {
                                         // String editing at offset 100 (inventory/USER_ID_STR)
                                         const currentStr = gameState.inventory[0] || "Empty";
