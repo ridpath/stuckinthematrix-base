@@ -347,6 +347,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
           <table className="w-full text-left text-[10px]">
             <thead className="sticky top-0 bg-black/95 z-10 border-b border-zinc-800">
               <tr className="text-zinc-600 text-[8px] uppercase">
+                <th className="p-3">Description</th>
                 <th className="p-3">Address</th>
                 <th className="p-3">Value</th>
                 <th className="p-3 text-right">Action</th>
@@ -355,7 +356,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
             <tbody>
               {foundAddresses.length === 0 && scanCount > 0 && (
                 <tr>
-                  <td colSpan={3} className="p-8 text-center text-zinc-600 text-xs">
+                  <td colSpan={4} className="p-8 text-center text-zinc-600 text-xs">
                     <div className="mb-2">No addresses found matching criteria</div>
                     <div className="text-[10px] text-zinc-700">Try adjusting your search value or type</div>
                   </td>
@@ -363,7 +364,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
               )}
               {foundAddresses.length === 0 && scanCount === 0 && (
                 <tr>
-                  <td colSpan={3} className="p-8 text-center text-zinc-600 text-xs">
+                  <td colSpan={4} className="p-8 text-center text-zinc-600 text-xs">
                     <div className="mb-2">🔍 Ready to scan</div>
                     <div className="text-[10px] text-zinc-700">Leave value blank to show all memory, or enter value for exact match</div>
                   </td>
@@ -378,8 +379,14 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                 
                 return (
                   <tr key={addr} className={`hover:bg-zinc-900/50 border-b border-zinc-900/10 group transition-all ${isArchive ? 'bg-blue-900/10' : ''} ${isDecoy ? 'opacity-50' : ''}`}>
-                    <td className={`p-3 font-bold ${isStatic ? 'text-green-500' : (target ? 'text-blue-500' : 'text-zinc-800')} ${isDecoy ? 'text-zinc-700' : ''}`}>
-                      0x{addr} {isStatic ? '[STATIC]' : ''} {isArchive ? '[ARCHIVE]' : ''} {isDecoy ? '[R/O]' : ''}
+                    <td className={`p-3 font-bold text-[9px] ${isStatic ? 'text-cyan-400' : (isArchive ? 'text-yellow-400' : (isDecoy ? 'text-zinc-600' : 'text-cyan-300'))}`}>
+                      {target?.label || 'UNKNOWN'}
+                      <div className="text-[7px] text-zinc-600 mt-0.5">
+                        {isStatic ? '(STATIC)' : ''} {isArchive ? '(ARCHIVE)' : ''} {isDecoy ? '(READ-ONLY)' : ''}
+                      </div>
+                    </td>
+                    <td className={`p-3 font-mono text-[9px] ${isStatic ? 'text-green-500' : (target ? 'text-blue-500' : 'text-zinc-800')} ${isDecoy ? 'text-zinc-700' : ''}`}>
+                      0x{addr}
                     </td>
                     <td className={`p-3 font-black transition-all ${isChange ? 'text-red-500 translate-x-1' : 'text-zinc-400'}`}>
                       {target?.type === 'pointer' ? '0x' + getLiveValue(addr).toString(16).toUpperCase() : getLiveValue(addr).toFixed(target?.type === 'float' ? 2 : 0)}
