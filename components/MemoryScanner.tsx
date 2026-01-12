@@ -175,13 +175,21 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
     const interval = setInterval(() => {
       storedAddresses.forEach(item => {
         if (item.frozen) {
+           // Convert frozen value based on type
+           let valueToApply = item.frozenValue;
+           if (item.type === 'bool') {
+             valueToApply = item.frozenValue !== 0;
+           } else if (item.type === 'pointer') {
+             valueToApply = '0x' + Math.floor(item.frozenValue).toString(16).toUpperCase().padStart(8, '0');
+           }
+           
            // Apply frozen value to correct context
            if (item.context === 'archive') {
              // Create deep copy of archive memory to update
-             const newArchiveMem = { ...gameState.archiveMemory, [item.key]: item.frozenValue };
-             onApplyHack('archiveMemory', newArchiveMem); // We need App.tsx to handle this generic key update or special case it
+             const newArchiveMem = { ...gameState.archiveMemory, [item.key]: valueToApply };
+             onApplyHack('archiveMemory', newArchiveMem);
            } else {
-             onApplyHack(item.key, item.frozenValue);
+             onApplyHack(item.key, valueToApply);
            }
         }
       });
@@ -301,7 +309,13 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
             const hexValue = '0x' + Math.floor(newVal).toString(16).toUpperCase().padStart(8, '0');
             console.log('[MEMORY SCANNER] Pointer update:', item.key, newVal, '→', hexValue);
             onApplyHack(item.key, hexValue);
+         } else if (item.type === 'bool') {
+            // Convert to boolean type
+            const boolValue = newVal !== 0;
+            console.log('[MEMORY SCANNER] Boolean update:', item.key, newVal, '→', boolValue);
+            onApplyHack(item.key, boolValue);
          } else {
+            console.log('[MEMORY SCANNER] Updating memory:', item.key, '→', newVal);
             onApplyHack(item.key, newVal);
          }
       }
