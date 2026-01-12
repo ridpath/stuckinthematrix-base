@@ -1489,7 +1489,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       className="relative border border-zinc-800 rounded-xl overflow-hidden bg-black h-full shadow-[0_0_20px_rgba(0,0,0,0.8)] cursor-crosshair group"
       onMouseMove={handleMouseMove}
     >
-      <canvas ref={canvasRef} width={800} height={400} className="relative z-10 w-full h-full" />
+      <canvas ref={canvasRef} width={800} height={400} className="relative z-10 w-full h-full object-contain" />
       
       {/* Visual overlay for "Connected" state */}
       <div className="absolute inset-0 bg-green-500/0 group-hover:bg-green-500/5 transition-colors pointer-events-none"></div>
