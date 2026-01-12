@@ -236,13 +236,55 @@ export class FeedbackSystem {
         return { success: false, feedback: 'The deadlock is a concurrency failure. Thread_ID_0x7F acquired SYS_MUTEX_0 and will never release it. Find the mutex in memory. It is a boolean at offset 0x450. Set it to FALSE. The scheduler will grant you passage.', correctApproach: false };
       },
       14: (k, o, n, s) => {
-        if (k === 'score' && n === s.health) {
-          return { success: true, feedback: 'Checksum synchronized - Integrity validation passed!', correctApproach: true };
+        const healthValid = s.health === 100;
+        const expectedHash = s.health ^ 0x5A; // 100 XOR 90 = 90
+        const hashValid = s.score === expectedHash;
+        const expectedSum = s.health + s.score;
+        const sumValid = s.sortValue1 === expectedSum;
+        const expectedKey = s.health * 3; // 300
+        const keyValid = s.sortValue2 === expectedKey;
+        
+        // Success: All stages valid
+        if (healthValid && hashValid && sumValid && keyValid) {
+          return { success: true, feedback: 'All integrity layers validated. HEALTH=100, HASH=90 (100⊕0x5A), SUM=190 (100+90), KEY=300 (100×3). The warden accepts your signature. The checksum chain is forged. The anti-tamper sleeps.', correctApproach: true };
         }
-        if (k === 'health') {
-          return { success: false, feedback: 'Wrong approach - modify CHECKSUM_EXPECT to match health, not vice versa.', correctApproach: false };
+        
+        // Stage 1: Health manipulation attempt
+        if (k === 'health' && !healthValid) {
+          return { success: false, feedback: 'HEALTH modified, but all checksums now invalid. The integrity system detected tampering. Changing HEALTH requires recalculating all derived values: HASH, SUM, KEY. Fix the base, rebuild the chain.', correctApproach: false };
         }
-        return { success: false, feedback: 'Set CHECKSUM_EXPECT (score) to match HEALTH_VAL (100).', correctApproach: false };
+        
+        // Stage 2: Only set INTEGRITY_HASH
+        if (k === 'score' && hashValid && !sumValid && !keyValid) {
+          return { success: false, feedback: 'INTEGRITY_HASH correct (90 = 100⊕0x5A). But VALIDATION_SUM and GUARDIAN_KEY still zero. Stage 2 of 4 complete. The hash is forged, but the cumulative checks remain broken. Continue the chain.', correctApproach: true };
+        }
+        
+        // Set wrong hash value
+        if (k === 'score' && !hashValid && n !== 0) {
+          return { success: false, feedback: `INTEGRITY_HASH = ${n}, but expected ${expectedHash}. The XOR transformation is: HEALTH ⊕ 0x5A = ${s.health} ⊕ 90 = ${expectedHash}. Calculate correctly. This is not guesswork - this is bitwise arithmetic.`, correctApproach: false };
+        }
+        
+        // Stage 3: Set VALIDATION_SUM correctly
+        if (k === 'sortValue1' && sumValid && hashValid && !keyValid) {
+          return { success: false, feedback: `VALIDATION_SUM correct (${s.sortValue1} = ${s.health}+${s.score}). INTEGRITY_HASH already valid. Stage 3 of 4 complete. Only GUARDIAN_KEY remains: ${s.health} × 3 = ${expectedKey}. One final calculation.`, correctApproach: true };
+        }
+        
+        // Set wrong sum
+        if (k === 'sortValue1' && !sumValid && n !== 0) {
+          return { success: false, feedback: `VALIDATION_SUM = ${n}, but expected ${expectedSum}. This is cumulative: HEALTH + INTEGRITY_HASH = ${s.health} + ${s.score} = ${expectedSum}. The sum must reflect current values. Recalculate.`, correctApproach: false };
+        }
+        
+        // Stage 4: Set GUARDIAN_KEY correctly
+        if (k === 'sortValue2' && keyValid && hashValid && sumValid) {
+          return { success: true, feedback: `GUARDIAN_KEY correct (${s.sortValue2} = ${s.health}×3). All stages complete. The integrity chain is whole. The anti-tamper accepts your forged signature.`, correctApproach: true };
+        }
+        
+        // Set wrong key
+        if (k === 'sortValue2' && !keyValid && n !== 0) {
+          return { success: false, feedback: `GUARDIAN_KEY = ${n}, but expected ${expectedKey}. Master key formula: HEALTH × 3 = ${s.health} × 3 = ${expectedKey}. Simple multiplication. Correct it.`, correctApproach: false };
+        }
+        
+        return { success: false, feedback: 'Multi-stage integrity validation active. Four values must align: HEALTH=100, INTEGRITY_HASH=HEALTH⊕0x5A, VALIDATION_SUM=HEALTH+HASH, GUARDIAN_KEY=HEALTH×3. Each layer depends on the previous. Calculate the chain. Forge the signature.', correctApproach: false };
       },
       15: (k, o, n, s) => {
         if (k === 'score' && n === 1) {

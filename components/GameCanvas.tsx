@@ -261,6 +261,42 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    if (gameState.level === 14) {
+        const healthValid = gameState.health === 100;
+        const hashValid = gameState.score === (gameState.health ^ 0x5A);
+        const sumValid = gameState.sortValue1 === (gameState.health + gameState.score);
+        const keyValid = gameState.sortValue2 === (gameState.health * 3);
+        const allValid = healthValid && hashValid && sumValid && keyValid;
+        
+        const prevHealthValid = prevGameState.current.health === 100;
+        const prevHashValid = prevGameState.current.score === (prevGameState.current.health ^ 0x5A);
+        const prevSumValid = prevGameState.current.sortValue1 === (prevGameState.current.health + prevGameState.current.score);
+        const prevKeyValid = prevGameState.current.sortValue2 === (prevGameState.current.health * 3);
+        const prevAllValid = prevHealthValid && prevHashValid && prevSumValid && prevKeyValid;
+        
+        if (allValid && !prevAllValid) {
+            floatingTextsRef.current.push({
+                x: gameState.playerX, y: gameState.playerY - 40,
+                text: "INTEGRITY FORGED - ALL CHECKSUMS VALID",
+                life: 3.0, color: '#22c55e', vy: -0.2
+            });
+            // Add particle burst with checksum symbols
+            for(let i = 0; i < 30; i++) {
+                particlesRef.current.push({
+                    x: gameState.playerX + 9,
+                    y: gameState.playerY + 9,
+                    vx: (Math.random() - 0.5) * 5,
+                    vy: (Math.random() - 0.5) * 5,
+                    life: 2.5,
+                    color: i % 3 === 0 ? '#22c55e' : (i % 3 === 1 ? '#06b6d4' : '#10b981'),
+                    char: i % 4 === 0 ? '✓' : (i % 4 === 1 ? '⊕' : (i % 4 === 2 ? '∑' : '×')),
+                    size: i % 4 === 0 ? 14 : 10,
+                    glow: 1.5
+                });
+            }
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -1452,6 +1488,144 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         500,
         boxY + boxHeight + 18
       );
+      ctx.textAlign = 'left';
+    }
+
+    // 15. Multi-Stage Integrity Validation Visualization (Level 14)
+    if (gameState.level === 14) {
+      const intX = 150, intY = 50;
+      const health = gameState.health;
+      const integrityHash = gameState.score;
+      const validationSum = gameState.sortValue1;
+      const guardianKey = gameState.sortValue2;
+      
+      // Calculate expected values
+      const expectedHash = health ^ 0x5A; // XOR transformation
+      const expectedSum = health + integrityHash;
+      const expectedKey = health * 3;
+      
+      // Check each stage
+      const healthValid = health === 100;
+      const hashValid = integrityHash === expectedHash;
+      const sumValid = validationSum === expectedSum;
+      const keyValid = guardianKey === expectedKey;
+      const allValid = healthValid && hashValid && sumValid && keyValid;
+      
+      // Title
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allValid ? '[ INTEGRITY VALIDATED - ALL CHECKSUMS MATCH ]' : '[ INTEGRITY VIOLATION - CHECKSUM MISMATCH DETECTED ]',
+        400,
+        intY - 15
+      );
+      ctx.textAlign = 'left';
+      
+      // Main container
+      const boxWidth = 500, boxHeight = 160;
+      const boxX = intX, boxY = intY;
+      
+      // Container with glow
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allValid ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Four validation stages arranged vertically
+      const stageHeight = 32;
+      const stageGap = 5;
+      const stageX = boxX + 15;
+      let stageY = boxY + 15;
+      
+      // Stage 1: HEALTH_VAL
+      const s1Color = healthValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = healthValid ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)';
+      ctx.fillRect(stageX, stageY, 470, stageHeight);
+      ctx.strokeStyle = s1Color;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(stageX, stageY, 470, stageHeight);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('STAGE 1: BASE VALUE', stageX + 5, stageY + 10);
+      ctx.fillStyle = s1Color;
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText(`HEALTH_VAL = ${health}`, stageX + 5, stageY + 23);
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      ctx.fillText(healthValid ? '✓ Expected: 100' : '✗ Expected: 100', stageX + 150, stageY + 23);
+      
+      stageY += stageHeight + stageGap;
+      
+      // Stage 2: INTEGRITY_HASH
+      const s2Color = hashValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = hashValid ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)';
+      ctx.fillRect(stageX, stageY, 470, stageHeight);
+      ctx.strokeStyle = s2Color;
+      ctx.strokeRect(stageX, stageY, 470, stageHeight);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('STAGE 2: XOR TRANSFORMATION', stageX + 5, stageY + 10);
+      ctx.fillStyle = s2Color;
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText(`INTEGRITY_HASH = ${integrityHash}`, stageX + 5, stageY + 23);
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      ctx.fillText(`${hashValid ? '✓' : '✗'} Expected: ${health} ⊕ 0x5A = ${expectedHash}`, stageX + 190, stageY + 23);
+      
+      stageY += stageHeight + stageGap;
+      
+      // Stage 3: VALIDATION_SUM
+      const s3Color = sumValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = sumValid ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)';
+      ctx.fillRect(stageX, stageY, 470, stageHeight);
+      ctx.strokeStyle = s3Color;
+      ctx.strokeRect(stageX, stageY, 470, stageHeight);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('STAGE 3: CUMULATIVE CHECK', stageX + 5, stageY + 10);
+      ctx.fillStyle = s3Color;
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText(`VALIDATION_SUM = ${validationSum}`, stageX + 5, stageY + 23);
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      ctx.fillText(`${sumValid ? '✓' : '✗'} Expected: ${health} + ${integrityHash} = ${expectedSum}`, stageX + 190, stageY + 23);
+      
+      stageY += stageHeight + stageGap;
+      
+      // Stage 4: GUARDIAN_KEY
+      const s4Color = keyValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = keyValid ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)';
+      ctx.fillRect(stageX, stageY, 470, stageHeight);
+      ctx.strokeStyle = s4Color;
+      ctx.strokeRect(stageX, stageY, 470, stageHeight);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('STAGE 4: MASTER KEY', stageX + 5, stageY + 10);
+      ctx.fillStyle = s4Color;
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText(`GUARDIAN_KEY = ${guardianKey}`, stageX + 5, stageY + 23);
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      ctx.fillText(`${keyValid ? '✓' : '✗'} Expected: ${health} × 3 = ${expectedKey}`, stageX + 190, stageY + 23);
+      
+      // Bottom status
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = '8px monospace';
+      const statusText = allValid 
+        ? 'All validation stages passed → Integrity warden satisfied → Exit unlocked'
+        : 'Checksum mismatch detected → Anti-tamper triggered → System lockout active';
+      ctx.fillText(statusText, 400, boxY + boxHeight + 18);
       ctx.textAlign = 'left';
     }
 

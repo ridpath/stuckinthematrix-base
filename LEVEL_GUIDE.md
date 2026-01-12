@@ -2087,9 +2087,43 @@ You've learned:
 
 ---
 
-### Levels 14-15: Advanced Structures (Future Enhancement)
+### Level 14: Anti-Tamper - The Integrity Warden
 
-**Objective**: Complex pointer chains, mutexes, data structures
+**Objective**: Bypass multi-stage integrity validation by forging checksum chain
+
+**Concept**: Modern anti-cheat/DRM systems use multi-layered checksums to detect memory tampering. Each layer validates dependent values. All must pass atomically.
+
+**What You See**: Four-stage integrity visualization showing HEALTH_VAL, INTEGRITY_HASH, VALIDATION_SUM, GUARDIAN_KEY. Each stage RED (invalid) or GREEN (valid). All must be green.
+
+**The Challenge**:
+- **HEALTH_VAL** = 100 (base value)
+- **INTEGRITY_HASH** = HEALTH ⊕ 0x5A (XOR transformation) = 90
+- **VALIDATION_SUM** = HEALTH + INTEGRITY_HASH (cumulative) = 190  
+- **GUARDIAN_KEY** = HEALTH × 3 (master key) = 300
+
+All four values validated every frame. Single mismatch = lockout.
+
+**Real-World**: BattlEye, EasyAntiCheat, Denuvo DRM use similar multi-stage checks. Kernel drivers hash memory regions, compare against known-good values, crash if mismatches detected.
+
+**Solution**:
+1. Memory Scanner: Scan for `0` values (three checksums start at 0)
+2. Calculate correct values: 90, 190, 300
+3. Set INTEGRITY_HASH (0x500) = 90
+4. Set VALIDATION_SUM (0x504) = 190
+5. Set GUARDIAN_KEY (0x508) = 300
+6. All stages validate → Level complete
+
+**OR Hex Editor**:
+- 0x500: Change 00 00 00 00 → 5A 00 00 00 (90 decimal)
+- 0x504: Change 00 00 00 00 → BE 00 00 00 (190 decimal)
+- 0x508: Change 00 00 00 00 → 2C 01 00 00 (300 decimal)
+
+**Key Concepts**:
+- **Multi-stage validation**: Each layer depends on previous
+- **XOR transformations**: Bitwise obfuscation (100 ⊕ 0x5A = 90)
+- **Cumulative checks**: Sum of previous values (100 + 90 = 190)
+- **Atomic validation**: All or nothing - partial bypass fails
+- **Checksum forgery**: Reverse-engineer algorithm, forge signature
 
 ---
 
