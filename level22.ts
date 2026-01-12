@@ -20,9 +20,9 @@ export const level22: Level = {
     { key: 'score', label: 'CHECKSUM_VALID', type: 'int', offset: 0x50 }
   ],
   initialState: { 
-    health: 0,      // LENGTH_VALID (should be 1)
-    ammo: 0,        // PREFIX_VALID (should be 1)
-    score: 0        // CHECKSUM_VALID (should be 1)
+    health: 0,      // LENGTH_VALID (0 = FAIL, should be set to 1 for PASS)
+    ammo: 0,        // PREFIX_VALID (0 = FAIL, should be set to 1 for PASS)
+    score: 0        // CHECKSUM_VALID (0 = FAIL, should be set to 1 for PASS)
   },
   platforms: [{ id: 'p1', x: 0, y: 280, width: 800, height: 40, type: 'static' }]
 };

@@ -558,11 +558,12 @@ const App: React.FC = () => {
       setGameState(prev => ({
           ...prev,
           ...currentLevel.initialState,
-          health: currentLevel.initialState?.health ?? 100,
+          health: (currentLevel.initialState?.health !== undefined && currentLevel.initialState.health > 0) ? currentLevel.initialState.health : 100,
           playerX: 50,
           playerY: 200,
           isGameOver: false,
-          bsodActive: false
+          bsodActive: false,
+          levelStartTime: Date.now()
       }));
       synth.init();
   };

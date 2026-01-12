@@ -94,13 +94,12 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
     });
 
     // 1. Map Main Game Memory (level-specific targets)
+    // Level-specific labels OVERRIDE global labels at same address
     currentLevel.memoryLayout.forEach(target => {
       const base = target.isStatic ? staticBaseInt : dynamicBaseInt;
       const addr = (base + target.offset * 8).toString(16).toUpperCase();
-      // Only add if not already in global memory (avoid duplicates)
-      if (!mem[addr]) {
-        mem[addr] = { ...target, context: 'main' };
-      }
+      // Override existing entry to use level-specific label
+      mem[addr] = { ...target, context: 'main' };
     });
 
     // 2. Map Archive (Side Quest) Memory - Only if Archive is "Open" or running
