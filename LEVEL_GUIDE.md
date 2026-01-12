@@ -2127,6 +2127,51 @@ All four values validated every frame. Single mismatch = lockout.
 
 ---
 
+## Level 15: Pathfinding - The Navigator's Crucible
+
+**Objective**: Reconstruct corrupted navigation graph by connecting three waypoint nodes
+
+**Concept**: Game engines use graph-based pathfinding (nav meshes). Nodes = walkable positions, edges = valid paths. AI agents traverse graph to find routes. Broken graph = pathfinding failure.
+
+**What You See**: Four-node graph visualization (START→WAYPOINT_A→WAYPOINT_B→EXIT). Edges RED (disconnected) or GREEN (connected). All must be green.
+
+**The Challenge**:
+- **PATH_NODE_1** = 0 (should be 100 - WAYPOINT_A)
+- **PATH_NODE_2** = 0 (should be 200 - WAYPOINT_B)
+- **PATH_NODE_3** = 0 (should be 300 - EXIT_PORTAL)
+
+Complete path: START → 100 → 200 → 300 → EXIT. All three connections validated atomically.
+
+**Real-World**: Unreal NavMesh, Unity NavMesh, Source Engine navigation. Used in Overwatch (3D movement), CS:GO (bot AI), MOBAs (tile pathfinding).
+
+**Solution Approach 1 (Memory Scanner)**:
+1. Open Memory Scanner
+2. Scan for `0` values (three path nodes start at 0)
+3. Set PATH_NODE_1 (offset 0xA0) = 100
+4. Set PATH_NODE_2 (offset 0xA4) = 200
+5. Set PATH_NODE_3 (offset 0xA8) = 300
+6. All edges validate → Level complete
+
+**Solution Approach 2 (Hex Editor)**:
+1. Open Hex Editor
+2. Navigate to 0xA0: Change 00 00 00 00 → 64 00 00 00 (100 decimal)
+3. Navigate to 0xA4: Change 00 00 00 00 → C8 00 00 00 (200 decimal)
+4. Navigate to 0xA8: Change 00 00 00 00 → 2C 01 00 00 (300 decimal)
+5. Graph complete
+
+**Solution Approach 3 (Hybrid)**:
+1. Use Memory Scanner to find node offsets
+2. Switch to Hex Editor for precise byte manipulation
+3. Verify in visualization (edges turn green)
+
+**Key Concepts**:
+- **Graph traversal**: Directed paths through nodes
+- **Atomic validation**: All connections must be valid simultaneously
+- **Node references**: Each path node stores ID of target waypoint
+- **Multi-tool usage**: Scanner for discovery, Hex Editor for precision
+
+---
+
 ## Phase III: Glitch (Levels 16-24)
 **Theme**: Control Flow - Hijacking program execution
 

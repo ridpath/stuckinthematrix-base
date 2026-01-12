@@ -297,6 +297,41 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    // Level 15: Navigation path complete particle effects
+    if (gameState.level === 15) {
+        const node1Valid = gameState.sortValue1 === 100;
+        const node2Valid = gameState.sortValue2 === 200;
+        const node3Valid = gameState.sortValue3 === 300;
+        const allValid = node1Valid && node2Valid && node3Valid;
+        
+        const prevNode1Valid = prevGameState.current.sortValue1 === 100;
+        const prevNode2Valid = prevGameState.current.sortValue2 === 200;
+        const prevNode3Valid = prevGameState.current.sortValue3 === 300;
+        const prevAllValid = prevNode1Valid && prevNode2Valid && prevNode3Valid;
+        
+        if (allValid && !prevAllValid) {
+            floatingTextsRef.current.push({
+                x: gameState.playerX, y: gameState.playerY - 40,
+                text: "NAVIGATION PATH COMPLETE",
+                life: 3.0, color: '#22c55e', vy: -0.2
+            });
+            // Add particle burst with path symbols
+            for(let i = 0; i < 30; i++) {
+                particlesRef.current.push({
+                    x: gameState.playerX + 9,
+                    y: gameState.playerY + 9,
+                    vx: (Math.random() - 0.5) * 5,
+                    vy: (Math.random() - 0.5) * 5,
+                    life: 2.5,
+                    color: i % 3 === 0 ? '#22c55e' : (i % 3 === 1 ? '#06b6d4' : '#10b981'),
+                    char: i % 4 === 0 ? '→' : (i % 4 === 1 ? '⬤' : (i % 4 === 2 ? '✓' : '▸')),
+                    size: i % 4 === 0 ? 12 : 10,
+                    glow: 1.5
+                });
+            }
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -1626,6 +1661,141 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         ? 'All validation stages passed → Integrity warden satisfied → Exit unlocked'
         : 'Checksum mismatch detected → Anti-tamper triggered → System lockout active';
       ctx.fillText(statusText, 400, boxY + boxHeight + 18);
+      ctx.textAlign = 'left';
+    }
+
+    // 16. Navigation Graph Pathfinding Visualization (Level 15)
+    if (gameState.level === 15) {
+      const graphX = 100, graphY = 40;
+      const node1 = gameState.sortValue1; // PATH_NODE_1 (should be 100)
+      const node2 = gameState.sortValue2; // PATH_NODE_2 (should be 200)
+      const node3 = gameState.sortValue3; // PATH_NODE_3 (should be 300)
+      
+      const node1Valid = node1 === 100;
+      const node2Valid = node2 === 200;
+      const node3Valid = node3 === 300;
+      const allValid = node1Valid && node2Valid && node3Valid;
+      
+      // Title
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allValid ? '[ NAVIGATION PATH VALIDATED - ALL NODES CONNECTED ]' : '[ PATH CORRUPTED - WAYPOINT CONNECTIONS BROKEN ]',
+        400,
+        graphY - 10
+      );
+      ctx.textAlign = 'left';
+      
+      // Graph container
+      const boxWidth = 600, boxHeight = 180;
+      const boxX = graphX, boxY = graphY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allValid ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Node positions (horizontal flow: START -> A -> B -> EXIT)
+      const nodeRadius = 28;
+      const nodeY = boxY + boxHeight / 2;
+      const startX = boxX + 60;
+      const nodeAX = boxX + 180;
+      const nodeBX = boxX + 320;
+      const exitX = boxX + 480;
+      
+      // Draw connections (edges) first
+      const drawEdge = (x1: number, y1: number, x2: number, y2: number, valid: boolean) => {
+        ctx.strokeStyle = valid ? '#22c55e' : '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        
+        // Arrow head
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const arrowSize = 8;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - arrowSize * Math.cos(angle - Math.PI / 6), y2 - arrowSize * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - arrowSize * Math.cos(angle + Math.PI / 6), y2 - arrowSize * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fillStyle = valid ? '#22c55e' : '#ef4444';
+        ctx.fill();
+      };
+      
+      // Edge 1: START -> WAYPOINT_A
+      drawEdge(startX + nodeRadius, nodeY, nodeAX - nodeRadius, nodeY, node1Valid);
+      
+      // Edge 2: WAYPOINT_A -> WAYPOINT_B
+      drawEdge(nodeAX + nodeRadius, nodeY, nodeBX - nodeRadius, nodeY, node2Valid);
+      
+      // Edge 3: WAYPOINT_B -> EXIT
+      drawEdge(nodeBX + nodeRadius, nodeY, exitX - nodeRadius, nodeY, node3Valid);
+      
+      // Draw nodes (circles)
+      const drawNode = (x: number, y: number, label: string, id: string, isValid: boolean, isStatic = false) => {
+        ctx.fillStyle = isStatic ? 'rgba(100, 116, 139, 0.3)' : (isValid ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)');
+        ctx.beginPath();
+        ctx.arc(x, y, nodeRadius, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.strokeStyle = isStatic ? '#64748b' : (isValid ? '#22c55e' : '#ef4444');
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        
+        ctx.fillStyle = isStatic ? '#94a3b8' : (isValid ? '#22c55e' : '#ef4444');
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, y - 4);
+        ctx.font = '8px monospace';
+        ctx.fillText(id, x, y + 8);
+      };
+      
+      drawNode(startX, nodeY, 'START', 'SPAWN', true, true);
+      drawNode(nodeAX, nodeY, 'WAYPOINT_A', 'ID:100', node1Valid);
+      drawNode(nodeBX, nodeY, 'WAYPOINT_B', 'ID:200', node2Valid);
+      drawNode(exitX, nodeY, 'EXIT', 'ID:300', node3Valid);
+      
+      // Connection status below nodes
+      ctx.textAlign = 'center';
+      const statusY = nodeY + nodeRadius + 35;
+      
+      ctx.fillStyle = node1Valid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText(`PATH_NODE_1 = ${node1}`, (startX + nodeAX) / 2, statusY);
+      ctx.font = '7px monospace';
+      ctx.fillStyle = '#9ca3af';
+      ctx.fillText(node1Valid ? '✓ Connected' : '✗ Disconnected', (startX + nodeAX) / 2, statusY + 12);
+      
+      ctx.fillStyle = node2Valid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText(`PATH_NODE_2 = ${node2}`, (nodeAX + nodeBX) / 2, statusY);
+      ctx.font = '7px monospace';
+      ctx.fillStyle = '#9ca3af';
+      ctx.fillText(node2Valid ? '✓ Connected' : '✗ Disconnected', (nodeAX + nodeBX) / 2, statusY + 12);
+      
+      ctx.fillStyle = node3Valid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText(`PATH_NODE_3 = ${node3}`, (nodeBX + exitX) / 2, statusY);
+      ctx.font = '7px monospace';
+      ctx.fillStyle = '#9ca3af';
+      ctx.fillText(node3Valid ? '✓ Connected' : '✗ Disconnected', (nodeBX + exitX) / 2, statusY + 12);
+      
+      // Bottom status
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = '8px monospace';
+      const pathStatus = allValid
+        ? 'All waypoints connected → Navigation graph complete → AI pathfinding enabled'
+        : 'Missing connections → Graph traversal impossible → Pathfinding failure';
+      ctx.fillText(pathStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
       ctx.textAlign = 'left';
     }
 

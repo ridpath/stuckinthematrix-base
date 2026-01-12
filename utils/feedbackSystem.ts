@@ -287,13 +287,46 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Multi-stage integrity validation active. Four values must align: HEALTH=100, INTEGRITY_HASH=HEALTH⊕0x5A, VALIDATION_SUM=HEALTH+HASH, GUARDIAN_KEY=HEALTH×3. Each layer depends on the previous. Calculate the chain. Forge the signature.', correctApproach: false };
       },
       15: (k, o, n, s) => {
-        if (k === 'score' && n === 1) {
-          return { success: true, feedback: 'Data structure linked - Path restored!', correctApproach: true };
+        const node1Valid = s.sortValue1 === 100;
+        const node2Valid = s.sortValue2 === 200;
+        const node3Valid = s.sortValue3 === 300;
+        
+        // Success: All nodes connected
+        if (node1Valid && node2Valid && node3Valid) {
+          return { success: true, feedback: 'All waypoints connected. Navigation graph complete: START→100→200→300→EXIT. Pathfinding algorithm can now traverse from spawn to exit portal. The graph is whole.', correctApproach: true };
         }
-        if (k === 'baseAddress') {
-          return { success: false, feedback: 'Do not modify the root pointer - link the right child node.', correctApproach: false };
+        
+        // PATH_NODE_1 (WAYPOINT_A) connected
+        if (k === 'sortValue1' && node1Valid && !node2Valid && !node3Valid) {
+          return { success: false, feedback: 'PATH_NODE_1 connected to WAYPOINT_A (100). First edge established. Two more connections required: PATH_NODE_2→200, PATH_NODE_3→300. Continue building the graph.', correctApproach: true };
         }
-        return { success: false, feedback: 'Set NODE_LINKED (score) to 1 to connect the tree path.', correctApproach: false };
+        
+        // Wrong value for PATH_NODE_1
+        if (k === 'sortValue1' && !node1Valid && n !== 0) {
+          return { success: false, feedback: `PATH_NODE_1 = ${n}, but WAYPOINT_A has ID 100. The graph requires exact node references. Set PATH_NODE_1 to 100 to establish first connection.`, correctApproach: false };
+        }
+        
+        // PATH_NODE_2 (WAYPOINT_B) connected
+        if (k === 'sortValue2' && node2Valid && node1Valid && !node3Valid) {
+          return { success: false, feedback: 'PATH_NODE_2 connected to WAYPOINT_B (200). Two edges established. Final connection required: PATH_NODE_3→300 (EXIT_PORTAL). One node remains.', correctApproach: true };
+        }
+        
+        // Wrong value for PATH_NODE_2
+        if (k === 'sortValue2' && !node2Valid && n !== 0) {
+          return { success: false, feedback: `PATH_NODE_2 = ${n}, but WAYPOINT_B has ID 200. Graph references must match node IDs. Set PATH_NODE_2 to 200 to establish second edge.`, correctApproach: false };
+        }
+        
+        // PATH_NODE_3 (EXIT_PORTAL) connected - final stage
+        if (k === 'sortValue3' && node3Valid && node1Valid && node2Valid) {
+          return { success: true, feedback: 'PATH_NODE_3 connected to EXIT_PORTAL (300). All edges established. Complete path: START→100→200→300→EXIT. Graph traversal enabled. Pathfinding operational.', correctApproach: true };
+        }
+        
+        // Wrong value for PATH_NODE_3
+        if (k === 'sortValue3' && !node3Valid && n !== 0) {
+          return { success: false, feedback: `PATH_NODE_3 = ${n}, but EXIT_PORTAL has ID 300. Final connection must reference exit node. Set PATH_NODE_3 to 300 to complete the path.`, correctApproach: false };
+        }
+        
+        return { success: false, feedback: 'Navigation graph broken. Three connections required: PATH_NODE_1→100 (WAYPOINT_A), PATH_NODE_2→200 (WAYPOINT_B), PATH_NODE_3→300 (EXIT_PORTAL). Reconstruct the edges. Build the path.', correctApproach: false };
       },
       16: (k, o, n, s) => {
         if (k === 'isNopEnabled' && n === true) {
