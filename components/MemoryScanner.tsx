@@ -192,6 +192,10 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
   const handleScan = (isNextScan: boolean) => {
     setIsScanning(true);
     const valToFind = parseFloat(searchValue);
+    const hasValue = searchValue.trim() !== '';
+
+    // For exact scans with no value, show all addresses (like "Unknown Initial Value" in Cheat Engine)
+    const showAll = scanType === 'exact' && !hasValue && !isNextScan;
 
     setTimeout(() => {
       // Realistic scan pool: Only scan addresses that actually exist in virtualMemoryMap
@@ -202,7 +206,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         ? foundAddresses 
         : allMappedAddresses;
 
-      console.log('[SCAN DEBUG] Scanning for:', valToFind, 'Type:', valueType, 'ScanType:', scanType);
+      console.log('[SCAN DEBUG] Scanning for:', valToFind, 'Type:', valueType, 'ScanType:', scanType, 'ShowAll:', showAll);
       console.log('[SCAN DEBUG] Current Level:', gameState.level);
       console.log('[SCAN DEBUG] Current playerX in gameState:', gameState.playerX);
       console.log('[SCAN DEBUG] Pool size:', pool.length);
@@ -226,6 +230,9 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         
         if (!typeMatch) return false;
         
+        // If showing all addresses (blank value on first scan), return all that match type
+        if (showAll) return true;
+        
         // Debug playerX specifically on Level 2
         if (target.key === 'playerX' && gameState.level === 2) {
           console.log('[SCAN DEBUG] Found playerX at address:', addr, 'Value:', currentVal, 'Looking for:', valToFind, 'Match:', Math.abs(currentVal - valToFind) < 0.1);
@@ -238,7 +245,10 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         }
 
         switch (scanType) {
-          case 'exact': return Math.abs(currentVal - valToFind) < 0.1;
+          case 'exact': 
+            // Skip if no value provided (NaN check)
+            if (!hasValue || isNaN(valToFind)) return false;
+            return Math.abs(currentVal - valToFind) < 0.1;
           case 'increased': return currentVal > prevVal;
           case 'decreased': return currentVal < prevVal;
           case 'changed': return currentVal !== prevVal;
@@ -317,7 +327,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         <div className="flex flex-col gap-1.5">
           <label className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Value</label>
           <input type="text" value={searchValue} onChange={(e) => setSearchValue(e.target.value)} disabled={scanType !== 'exact'}
-            className="bg-black/80 border border-cyan-800/50 rounded px-3 py-2 text-xs text-cyan-300 focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(0,255,255,0.3)] outline-none disabled:opacity-20 transition-all" placeholder="..."/>
+            className="bg-black/80 border border-cyan-800/50 rounded px-3 py-2 text-xs text-cyan-300 focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(0,255,255,0.3)] outline-none disabled:opacity-20 transition-all" placeholder="(blank = show all)"/>
         </div>
         <div className="flex gap-2">
           <button onClick={() => { setScanCount(0); setFoundAddresses([]); handleScan(false); }} disabled={isScanning} className="flex-1 bg-zinc-800 hover:bg-zinc-700 text-[9px] font-black py-2.5 rounded text-zinc-300 border border-zinc-700 uppercase transition-all hover:shadow-[0_0_10px_rgba(100,100,100,0.3)]">First Scan</button>
@@ -355,7 +365,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                 <tr>
                   <td colSpan={3} className="p-8 text-center text-zinc-600 text-xs">
                     <div className="mb-2">🔍 Ready to scan</div>
-                    <div className="text-[10px] text-zinc-700">Select type, enter value (or leave blank for Changed scan), then click First Scan</div>
+                    <div className="text-[10px] text-zinc-700">Leave value blank to show all memory, or enter value for exact match</div>
                   </td>
                 </tr>
               )}

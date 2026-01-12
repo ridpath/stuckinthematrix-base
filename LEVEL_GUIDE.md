@@ -552,16 +552,17 @@ To return normally, you'd need to pop every single return address (return from e
 
 **Step-by-Step**:
 1. **Open Memory Scanner**
-2. **First Scan** (scan all memory)
-3. **Find STACK_POINTER** at offset 0x100:
+2. **Leave the value field BLANK** to scan all memory
+3. **Click "First Scan"** - this will display all scannable memory addresses
+4. **Find STACK_POINTER** at offset 0x100:
    - Label: `STACK_POINTER`
    - Current value: Very large number (3,221,159,936 in decimal = 0xBFFF0000 in hex)
    - Address: `0x00401100`
-4. **Click "Modify Value"**
-5. **Enter the target value**:
+5. **Click "Modify Value"**
+6. **Enter the target value**:
    - Decimal: `1024`
    - Or Hex: `0x400` (which becomes `0x00000400` with zero-padding)
-6. **Apply** the change
+7. **Apply** the change
 
 **What Happens**:
 - The ESP indicator box turns **GREEN**
@@ -747,14 +748,15 @@ To "free" memory, you don't call `free()` - you **directly manipulate the heap t
 
 **Step-by-Step**:
 1. **Open Memory Scanner** from toolbar
-2. Click **"First Scan"** (leave value blank to scan all memory)
-3. Look for **`HEAP_ALLOCATIONS`** in the results
+2. **Leave the value field BLANK** to scan all memory
+3. Click **"First Scan"** - this will display all scannable memory addresses
+4. Look for **`HEAP_ALLOCATIONS`** in the results:
    - Label: `HEAP_ALLOCATIONS`
    - Address: `0x00401200`
    - Current value: **`3`** (number of allocations)
-4. Click **[Watch]** to add to Active Cheat Table (right panel)
-5. In the **Active Cheat Table**, click on the **green value number**
-6. A confirmation dialog appears:
+5. Click **[Watch]** to add to Active Cheat Table (right panel)
+6. In the **Active Cheat Table**, click on the **green value number**
+7. A confirmation dialog appears:
    ```
    Clear heap allocations?
    
@@ -979,15 +981,16 @@ New-NetFirewallRule -DisplayName "Block C&C" -Direction Inbound -RemoteAddress 1
 
 **Step-by-Step**:
 1. **Open Memory Scanner** from toolbar
-2. Click **"First Scan"** (scan all memory)
-3. Look for **`FIREWALL_STATUS`** in results:
+2. **Leave the value field BLANK** (this shows all memory, like "Unknown Initial Value" in Cheat Engine)
+3. Click **"First Scan"** - this will display all scannable memory addresses
+4. Look for **`FIREWALL_STATUS`** in the results:
    - Label: `FIREWALL_STATUS`
    - Address: `0x00401300`
    - Type: `Boolean`
    - Current value: **`0`** (false - firewall disabled)
-4. Click **[Watch]** to add to Active Cheat Table
-5. In Active Cheat Table, check the **checkbox** next to FIREWALL_STATUS
-6. This sets it to **TRUE (1)**
+5. Click **[Watch]** to add to Active Cheat Table (right panel)
+6. In Active Cheat Table, **check the checkbox** next to FIREWALL_STATUS
+7. This sets it to **TRUE (1)**
 
 **What Happens**:
 - Console logs: `[MEMORY SCANNER] Updating memory: isAdmin → true`
