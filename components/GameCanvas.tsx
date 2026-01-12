@@ -910,7 +910,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
 
     // 11. Enhanced Stack Visualization (Level 9)
     if (gameState.level === 9 && gameState.stack && gameState.stack.length > 0) {
-      const stackX = 200, stackY = 180;
+      const stackX = 200, stackY = 320;
       const stackItemHeight = 25, stackWidth = 140;
       const isComplete = gameState.esp === '0x00000400';
       
@@ -1489,7 +1489,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       className="relative border border-zinc-800 rounded-xl overflow-hidden bg-black h-full shadow-[0_0_20px_rgba(0,0,0,0.8)] cursor-crosshair group"
       onMouseMove={handleMouseMove}
     >
-      <canvas ref={canvasRef} width={800} height={320} className="relative z-10 w-full h-full object-cover" />
+      <canvas ref={canvasRef} width={800} height={400} className="relative z-10 w-full h-full object-cover" />
       
       {/* Visual overlay for "Connected" state */}
       <div className="absolute inset-0 bg-green-500/0 group-hover:bg-green-500/5 transition-colors pointer-events-none"></div>
