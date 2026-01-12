@@ -22,7 +22,7 @@ export const level21: Level = {
     { key: 'sortValue1', label: 'KEY_BYTE_3', type: 'byte', offset: 0xA0 }
   ],
   initialState: { 
-    health: 0,      // KEY_BYTE_0 (should be 0x52 = 82)
+    health: 100,    // Repurposed as KEY_BYTE_0 but needs >0 to prevent BSOD (should be 0x52 = 82)
     ammo: 0,        // KEY_BYTE_1 (should be 0x4B = 75)
     score: 0,       // KEY_BYTE_2 (should be 0x7E = 126)
     sortValue1: 0   // KEY_BYTE_3 (should be 0xAC = 172)

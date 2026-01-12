@@ -22,7 +22,7 @@ export const level20: Level = {
     { key: 'sortValue1', label: 'TIMING_DELTA', type: 'int', offset: 0xA0 }
   ],
   initialState: { 
-    health: 0,      // OPAQUE_XOR_PASS (should be 1)
+    health: 100,    // Repurposed as OPAQUE_XOR_PASS but needs >0 to prevent BSOD (should be 1)
     ammo: 0,        // OPAQUE_IDENTITY_PASS (should be 1)
     score: 1,       // DEBUGGER_PRESENT (should be 0)
     sortValue1: 5000 // TIMING_DELTA (should be <1000, e.g., 100)

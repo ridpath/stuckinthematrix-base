@@ -27,7 +27,7 @@ export const level18: Level = {
   initialState: { 
     sortValue1: 0,    // HEAP_ALLOC (should be 0x5000 = 20480)
     sortValue2: 0,    // HEAP_SIZE (should be 64)
-    health: 0,        // PAYLOAD_INJECT (should be 0xC3 = 195)
+    health: 100,      // Repurposed as PAYLOAD_INJECT but needs >0 to prevent BSOD (should be 0xC3 = 195)
     ammo: 0,          // DETOUR_JMP (should be 0xE9 = 233)
     score: 0          // RETURN_JMP (should be 0xEB = 235)
   },

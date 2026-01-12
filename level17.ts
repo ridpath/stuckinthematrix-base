@@ -36,9 +36,9 @@ export const level17: Level = {
     { key: 'sortValue3', label: 'HOOK_TARGET_3', type: 'int', offset: 0xA8 },
     { key: 'score', label: 'HOOK_PAYLOAD_3', type: 'int', offset: 0x50 }
   ],
-  initialState: { 
+  initialState: {
+    health: 100,      // Repurposed as HOOK_PAYLOAD_1 but needs >0 to prevent BSOD (should be 1)
     sortValue1: 0,    // HOOK_TARGET_1 (should be 0x1000)
-    health: 0,        // HOOK_PAYLOAD_1 (should be 1)
     sortValue2: 0,    // HOOK_TARGET_2 (should be 0x2000)
     ammo: 0,          // HOOK_PAYLOAD_2 (should be 1)
     sortValue3: 0,    // HOOK_TARGET_3 (should be 0x3000)
