@@ -49,7 +49,14 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
     const dynamicBaseInt = parseInt(gameState.baseAddress, 16);
     const staticBaseInt = parseInt(SYSTEM_BASE_ADDR, 16);
 
-    // 0. Global Always-Scannable Values (for realism - HUD values are always in memory)
+    // 1. Map Main Game Memory (level-specific targets FIRST)
+    currentLevel.memoryLayout.forEach(target => {
+      const base = target.isStatic ? staticBaseInt : dynamicBaseInt;
+      const addr = (base + target.offset * 8).toString(16).toUpperCase();
+      mem[addr] = { ...target, context: 'main' };
+    });
+
+    // 2. Global Always-Scannable Values (added if NOT already defined by level)
     const globalMemory: MemoryTarget[] = [
       { key: 'health', label: 'PLAYER_HP', type: 'int', offset: 0x10 },
       { key: 'ammo', label: 'AMMO_COUNT', type: 'int', offset: 0x1C },
@@ -75,34 +82,30 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       { key: 'decoy', label: 'NOISE_VAL', type: 'int', offset: 0x6C, decoyValue: () => Math.floor(gameState.gameTick / 10) }
     ];
     
+    // Add global memory (only if address not already taken by level-specific)
     globalMemory.forEach(target => {
       const addr = (dynamicBaseInt + target.offset * 8).toString(16).toUpperCase();
-      mem[addr] = { ...target, context: 'main' };
+      if (!mem[addr]) {
+        mem[addr] = { ...target, context: 'main' };
+      }
     });
     
-    // Add decoy values
+    // Add decoy values (only if address not already taken)
     decoyMemory.forEach(decoy => {
       const addr = (dynamicBaseInt + decoy.offset * 8).toString(16).toUpperCase();
-      mem[addr] = { 
-        key: 'decoy', 
-        label: decoy.label, 
-        type: decoy.type, 
-        offset: decoy.offset,
-        context: 'main',
-        decoyValue: decoy.decoyValue
-      } as any;
+      if (!mem[addr]) {
+        mem[addr] = { 
+          key: 'decoy', 
+          label: decoy.label, 
+          type: decoy.type, 
+          offset: decoy.offset,
+          context: 'main',
+          decoyValue: decoy.decoyValue
+        } as any;
+      }
     });
 
-    // 1. Map Main Game Memory (level-specific targets)
-    // Level-specific labels OVERRIDE global labels at same address
-    currentLevel.memoryLayout.forEach(target => {
-      const base = target.isStatic ? staticBaseInt : dynamicBaseInt;
-      const addr = (base + target.offset * 8).toString(16).toUpperCase();
-      // Override existing entry to use level-specific label
-      mem[addr] = { ...target, context: 'main' };
-    });
-
-    // 2. Map Archive (Side Quest) Memory - Only if Archive is "Open" or running
+    // 3. Map Archive (Side Quest) Memory - Only if Archive is "Open" or running
     if (gameState.isArchiveOpen) {
        currentSideQuest.memoryLayout.forEach(target => {
           const addr = target.offset.toString(16).toUpperCase();
