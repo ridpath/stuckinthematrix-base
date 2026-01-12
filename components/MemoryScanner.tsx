@@ -144,7 +144,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          const val = gameState[target.key as keyof GameState];
          if (typeof val === 'boolean') return val ? 1 : 0;
          if (typeof val === 'string') {
-           if (target.key === 'baseAddress' || target.key === 'esp' || target.type === 'pointer') {
+           if (target.type === 'pointer' || target.key === 'baseAddress') {
              return parseInt(val, 16) || 0;
            }
            console.warn(`[MemoryScanner] String value for non-pointer key: ${target.key}, returning 0`);
@@ -312,8 +312,8 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
             return;
          }
          
-         // Special handling for pointer types (ESP, EIP, baseAddress) - convert to hex string format
-         if (item.type === 'pointer' || item.key === 'esp' || item.key === 'eip' || item.key === 'baseAddress') {
+         // Special handling for pointer types - convert to hex string format
+         if (item.type === 'pointer') {
             const hexValue = '0x' + Math.floor(newVal).toString(16).toUpperCase().padStart(8, '0');
             console.log('[MEMORY SCANNER] Pointer update:', item.key, newVal, '→', hexValue);
             onApplyHack(item.key, hexValue);
