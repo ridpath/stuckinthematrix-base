@@ -1590,7 +1590,504 @@ You've learned:
 
 ---
 
-### Levels 13-15: Advanced Structures (Future Enhancement)
+### Level 13: Concurrency Control - Breaking the Deadlock
+
+**Objective**: Force SYS_MUTEX_0 to FALSE to break deadlock and grant thread access
+
+**Concept**: Mutexes (Mutual Exclusion locks) are synchronization primitives that ensure only one thread can access a critical section at a time. In multithreaded programs, multiple threads execute concurrently, sharing memory and resources. Without synchronization, **race conditions** occur - unpredictable behavior when threads access shared data simultaneously. Mutexes enforce serial access: Thread A acquires lock → executes critical section → releases lock → Thread B acquires lock. A **deadlock** occurs when threads wait indefinitely for resources held by each other, or when a lock is never released (holder crashes, infinite loop, forgotten unlock). Real-world: Database transactions locking tables, file system locks preventing concurrent writes, OS kernel protecting data structures, game engines synchronizing physics/rendering threads.
+
+**Real-World Context**:
+- **Operating Systems**: Linux kernel uses mutexes to protect scheduler data, filesystem metadata, device drivers
+- **Databases**: Transaction locks prevent conflicting updates (two users editing same record)
+- **Web Servers**: Thread pools use mutexes to coordinate request handling
+- **Game Engines**: Mutexes protect physics state when rendering/simulation threads access shared data
+- **Distributed Systems**: Distributed locks (etcd, ZooKeeper) coordinate microservices
+
+**What You See**:
+- **RED state** (mutex locked):
+  - Thread_ID_0x7F (Agent_Sentinel): Status RUNNING, Holds SYS_MUTEX_0, `while(true) {}` → ∞ DEADLOCK
+  - Center: Locked padlock icon (RED), SYS_MUTEX_0 LOCKED
+  - Thread_ID_0x01 (Player): Status BLOCKED, Waiting for SYS_MUTEX_0, `acquire_mutex()` → ⏳ WAITING
+  - Title: "DEADLOCK DETECTED - THREAD BLOCKED"
+- **GREEN state** (mutex released):
+  - Thread_ID_0x7F: Status TERMINATED, ✓ RESOLVED
+  - Center: Open padlock icon (GREEN), SYS_MUTEX_0 AVAILABLE
+  - Thread_ID_0x01: Status RUNNING, ✓ ACQUIRED
+  - Title: "MUTEX RELEASED - THREAD GRANTED ACCESS"
+
+**The Problem**: Thread_ID_0x7F acquired SYS_MUTEX_0 and entered infinite loop - it will NEVER release the lock. Thread_ID_0x01 (you) waits indefinitely. The OS scheduler cannot forcibly take the lock (cooperative multithreading). You must bypass the synchronization system entirely.
+
+---
+
+#### **Understanding Mutexes and Synchronization**
+
+**Mutex (Mutual Exclusion)**:
+```c
+pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+
+void critical_section() {
+    pthread_mutex_lock(&mutex);     // Acquire lock (wait if held by another thread)
+    // Critical section - only one thread executes here at a time
+    shared_resource++;
+    pthread_mutex_unlock(&mutex);   // Release lock (allow other threads)
+}
+```
+
+**Without Mutex (Race Condition)**:
+```c
+// Thread 1                  // Thread 2
+x = shared_resource;         x = shared_resource;
+x = x + 1;                   x = x + 1;
+shared_resource = x;         shared_resource = x;
+
+// Expected: shared_resource += 2
+// Actual: shared_resource += 1 (one increment lost!)
+// Both threads read same initial value, both increment by 1, last write wins
+```
+
+**With Mutex (Correct)**:
+```c
+// Thread 1 acquires lock first
+pthread_mutex_lock(&mutex);
+x = shared_resource;  // Read: 0
+x = x + 1;            // Compute: 1
+shared_resource = x;  // Write: 1
+pthread_mutex_unlock(&mutex);
+
+// Thread 2 waits for lock, then executes
+pthread_mutex_lock(&mutex);
+x = shared_resource;  // Read: 1 (Thread 1's result)
+x = x + 1;            // Compute: 2
+shared_resource = x;  // Write: 2
+pthread_mutex_unlock(&mutex);
+
+// Result: shared_resource = 2 (correct!)
+```
+
+---
+
+#### **Deadlock: The Four Coffman Conditions**
+
+A deadlock occurs when **all four** of these conditions are met simultaneously:
+
+1. **Mutual Exclusion**: Resources (mutexes) can only be held by one thread at a time
+2. **Hold and Wait**: Thread holds Lock A while waiting for Lock B
+3. **No Preemption**: OS cannot forcibly take locks from threads (voluntary release only)
+4. **Circular Wait**: Thread 1 waits for Thread 2's lock, Thread 2 waits for Thread 1's lock
+
+**Example - Classic Dining Philosophers Deadlock**:
+```c
+Mutex fork[5];  // 5 philosophers, 5 forks
+
+Philosopher(int id) {
+    pthread_mutex_lock(&fork[id]);           // Pick up left fork
+    pthread_mutex_lock(&fork[(id+1) % 5]);   // Pick up right fork
+    eat();
+    pthread_mutex_unlock(&fork[(id+1) % 5]);
+    pthread_mutex_unlock(&fork[id]);
+}
+
+// DEADLOCK: If all 5 philosophers pick up left fork simultaneously,
+// all wait for right fork (held by neighbor). Circular wait!
+```
+
+**Fix - Lock Ordering**:
+```c
+Philosopher(int id) {
+    int first = min(id, (id+1) % 5);
+    int second = max(id, (id+1) % 5);
+    pthread_mutex_lock(&fork[first]);   // Always acquire lower ID first
+    pthread_mutex_lock(&fork[second]);
+    eat();
+    pthread_mutex_unlock(&fork[second]);
+    pthread_mutex_unlock(&fork[first]);
+}
+// No circular wait - all threads acquire locks in same order
+```
+
+---
+
+#### **Real-World Deadlock Scenarios**
+
+**1. Database Transaction Deadlock**:
+```sql
+-- Transaction 1               -- Transaction 2
+BEGIN;                         BEGIN;
+UPDATE accounts                UPDATE accounts
+SET balance = balance - 100    SET balance = balance + 50
+WHERE id = 1;                  WHERE id = 2;
+-- Locks row 1                 -- Locks row 2
+
+UPDATE accounts                UPDATE accounts
+SET balance = balance + 100    SET balance = balance - 50
+WHERE id = 2;                  WHERE id = 1;
+-- Waits for row 2 lock        -- Waits for row 1 lock
+-- DEADLOCK!
+```
+
+**Database Solution**: Deadlock detection (wait-for graph), automatic rollback of one transaction
+
+**2. File System Deadlock**:
+```c
+// Process A                   // Process B
+flock(file1, LOCK_EX);         flock(file2, LOCK_EX);
+// ... do work ...             // ... do work ...
+flock(file2, LOCK_EX);         flock(file1, LOCK_EX);
+// Deadlock!
+```
+
+**OS Solution**: Lock timeout (fail if lock not acquired within N seconds), lock ordering by inode number
+
+**3. This Level's Scenario**:
+```c
+// Thread_ID_0x7F (Agent)
+pthread_mutex_lock(&SYS_MUTEX_0);
+while(true) {  // Infinite loop - never releases!
+    // Malicious or buggy code
+}
+pthread_mutex_unlock(&SYS_MUTEX_0);  // Never reached
+
+// Thread_ID_0x01 (Player)
+pthread_mutex_lock(&SYS_MUTEX_0);  // Waits forever
+enter_exit_portal();               // Never executes
+```
+
+**Normal Solution**: None - this is irrecoverable deadlock. Thread must be killed.
+
+**This Level's Solution**: Bypass synchronization entirely - modify mutex state in memory
+
+---
+
+#### **Deadlock Prevention Strategies**
+
+**1. Lock Ordering** (Prevent Circular Wait):
+```c
+// Always acquire locks in increasing order
+void transfer(Account *from, Account *to, int amount) {
+    Account *first = (from < to) ? from : to;
+    Account *second = (from < to) ? to : from;
+    pthread_mutex_lock(&first->mutex);
+    pthread_mutex_lock(&second->mutex);
+    // ... perform transfer ...
+    pthread_mutex_unlock(&second->mutex);
+    pthread_mutex_unlock(&first->mutex);
+}
+```
+
+**2. Lock Timeout** (Prevent Indefinite Wait):
+```c
+struct timespec timeout;
+clock_gettime(CLOCK_REALTIME, &timeout);
+timeout.tv_sec += 5;  // 5-second timeout
+
+if (pthread_mutex_timedlock(&mutex, &timeout) != 0) {
+    // Lock not acquired in 5 seconds - abort, retry, or escalate
+    handle_timeout();
+}
+```
+
+**3. Try-Lock (Non-Blocking)**:
+```c
+if (pthread_mutex_trylock(&mutex1) == 0) {
+    if (pthread_mutex_trylock(&mutex2) == 0) {
+        // Both locks acquired
+        do_work();
+        pthread_mutex_unlock(&mutex2);
+    } else {
+        // Couldn't get mutex2 - release mutex1 and retry
+        pthread_mutex_unlock(&mutex1);
+    }
+}
+```
+
+**4. Deadlock Detection** (OS/Database level):
+- Build wait-for graph (Thread A waits for Thread B's lock, Thread B waits for Thread C...)
+- Detect cycles in graph
+- Kill one thread to break cycle
+
+---
+
+#### **Beyond Mutexes: Other Synchronization Primitives**
+
+**Semaphores** (Counter-based locks):
+```c
+sem_t semaphore;
+sem_init(&semaphore, 0, 3);  // Allow 3 threads concurrently
+
+sem_wait(&semaphore);  // Decrement counter (wait if 0)
+// Critical section (up to 3 threads)
+sem_post(&semaphore);  // Increment counter
+```
+
+**Use case**: Connection pools (limit 100 concurrent DB connections), resource pooling
+
+**Read-Write Locks** (Multiple readers, single writer):
+```c
+pthread_rwlock_t rwlock;
+
+// Multiple threads can hold read lock simultaneously
+pthread_rwlock_rdlock(&rwlock);
+data = shared_data;  // Read
+pthread_rwlock_unlock(&rwlock);
+
+// Only one thread can hold write lock (blocks all readers)
+pthread_rwlock_wrlock(&rwlock);
+shared_data = new_data;  // Write
+pthread_rwlock_unlock(&rwlock);
+```
+
+**Use case**: Caches (many reads, occasional writes), game state (render threads read, physics thread writes)
+
+**Condition Variables** (Wait for event):
+```c
+pthread_mutex_lock(&mutex);
+while (!condition) {
+    pthread_cond_wait(&cond, &mutex);  // Release mutex, wait for signal
+}
+// Condition met, mutex re-acquired
+pthread_mutex_unlock(&mutex);
+
+// Another thread signals:
+pthread_mutex_lock(&mutex);
+condition = true;
+pthread_cond_signal(&cond);  // Wake one waiting thread
+pthread_mutex_unlock(&mutex);
+```
+
+**Use case**: Producer-consumer queues, thread pools waiting for tasks
+
+**Spinlocks** (Busy-wait, no sleep):
+```c
+while (test_and_set(&lock) == 1) {
+    // Spin in tight loop (burn CPU cycles)
+}
+// Lock acquired
+critical_section();
+lock = 0;
+```
+
+**Use case**: Short critical sections (< 100 CPU cycles), kernel interrupt handlers
+
+---
+
+#### **Method 1: Memory Scanner (Recommended)**
+
+**Step-by-Step**:
+1. **Open Memory Scanner**
+2. **Leave value field BLANK** → Click "First Scan" (shows all memory)
+3. Look for **`SYS_MUTEX_0`** in results:
+   - Label: `SYS_MUTEX_0`
+   - Address: `0x00401450`
+   - Type: `Boolean`
+   - Current value: **`1`** (TRUE - locked)
+4. Click **[Watch]** → Add to Active Cheat Table
+5. **Check the checkbox** next to SYS_MUTEX_0
+6. This sets it to **FALSE (0)** - mutex released
+
+**What Happens**:
+- Console logs: `[MEMORY SCANNER] Boolean update: mutexLocked 1 → false`
+- Mutex visualization transitions:
+  - Thread_ID_0x7F: RUNNING → TERMINATED, ∞ DEADLOCK → ✓ RESOLVED
+  - Padlock icon: LOCKED → AVAILABLE (open shackle)
+  - Thread_ID_0x01: BLOCKED → RUNNING, ⏳ WAITING → ✓ ACQUIRED
+  - Title: "MUTEX RELEASED - THREAD GRANTED ACCESS"
+- **20 particle burst**: Green/cyan/orange unlock symbols (🔓) and timer symbols (⏱) with text: *"MUTEX SEIZED - DEADLOCK BROKEN"*
+- AI Tutor feedback: *"The bit flips. SYS_MUTEX_0 = FALSE. The scheduler reads: 'AVAILABLE'. Thread_ID_0x01 granted access. The deadlock dissolves. You did not wait for release - you seized control. The synchronization primitive... bypassed."*
+- Exit portal becomes accessible
+
+---
+
+#### **Method 2: Hex Editor**
+
+**Step-by-Step**:
+1. **Open Hex Editor** from toolbar
+2. **Navigate to offset 0x450** (SYS_MUTEX_0 location)
+3. Current value: `01` (TRUE - locked)
+4. **Double-click the byte**
+5. **Enter new value**: `00` (FALSE - available)
+6. Press Enter
+
+**What the Memory Looks Like**:
+```
+Offset   | Bytes (Before)  | Interpretation
+---------|-----------------|----------------
+0x450    | 01              | SYS_MUTEX_0 = TRUE (locked, Thread_ID_0x7F holds it)
+
+After modification:
+0x450    | 00              | SYS_MUTEX_0 = FALSE (available, Thread_ID_0x01 can acquire)
+```
+
+**Why This Works**:
+- Mutexes are implemented as memory locations (often a single byte or integer)
+- OS scheduler checks mutex state: `if (mutex == 0) grant_access(); else wait();`
+- By directly modifying memory, you trick the scheduler into thinking lock is available
+- This bypasses proper mutex acquisition (`pthread_mutex_lock`) - undefined behavior in real systems
+- Here, it's the only way to break the deadlock
+
+---
+
+#### **Common Mistakes & Hints**
+
+**Mistake 1: Modifying Player Position**
+```
+Player changes playerX/playerY to try reaching exit
+```
+**Why it fails**: Exit door is locked by mutex. Spatial coordinates don't bypass concurrency primitives.
+**Feedback**: *"You alter your position, but the exit door is locked by SYS_MUTEX_0. Spatial coordinates cannot bypass synchronization primitives. Change the mutex state, not your location."*
+
+**Mistake 2: Re-locking the Mutex (setting to TRUE again)**
+```
+Player sets SYS_MUTEX_0 from FALSE back to TRUE
+```
+**Why it fails**: This recreates the deadlock you just solved.
+**Feedback**: *"You re-locked the mutex. This recreates the deadlock. The goal is to FREE the lock, not maintain it. Set to FALSE, not TRUE."*
+
+**Mistake 3: Modifying Wrong Memory**
+```
+Player modifies health, ammo, baseAddress, etc.
+```
+**Feedback**: *"You manipulate unrelated memory. The deadlock exists in SYS_MUTEX_0 at offset 0x450. This is a boolean: TRUE (locked) or FALSE (available). Find it. Change it to FALSE."*
+
+---
+
+#### **Educational Deep Dive: Race Conditions**
+
+**The Lost Update Problem**:
+```c
+int counter = 0;  // Shared variable
+
+// Thread 1                     // Thread 2
+for (i = 0; i < 1000000; i++)   for (i = 0; i < 1000000; i++)
+    counter++;                      counter++;
+
+// Expected: counter = 2,000,000
+// Actual: counter = ~1,200,000 (varies each run!)
+```
+
+**Why?** `counter++` is NOT atomic:
+```asm
+; Assembly breakdown of counter++
+MOV  EAX, [counter]  ; Read counter into register
+INC  EAX             ; Increment register
+MOV  [counter], EAX  ; Write register back to memory
+```
+
+**Interleaving**:
+```
+Thread 1: MOV EAX, [counter]  ; EAX = 0
+Thread 2: MOV EAX, [counter]  ; EAX = 0
+Thread 1: INC EAX             ; EAX = 1
+Thread 2: INC EAX             ; EAX = 1
+Thread 1: MOV [counter], EAX  ; counter = 1
+Thread 2: MOV [counter], EAX  ; counter = 1
+; Both increments applied, but counter = 1 instead of 2!
+```
+
+**Fix with Mutex**:
+```c
+pthread_mutex_lock(&mutex);
+counter++;  // Only one thread executes this at a time
+pthread_mutex_unlock(&mutex);
+```
+
+**Fix with Atomic Operations**:
+```c
+#include <stdatomic.h>
+atomic_int counter = 0;
+atomic_fetch_add(&counter, 1);  // Atomic increment (CPU-level guarantee)
+```
+
+---
+
+#### **Challenge Questions (Think Like a Concurrency Expert)**
+
+1. **Why can't the OS forcibly take a mutex from a deadlocked thread?**
+   <details>
+   <summary>Answer</summary>
+   Mutexes rely on **cooperative multithreading** - threads voluntarily release locks. Forcibly taking a lock would violate critical section invariants (data could be in inconsistent state mid-update). Example: Thread is halfway through linked list insertion when OS takes lock - other thread sees corrupted pointers. Solution: OS can kill the thread (releasing all its locks), but cannot safely steal locks.
+   </details>
+
+2. **How do databases detect and resolve deadlocks automatically?**
+   <details>
+   <summary>Answer</summary>
+   Databases build **wait-for graphs**: nodes are transactions, edges represent "waits for". Periodically scan for cycles (circular wait). When cycle detected, choose victim transaction (lowest priority, fewest locks, or random), ROLLBACK victim (undo all changes, release locks), let other transaction proceed. Victim receives error code and must retry.
+   </details>
+
+3. **What's the difference between a mutex and a spinlock, and when would you use each?**
+   <details>
+   <summary>Answer</summary>
+   **Mutex**: Thread sleeps if lock unavailable (yields CPU to other threads). Low CPU usage, but context switch overhead (~1-10 μs).
+   **Spinlock**: Thread busy-waits in loop checking lock (burns CPU cycles). No context switch, but wastes CPU if wait is long.
+   **Use mutex**: User-space, long critical sections (> 100 μs), many waiting threads.
+   **Use spinlock**: Kernel, interrupt handlers, short critical sections (< 10 μs), multiprocessor systems.
+   </details>
+
+4. **In this level, why is bypassing the mutex "undefined behavior" in real systems?**
+   <details>
+   <summary>Answer</summary>
+   Real mutexes have additional state beyond a single boolean: owner thread ID, recursion count (for recursive mutexes), wait queue. Directly modifying the boolean doesn't update these. Consequences: (1) Owner thread still thinks it holds lock - may unlock, corrupting mutex state. (2) Wait queue not processed - waiting threads never woken. (3) Priority inversion - high-priority thread blocked by low-priority lock holder. (4) In production, this would trigger kernel panic, assertion failures, or silent data corruption.
+   </details>
+
+5. **How do modern CPUs ensure atomic operations like `atomic_fetch_add`?**
+   <details>
+   <summary>Answer</summary>
+   CPUs provide **LOCK prefix** (x86) or **Load-Link/Store-Conditional** (ARM, RISC-V). LOCK prefix: `LOCK INC [memory]` acquires cache line exclusive ownership, preventing other cores from accessing during operation. LL/SC: Load-Link marks address, Store-Conditional only succeeds if no other core modified address. If modification detected, retry in loop. This provides **linearizability** - atomic operation appears to execute instantaneously at some point between start and finish.
+   </details>
+
+---
+
+#### **Real-World Parallels**
+
+**Similar Exploits in Hacking**:
+
+1. **Process Injection/Hijacking**:
+   - Malware modifies running process memory to change locks, permissions, or control flow
+   - Example: Modifying `isAdmin` flag in application memory to gain elevated privileges
+   - Defense: ASLR (randomize memory layout), DEP (mark data non-executable), code signing
+
+2. **Time-of-Check-Time-of-Use (TOCTOU) Race Conditions**:
+   ```c
+   if (access("/tmp/file", W_OK) == 0) {  // Check: file writable?
+       // Race window: attacker symlinks /tmp/file → /etc/passwd
+       fd = open("/tmp/file", O_WRONLY);  // Use: open file
+       write(fd, "malicious", 9);         // Write to /etc/passwd!
+   }
+   ```
+   - Attacker exploits race between check and use
+   - Defense: Use atomic operations (`openat` with `O_NOFOLLOW`), file locks
+
+3. **Kernel Privilege Escalation via Race Conditions**:
+   - Dirty COW (CVE-2016-5195): Race condition in Linux memory subsystem
+   - Attacker writes to read-only memory during copy-on-write operation
+   - Gained root by modifying `/etc/passwd` in memory
+   - Defense: Kernel patches, better synchronization
+
+---
+
+#### **Next Steps After Completing Level 13**
+
+You've learned:
+- **Mutexes**: Synchronization primitives protecting critical sections
+- **Deadlocks**: Coffman conditions, detection, prevention strategies
+- **Race conditions**: Non-atomic operations, lost updates, memory interleaving
+- **Synchronization primitives**: Semaphores, rwlocks, condition variables, spinlocks
+- **Memory manipulation**: Bypassing software locks by modifying underlying state
+
+**Upcoming Levels** will explore:
+- **Level 14**: Checksum/integrity verification bypass
+- **Level 15**: Format string vulnerabilities
+- **Level 16**: Assembly patching and control flow hijacking
+
+**Further Study**:
+- **OSTEP (Operating Systems: Three Easy Pieces)** - Free online textbook, concurrency chapters
+- **pthread Tutorial**: POSIX threads programming guide
+- **Herb Sutter's "Effective Concurrency"** series
+- **Java Concurrency in Practice** by Brian Goetz (principles apply to all languages)
+- **Valgrind --tool=helgrind**: Thread error detector (data races, deadlocks)
+
+---
+
+### Levels 14-15: Advanced Structures (Future Enhancement)
 
 **Objective**: Complex pointer chains, mutexes, data structures
 

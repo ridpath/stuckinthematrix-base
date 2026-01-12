@@ -239,6 +239,28 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    if (gameState.level === 13 && gameState.mutexLocked === false && prevGameState.current.mutexLocked === true) {
+        floatingTextsRef.current.push({
+            x: gameState.playerX, y: gameState.playerY - 40,
+            text: "MUTEX SEIZED - DEADLOCK BROKEN",
+            life: 3.0, color: '#22c55e', vy: -0.2
+        });
+        // Add particle burst with lock/unlock symbols
+        for(let i = 0; i < 20; i++) {
+            particlesRef.current.push({
+                x: gameState.playerX + 9,
+                y: gameState.playerY + 9,
+                vx: (Math.random() - 0.5) * 4,
+                vy: (Math.random() - 0.5) * 4,
+                life: 2.0,
+                color: i % 3 === 0 ? '#22c55e' : (i % 3 === 1 ? '#06b6d4' : '#f59e0b'),
+                char: i % 2 === 0 ? '🔓' : '⏱',
+                size: 11,
+                glow: 1.3
+            });
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -1259,6 +1281,174 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         isDecrypted 
           ? `${encryptedValue} ⊕ 0x00 = ${encryptedValue} → XOR Identity: A ⊕ 0 = A` 
           : `${encryptedValue} ⊕ 0x${xorKey.toString(16).toUpperCase()} = ${decryptedValue} → Coordinates obfuscated`,
+        500,
+        boxY + boxHeight + 18
+      );
+      ctx.textAlign = 'left';
+    }
+
+    // 14. Mutex/Deadlock Visualization (Level 13)
+    if (gameState.level === 13) {
+      const mutexX = 250, mutexY = 50;
+      const isLocked = gameState.mutexLocked === true;
+      
+      // Title
+      ctx.fillStyle = isLocked ? '#ef4444' : '#22c55e';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        isLocked ? '[ DEADLOCK DETECTED - THREAD BLOCKED ]' : '[ MUTEX RELEASED - THREAD GRANTED ACCESS ]',
+        500,
+        mutexY - 15
+      );
+      ctx.textAlign = 'left';
+      
+      // Main container
+      const boxWidth = 480, boxHeight = 140;
+      const boxX = 260, boxY = mutexY;
+      
+      // Container with glow
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = isLocked ? '#ef4444' : '#22c55e';
+      ctx.fillStyle = isLocked ? 'rgba(239, 68, 68, 0.1)' : 'rgba(34, 197, 94, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = isLocked ? '#ef4444' : '#22c55e';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Left: Thread_ID_0x7F (Agent - Holder)
+      const thread1X = boxX + 15;
+      const thread1Y = boxY + 20;
+      const threadWidth = 135;
+      
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
+      ctx.fillRect(thread1X, thread1Y, threadWidth, 100);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(thread1X, thread1Y, threadWidth, 100);
+      
+      ctx.fillStyle = '#fee2e2';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('Thread_ID_0x7F', thread1X + 5, thread1Y + 12);
+      
+      ctx.fillStyle = '#fff';
+      ctx.font = '7px monospace';
+      ctx.fillText('Agent_Sentinel', thread1X + 5, thread1Y + 24);
+      ctx.fillText('Status:', thread1X + 5, thread1Y + 38);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(isLocked ? 'RUNNING' : 'TERMINATED', thread1X + 5, thread1Y + 48);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '7px monospace';
+      ctx.fillText('Holds:', thread1X + 5, thread1Y + 62);
+      ctx.fillStyle = isLocked ? '#ef4444' : '#6b7280';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('SYS_MUTEX_0', thread1X + 5, thread1Y + 72);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '6px monospace';
+      ctx.fillText('while(true) {}', thread1X + 5, thread1Y + 86);
+      ctx.fillStyle = isLocked ? '#ef4444' : '#6b7280';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(isLocked ? '∞ DEADLOCK' : '✓ RESOLVED', thread1X + 5, thread1Y + 96);
+      
+      // Center: Mutex representation
+      const mutexCenterX = thread1X + threadWidth + 35;
+      const mutexCenterY = thread1Y + 40;
+      
+      // Lock icon
+      if (isLocked) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(mutexCenterX, mutexCenterY - 8, 8, Math.PI, 0, false);
+        ctx.stroke();
+        ctx.fillRect(mutexCenterX - 12, mutexCenterY - 8, 24, 18);
+        ctx.strokeRect(mutexCenterX - 12, mutexCenterY - 8, 24, 18);
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.arc(mutexCenterX, mutexCenterY + 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = '#22c55e';
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(mutexCenterX + 5, mutexCenterY - 8, 8, Math.PI, 0, false);
+        ctx.stroke();
+        ctx.fillRect(mutexCenterX - 7, mutexCenterY - 8, 24, 18);
+        ctx.strokeRect(mutexCenterX - 7, mutexCenterY - 8, 24, 18);
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.arc(mutexCenterX + 5, mutexCenterY + 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Open shackle
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(mutexCenterX - 8, mutexCenterY - 8, 6, Math.PI, 0, false);
+        ctx.stroke();
+      }
+      
+      // Mutex label
+      ctx.fillStyle = isLocked ? '#ef4444' : '#22c55e';
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('SYS_MUTEX_0', mutexCenterX, mutexCenterY + 28);
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '6px monospace';
+      ctx.fillText(isLocked ? 'LOCKED' : 'AVAILABLE', mutexCenterX, mutexCenterY + 38);
+      ctx.textAlign = 'left';
+      
+      // Right: Thread_ID_0x01 (Player - Waiting)
+      const thread2X = mutexCenterX + 50;
+      const thread2Y = thread1Y;
+      
+      ctx.fillStyle = isLocked ? 'rgba(245, 158, 11, 0.2)' : 'rgba(34, 197, 94, 0.3)';
+      ctx.fillRect(thread2X, thread2Y, threadWidth, 100);
+      ctx.strokeStyle = isLocked ? '#f59e0b' : '#22c55e';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(thread2X, thread2Y, threadWidth, 100);
+      
+      ctx.fillStyle = isLocked ? '#fef3c7' : '#dcfce7';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('Thread_ID_0x01', thread2X + 5, thread2Y + 12);
+      
+      ctx.fillStyle = '#fff';
+      ctx.font = '7px monospace';
+      ctx.fillText('Player', thread2X + 5, thread2Y + 24);
+      ctx.fillText('Status:', thread2X + 5, thread2Y + 38);
+      ctx.fillStyle = isLocked ? '#f59e0b' : '#22c55e';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(isLocked ? 'BLOCKED' : 'RUNNING', thread2X + 5, thread2Y + 48);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '7px monospace';
+      ctx.fillText('Waiting for:', thread2X + 5, thread2Y + 62);
+      ctx.fillStyle = isLocked ? '#f59e0b' : '#22c55e';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(isLocked ? 'SYS_MUTEX_0' : 'N/A', thread2X + 5, thread2Y + 72);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '6px monospace';
+      ctx.fillText('acquire_mutex()', thread2X + 5, thread2Y + 86);
+      ctx.fillStyle = isLocked ? '#f59e0b' : '#22c55e';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(isLocked ? '⏳ WAITING' : '✓ ACQUIRED', thread2X + 5, thread2Y + 96);
+      
+      // Bottom status
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isLocked ? '#ef4444' : '#22c55e';
+      ctx.font = '8px monospace';
+      ctx.fillText(
+        isLocked 
+          ? 'SYS_MUTEX_0 = TRUE → Agent holds lock, Player blocked indefinitely' 
+          : 'SYS_MUTEX_0 = FALSE → Lock released, Player granted access',
         500,
         boxY + boxHeight + 18
       );

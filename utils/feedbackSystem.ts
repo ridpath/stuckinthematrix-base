@@ -219,10 +219,21 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Encryption is transformation. The transformation requires a key. Find XOR_KEY. The identity element of XOR is 0. A ⊕ 0 = A. Nullify the key, collapse the cipher.', correctApproach: false };
       },
       13: (k, o, n, s) => {
-        if (k === 'mutexLocked' && n === false) {
-          return { success: true, feedback: 'Mutex seized - Lock broken!', correctApproach: true };
+        if (k === 'mutexLocked') {
+          if (n === false) {
+            return { success: true, feedback: 'The bit flips. SYS_MUTEX_0 = FALSE. The scheduler reads: "AVAILABLE". Thread_ID_0x01 granted access. The deadlock dissolves. You did not wait for release - you seized control. The synchronization primitive... bypassed.', correctApproach: true };
+          } else if (n === true && o === false) {
+            return { success: false, feedback: 'You re-locked the mutex. This recreates the deadlock. The goal is to FREE the lock, not maintain it. Set to FALSE, not TRUE.', correctApproach: false };
+          }
+          return { success: false, feedback: 'SYS_MUTEX_0 remains locked. Thread_ID_0x7F holds it indefinitely. Waiting will not resolve this - the holder is in infinite loop. Break the deadlock: set the mutex to FALSE.', correctApproach: false };
         }
-        return { success: false, feedback: 'Change SYS_MUTEX_0 (mutexLocked) from true to false.', correctApproach: false };
+        if (k === 'baseAddress' || k === 'health' || k === 'ammo') {
+          return { success: false, feedback: 'You manipulate unrelated memory. The deadlock exists in SYS_MUTEX_0 at offset 0x450. This is a boolean: TRUE (locked) or FALSE (available). Find it. Change it to FALSE.', correctApproach: false };
+        }
+        if (k === 'playerX' || k === 'playerY') {
+          return { success: false, feedback: 'You alter your position, but the exit door is locked by SYS_MUTEX_0. Spatial coordinates cannot bypass synchronization primitives. Change the mutex state, not your location.', correctApproach: false };
+        }
+        return { success: false, feedback: 'The deadlock is a concurrency failure. Thread_ID_0x7F acquired SYS_MUTEX_0 and will never release it. Find the mutex in memory. It is a boolean at offset 0x450. Set it to FALSE. The scheduler will grant you passage.', correctApproach: false };
       },
       14: (k, o, n, s) => {
         if (k === 'score' && n === s.health) {
