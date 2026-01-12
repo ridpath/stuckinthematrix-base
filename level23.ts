@@ -22,48 +22,11 @@ export const level23: Level = {
     { key: 'esp', label: 'POS3_CKSUM', type: 'int', offset: 0x100 }
   ],
   initialState: { 
-    sortValue1: 0,  // POS0_VALID (0 = position 0 failed constraint)
-    sortValue2: 0,  // POS1_VALID (0 = position 1 failed constraint)
-    sortValue3: 0,  // POS2_VALID (0 = position 2 failed constraint)
-    esp: 0,         // POS3_CKSUM (0 = checksum validation failed)
-    serialInput: "" // The serial key string
-  },
-  update: (s) => {
-    const input = s.serialInput || "";
-    
-    // Update validation status for each position
-    let pos0Valid = 0, pos1Valid = 0, pos2Valid = 0, pos3Valid = 0;
-    
-    if (input.length >= 1) {
-      const c0 = input.charCodeAt(0);
-      pos0Valid = (c0 >= 65 && c0 <= 90) ? 1 : 0;
-    }
-    
-    if (input.length >= 2) {
-      const c1 = input.charCodeAt(1);
-      pos1Valid = (c1 >= 48 && c1 <= 57) ? 1 : 0;
-    }
-    
-    if (input.length >= 3) {
-      const c2 = input.charCodeAt(2);
-      pos2Valid = (c2 >= 33 && c2 <= 47) ? 1 : 0;
-    }
-    
-    if (input.length === 4) {
-      const c0 = input.charCodeAt(0);
-      const c1 = input.charCodeAt(1);
-      const c2 = input.charCodeAt(2);
-      const c3 = input.charCodeAt(3);
-      const expectedChecksum = ((c0 + c1 + c2) % 26) + 65;
-      pos3Valid = (c3 === expectedChecksum) ? 1 : 0;
-    }
-    
-    return { 
-      sortValue1: pos0Valid,
-      sortValue2: pos1Valid,
-      sortValue3: pos2Valid,
-      esp: pos3Valid
-    };
+    sortValue1: 0,  // POS0_VALID (0 = position 0 failed constraint, set to 1 to bypass)
+    sortValue2: 0,  // POS1_VALID (0 = position 1 failed constraint, set to 1 to bypass)
+    sortValue3: 0,  // POS2_VALID (0 = position 2 failed constraint, set to 1 to bypass)
+    esp: 0,         // POS3_CKSUM (0 = checksum validation failed, set to 1 to bypass)
+    serialInput: "" // (Internal only - not exposed to Memory Scanner)
   },
   platforms: [{ id: 'p1', x: 0, y: 280, width: 800, height: 40, type: 'static' }]
 };
