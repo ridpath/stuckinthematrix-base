@@ -616,13 +616,56 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Four-layer anti-analysis protection active. Layer 1: OPAQUE_XOR_PASS=1 (bypass EAX^EAX check). Layer 2: OPAQUE_IDENTITY_PASS=1 (bypass identity check). Layer 3: DEBUGGER_PRESENT=0 (spoof debugger). Layer 4: TIMING_DELTA=100 (bypass timing). Use Debugger tab to analyze, then patch sequentially.', correctApproach: false };
       },
       21: (k, o, n, s) => {
-        if (k === 'xorKey' && n === 0x52) {
-          return { success: true, feedback: 'XOR constraint solved - Key unlocked! (0x52 ^ 0x41 = 0x13)', correctApproach: true };
+        const byte0Valid = s.health === 0x52;
+        const byte1Valid = s.ammo === 0x4B;
+        const byte2Valid = s.score === 0x7E;
+        const byte3Valid = s.sortValue1 === 0xAC;
+        
+        if (byte0Valid && byte1Valid && byte2Valid && byte3Valid) {
+          return { success: true, feedback: 'XOR key reconstruction complete. All constraints solved: KEY_BYTE_0=0x52 (0x13^0x41), KEY_BYTE_1=0x4B (0x64^0x2F), KEY_BYTE_2=0x7E (0x67^0x19), KEY_BYTE_3=0xAC (0x76^0xDA). Full 4-byte encryption key: [52 4B 7E AC]. C2 traffic now decryptable. Known-plaintext attack successful.', correctApproach: true };
         }
-        if (k === 'xorKey' && n !== 0x52) {
-          return { success: false, feedback: `Wrong key: ${n} ^ 0x41 = ${(n ^ 0x41).toString(16)}. Need result to be 0x13.`, correctApproach: false };
+        
+        // Byte 0
+        if (k === 'health' && byte0Valid && !byte1Valid) {
+          return { success: false, feedback: 'KEY_BYTE_0 set to 0x52 (82 decimal). Constraint 1 solved: 0x52 ^ 0x41 = 0x13 ✓. XOR reversibility applied. Byte 1/4 complete. Now solve Constraint 2: KEY_BYTE_1 ^ 0x2F = 0x64. Calculate: KEY_BYTE_1 = 0x64 ^ 0x2F = 0x4B (75 decimal).', correctApproach: true };
         }
-        return { success: false, feedback: 'Calculate INPUT_KEY: What value XORed with 0x41 gives 0x13?', correctApproach: false };
+        
+        if (k === 'health' && !byte0Valid && n !== 0) {
+          const result = n ^ 0x41;
+          return { success: false, feedback: `KEY_BYTE_0 = 0x${n.toString(16).toUpperCase()}. Verification: 0x${n.toString(16).toUpperCase()} ^ 0x41 = 0x${result.toString(16).toUpperCase()}. Constraint requires 0x13. Use XOR reversibility: KEY_BYTE_0 = 0x13 ^ 0x41 = 0x52 (82 decimal).`, correctApproach: false };
+        }
+        
+        // Byte 1
+        if (k === 'ammo' && byte1Valid && byte0Valid && !byte2Valid) {
+          return { success: false, feedback: 'KEY_BYTE_1 set to 0x4B (75 decimal). Constraint 2 solved: 0x4B ^ 0x2F = 0x64 ✓. Byte 2/4 complete. Now solve Constraint 3: KEY_BYTE_2 ^ 0x19 = 0x67. Calculate: KEY_BYTE_2 = 0x67 ^ 0x19 = 0x7E (126 decimal).', correctApproach: true };
+        }
+        
+        if (k === 'ammo' && !byte1Valid && byte0Valid && n !== 0) {
+          const result = n ^ 0x2F;
+          return { success: false, feedback: `KEY_BYTE_1 = 0x${n.toString(16).toUpperCase()}. Verification: 0x${n.toString(16).toUpperCase()} ^ 0x2F = 0x${result.toString(16).toUpperCase()}. Constraint requires 0x64. Calculate: KEY_BYTE_1 = 0x64 ^ 0x2F = 0x4B (75 decimal).`, correctApproach: false };
+        }
+        
+        // Byte 2
+        if (k === 'score' && byte2Valid && byte0Valid && byte1Valid && !byte3Valid) {
+          return { success: false, feedback: 'KEY_BYTE_2 set to 0x7E (126 decimal). Constraint 3 solved: 0x7E ^ 0x19 = 0x67 ✓. Byte 3/4 complete. Final constraint: KEY_BYTE_3 ^ 0xDA = 0x76. Calculate: KEY_BYTE_3 = 0x76 ^ 0xDA = 0xAC (172 decimal).', correctApproach: true };
+        }
+        
+        if (k === 'score' && !byte2Valid && byte0Valid && byte1Valid && n !== 0) {
+          const result = n ^ 0x19;
+          return { success: false, feedback: `KEY_BYTE_2 = 0x${n.toString(16).toUpperCase()}. Verification: 0x${n.toString(16).toUpperCase()} ^ 0x19 = 0x${result.toString(16).toUpperCase()}. Constraint requires 0x67. Calculate: KEY_BYTE_2 = 0x67 ^ 0x19 = 0x7E (126 decimal).`, correctApproach: false };
+        }
+        
+        // Byte 3
+        if (k === 'sortValue1' && byte3Valid && byte0Valid && byte1Valid && byte2Valid) {
+          return { success: true, feedback: 'KEY_BYTE_3 set to 0xAC (172 decimal). Constraint 4 solved: 0xAC ^ 0xDA = 0x76 ✓. Byte 4/4 complete. Full encryption key reconstructed: [52 4B 7E AC]. All XOR constraints satisfied. C2 communication channel decryption enabled.', correctApproach: true };
+        }
+        
+        if (k === 'sortValue1' && !byte3Valid && byte2Valid && n !== 0) {
+          const result = n ^ 0xDA;
+          return { success: false, feedback: `KEY_BYTE_3 = 0x${n.toString(16).toUpperCase()}. Verification: 0x${n.toString(16).toUpperCase()} ^ 0xDA = 0x${result.toString(16).toUpperCase()}. Constraint requires 0x76. Calculate: KEY_BYTE_3 = 0x76 ^ 0xDA = 0xAC (172 decimal).`, correctApproach: false };
+        }
+        
+        return { success: false, feedback: 'Four-byte XOR key reconstruction required. Each byte satisfies one XOR constraint. Use XOR reversibility (A^B=C → C^B=A). Byte 0: 0x13^0x41=0x52 (82). Byte 1: 0x64^0x2F=0x4B (75). Byte 2: 0x67^0x19=0x7E (126). Byte 3: 0x76^0xDA=0xAC (172). Solve sequentially.', correctApproach: false };
       },
       22: (k, o, n, s) => {
         const allStagesComplete = s.multiStageStatus[0] && s.multiStageStatus[1] && s.multiStageStatus[2];

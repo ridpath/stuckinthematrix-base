@@ -2589,16 +2589,151 @@ JA debugger_detected ; Jump if too slow
 
 ---
 
-### Levels 21-24: Advanced Logic
-**Tools Needed**: Multiple tools, Script Terminal for automation
+### Level 21: XOR Cryptography - The Key Reconstruction
 
-**Walkthrough**:
-- Level 21: XOR constraint solving (find key that XORs to target)
-- Level 22: Multi-stage validation bypass (defeat layered checks)
-- Level 23: Algorithm reversing (reverse hash/check algorithm)
-- Level 24: Checksum evasion (modify value while keeping checksum valid)
+**Objective**: Reconstruct 4-byte XOR encryption key used for C2 (Command & Control) traffic by solving XOR constraints
 
-**AI Tutor Hint**: "The algorithm is deterministic. Reverse it, control it."
+**Concept**: XOR (Exclusive OR) is reversible cipher commonly used in malware obfuscation, network traffic encoding, and software licensing. Property: if A ^ B = C, then C ^ B = A (self-inverse). This makes XOR weak for encryption but fast for obfuscation. Real-world: Malware (Zeus, Emotet, Cobalt Strike) use XOR to encrypt C2 packets, embed strings, hide configs. License systems use XOR constraints for key validation. Known-plaintext attack: Given plaintext and ciphertext, derive key via KEY = PLAINTEXT ^ CIPHERTEXT.
+
+**What You See**: XOR Constraint Solver showing 4 constraints (one per byte). Each constraint displays: Byte number, XOR equation, Current key value (hex + decimal), Solution hint, Status (SOLVED/PENDING). Bottom shows reconstructed 4-byte key in hex format. RED boxes for unsolved constraints, GREEN when satisfied.
+
+**The Challenge**:
+Four XOR constraints must be solved atomically:
+- **KEY_BYTE_0**: Constraint `KEY_BYTE_0 ^ 0x41 = 0x13` → Solution: `0x13 ^ 0x41 = 0x52` (82 decimal)
+- **KEY_BYTE_1**: Constraint `KEY_BYTE_1 ^ 0x2F = 0x64` → Solution: `0x64 ^ 0x2F = 0x4B` (75 decimal)
+- **KEY_BYTE_2**: Constraint `KEY_BYTE_2 ^ 0x19 = 0x67` → Solution: `0x67 ^ 0x19 = 0x7E` (126 decimal)
+- **KEY_BYTE_3**: Constraint `KEY_BYTE_3 ^ 0xDA = 0x76` → Solution: `0x76 ^ 0xDA = 0xAC` (172 decimal)
+
+Initial state: All bytes = 0 (key not reconstructed). Target: Full 4-byte key = `[52 4B 7E AC]`
+
+**Real-World**: Zeus banking trojan XORs network traffic with rotating key. Emotet embeds XOR-encrypted strings (decoded at runtime via `XOR [esi], al; inc esi; loop`). Cobalt Strike beacons use XOR encoding for C2 communication. Software license validators check multi-byte XOR constraints (serial key validation).
+
+**Solution Approach 1 (Memory Scanner - Sequential XOR Solving)**:
+1. Understand XOR reversibility: if `A ^ B = C`, then `C ^ B = A`
+2. Calculate each key byte:
+   - KEY_BYTE_0 = 0x13 ^ 0x41 = 0x52
+   - KEY_BYTE_1 = 0x64 ^ 0x2F = 0x4B
+   - KEY_BYTE_2 = 0x67 ^ 0x19 = 0x7E
+   - KEY_BYTE_3 = 0x76 ^ 0xDA = 0xAC
+3. Open Memory Scanner
+4. Set PLAYER_HP (KEY_BYTE_0) = 82 (0x52)
+5. Constraint 1 solved ✓
+6. Set AMMO_COUNT (KEY_BYTE_1) = 75 (0x4B)
+7. Constraint 2 solved ✓
+8. Set SCORE_VAL (KEY_BYTE_2) = 126 (0x7E)
+9. Constraint 3 solved ✓
+10. Set MEM_BLOCK_A (KEY_BYTE_3) = 172 (0xAC)
+11. Constraint 4 solved ✓
+12. Full key reconstructed → Level complete
+
+**Solution Approach 2 (Hex Editor - Byte-Level Key Setting)**:
+1. Calculate XOR solutions (same as above)
+2. Open Hex Editor
+3. Navigate to 0x10 (KEY_BYTE_0): Change `00` → `52`
+4. Navigate to 0x1C (KEY_BYTE_1): Change `00` → `4B`
+5. Navigate to 0x50 (KEY_BYTE_2): Change `00` → `7E`
+6. Navigate to 0xA0 (KEY_BYTE_3): Change `00` → `AC`
+7. All constraints satisfied atomically
+
+**Solution Approach 3 (Calculator + Tools - Manual Calculation)**:
+1. Use calculator (Windows calc in Programmer mode, or Python)
+2. For each constraint, calculate XOR:
+   ```python
+   # Python examples
+   key_byte_0 = 0x13 ^ 0x41  # = 0x52 = 82
+   key_byte_1 = 0x64 ^ 0x2F  # = 0x4B = 75
+   key_byte_2 = 0x67 ^ 0x19  # = 0x7E = 126
+   key_byte_3 = 0x76 ^ 0xDA  # = 0xAC = 172
+   ```
+3. Use Memory Scanner to set calculated values
+4. Watch visualization: constraints turn GREEN as solved
+5. Confirm final key display shows `[52 4B 7E AC]`
+
+**Key Concepts**:
+- **XOR (Exclusive OR)**: Bitwise operation where output=1 if inputs differ, 0 if same
+- **XOR reversibility**: `(A ^ B) ^ B = A` (self-inverse property, key weakness)
+- **Known-plaintext attack**: Given plaintext + ciphertext, derive key via XOR
+- **Multi-byte key**: Each byte derived independently from separate constraint
+- **Atomic validation**: All bytes must be correct - partial key rejected
+- **C2 encryption**: Malware uses XOR for Command & Control traffic obfuscation
+- **String obfuscation**: Malware XORs embedded strings (evade signature detection)
+- **Constraint solving**: Each equation provides one byte of key
+
+**XOR Properties (Why It's Used But Weak)**:
+```
+Truth table:
+A | B | A^B
+0 | 0 | 0
+0 | 1 | 1
+1 | 0 | 1
+1 | 1 | 0
+
+Key properties:
+- A ^ A = 0 (anything XOR itself = 0)
+- A ^ 0 = A (anything XOR 0 = itself)
+- A ^ B ^ B = A (reversible - apply key twice returns original)
+- Commutative: A ^ B = B ^ A
+- Associative: (A ^ B) ^ C = A ^ (B ^ C)
+```
+
+**Real-World XOR Cryptanalysis Examples**:
+
+**Example 1: Malware String Decryption**
+```assembly
+; Emotet-style XOR loop
+mov esi, encrypted_string
+mov ecx, string_length
+mov al, 0x52              ; XOR key byte
+decode_loop:
+  xor [esi], al           ; Decrypt byte
+  inc esi
+  loop decode_loop        ; Repeat for all bytes
+```
+
+**Example 2: Known-Plaintext Attack**
+```
+Scenario: Captured encrypted HTTP request
+Encrypted: 0x3F 0x2A 0x15 0xE6
+Known plaintext: "GET " (0x47 0x45 0x54 0x20)
+
+Derive key:
+KEY[0] = 0x3F ^ 0x47 = 0x78
+KEY[1] = 0x2A ^ 0x45 = 0x6F
+KEY[2] = 0x15 ^ 0x54 = 0x41
+KEY[3] = 0xE6 ^ 0x20 = 0xC6
+
+Extracted key: [78 6F 41 C6]
+```
+
+**Example 3: License Key Validation**
+```c
+// Software checks multi-byte XOR constraints
+bool validate_license(byte key[4]) {
+    if ((key[0] ^ 0x41) != 0x13) return false;  // Constraint 1
+    if ((key[1] ^ 0x2F) != 0x64) return false;  // Constraint 2
+    if ((key[2] ^ 0x19) != 0x67) return false;  // Constraint 3
+    if ((key[3] ^ 0xDA) != 0x76) return false;  // Constraint 4
+    return true;  // All constraints satisfied
+}
+```
+
+**Why XOR Alone Is Insecure**:
+- **Reversible**: KEY = PLAINTEXT ^ CIPHERTEXT (trivial known-plaintext attack)
+- **No diffusion**: Each plaintext byte affects only one ciphertext byte
+- **Pattern leaks**: Repeated plaintext produces repeated ciphertext (if key repeats)
+- **Key reuse fatal**: XOR two ciphertexts → XOR of plaintexts (no key needed)
+
+**Modern Malware Layering**:
+Modern malware layers XOR with real encryption:
+1. **XOR obfuscation** (hide strings/config from static analysis)
+2. **AES/RSA encryption** (secure C2 communication)
+3. **Example**: Emotet uses XOR for embedded strings, AES for network traffic, RSA for key exchange
+
+**How Analysts Break XOR Encryption**:
+1. **Frequency analysis**: If key repeats, analyze byte frequency (English text has patterns)
+2. **Known-plaintext**: Identify protocol magic bytes (HTTP "GET", SMTP "EHLO")
+3. **Crib dragging**: Guess common words, XOR with ciphertext to test key
+4. **Key length detection**: Repeat patterns reveal key length (Kasiski examination)
 
 ---
 

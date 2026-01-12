@@ -2745,6 +2745,189 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    // 22. XOR Key Reconstruction Visualization (Level 21)
+    if (gameState.level === 21) {
+      const xorX = 90, xorY = 30;
+      
+      const byte0 = gameState.health;
+      const byte1 = gameState.ammo;
+      const byte2 = gameState.score;
+      const byte3 = gameState.sortValue1;
+      
+      const byte0Valid = byte0 === 0x52;
+      const byte1Valid = byte1 === 0x4B;
+      const byte2Valid = byte2 === 0x7E;
+      const byte3Valid = byte3 === 0xAC;
+      const allValid = byte0Valid && byte1Valid && byte2Valid && byte3Valid;
+      
+      // Title
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allValid ? '[ XOR KEY RECONSTRUCTED - ENCRYPTION BROKEN ]' : '[ KEY INCOMPLETE - C2 CHANNEL ENCRYPTED ]',
+        400,
+        xorY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 620, boxHeight = 265;
+      const boxX = xorX, boxY = xorY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allValid ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Header
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('XOR CONSTRAINT SOLVER - MULTI-BYTE KEY RECONSTRUCTION', boxX + 8, boxY + 13);
+      
+      // Key reconstruction visualization
+      const constraintStartY = boxY + 35;
+      const constraintHeight = 52;
+      
+      const drawConstraint = (y: number, byteNum: number, constraint: string, keyByte: number, valid: boolean, solution: string) => {
+        const constraintColor = valid ? '#22c55e' : '#ef4444';
+        
+        // Constraint box
+        ctx.fillStyle = valid ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+        ctx.fillRect(boxX + 15, y, boxWidth - 30, constraintHeight);
+        ctx.strokeStyle = constraintColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX + 15, y, boxWidth - 30, constraintHeight);
+        
+        // Byte number badge
+        ctx.fillStyle = constraintColor;
+        ctx.fillRect(boxX + 15, y, 55, 18);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(`BYTE ${byteNum}`, boxX + 22, y + 12);
+        
+        // Constraint equation
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '8px monospace';
+        ctx.fillText(`Constraint: ${constraint}`, boxX + 80, y + 12);
+        
+        // Current key byte
+        ctx.fillStyle = constraintColor;
+        ctx.font = 'bold 9px monospace';
+        const keyHex = `0x${keyByte.toString(16).toUpperCase().padStart(2, '0')}`;
+        ctx.fillText(`Key: ${keyHex}`, boxX + 25, y + 32);
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText(`(${keyByte} decimal)`, boxX + 25, y + 43);
+        
+        // Solution hint
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '7px monospace';
+        ctx.fillText(solution, boxX + 260, y + 12);
+        
+        // Validation check
+        ctx.fillStyle = constraintColor;
+        ctx.font = 'bold 8px monospace';
+        const verification = valid ? '✓ SOLVED' : '✗ PENDING';
+        ctx.fillText(verification, boxX + 500, y + 12);
+        
+        // Status bar
+        if (valid) {
+          ctx.fillStyle = '#22c55e';
+          ctx.font = '7px monospace';
+          ctx.fillText('Constraint satisfied', boxX + 25, y + 43);
+        } else {
+          ctx.fillStyle = '#ef4444';
+          ctx.font = '7px monospace';
+          ctx.fillText('Calculate using XOR reversibility', boxX + 95, y + 32);
+        }
+        
+        // Progress indicator
+        ctx.fillStyle = valid ? '#22c55e' : '#374151';
+        ctx.fillRect(boxX + 25, y + 47, boxWidth - 60, 2);
+      };
+      
+      // Four XOR constraints
+      let constraintY = constraintStartY;
+      drawConstraint(
+        constraintY,
+        0,
+        'KEY_BYTE_0 ^ 0x41 = 0x13',
+        byte0,
+        byte0Valid,
+        'Solution: 0x13 ^ 0x41 = 0x52 (82)'
+      );
+      
+      constraintY += constraintHeight + 4;
+      drawConstraint(
+        constraintY,
+        1,
+        'KEY_BYTE_1 ^ 0x2F = 0x64',
+        byte1,
+        byte1Valid,
+        'Solution: 0x64 ^ 0x2F = 0x4B (75)'
+      );
+      
+      constraintY += constraintHeight + 4;
+      drawConstraint(
+        constraintY,
+        2,
+        'KEY_BYTE_2 ^ 0x19 = 0x67',
+        byte2,
+        byte2Valid,
+        'Solution: 0x67 ^ 0x19 = 0x7E (126)'
+      );
+      
+      constraintY += constraintHeight + 4;
+      drawConstraint(
+        constraintY,
+        3,
+        'KEY_BYTE_3 ^ 0xDA = 0x76',
+        byte3,
+        byte3Valid,
+        'Solution: 0x76 ^ 0xDA = 0xAC (172)'
+      );
+      
+      // Final key display
+      const keyDisplayY = boxY + boxHeight - 22;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(boxX + 15, keyDisplayY, boxWidth - 30, 18);
+      ctx.strokeStyle = allValid ? '#22c55e' : '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(boxX + 15, keyDisplayY, boxWidth - 30, 18);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('RECONSTRUCTED KEY:', boxX + 25, keyDisplayY + 11);
+      
+      const finalKeyHex = `${byte0.toString(16).toUpperCase().padStart(2, '0')} ${byte1.toString(16).toUpperCase().padStart(2, '0')} ${byte2.toString(16).toUpperCase().padStart(2, '0')} ${byte3.toString(16).toUpperCase().padStart(2, '0')}`;
+      ctx.fillStyle = allValid ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText(`[ ${finalKeyHex} ]`, boxX + 180, keyDisplayY + 11);
+      
+      if (allValid) {
+        ctx.fillStyle = '#22c55e';
+        ctx.font = '7px monospace';
+        ctx.fillText('✓ All constraints satisfied', boxX + 420, keyDisplayY + 11);
+      }
+      
+      // Bottom status
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = '8px monospace';
+      const xorStatus = allValid
+        ? 'Key reconstruction complete → All XOR constraints solved → C2 traffic decryptable → Known-plaintext attack successful'
+        : 'Partial key → Use XOR reversibility property (A ^ B = C → C ^ B = A) → Calculate each byte independently';
+      ctx.fillText(xorStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';
