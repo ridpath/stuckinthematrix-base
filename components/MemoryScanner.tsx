@@ -57,7 +57,10 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       { key: 'playerY', label: 'PHYSICS_Y', type: 'float', offset: 0x48 },
       { key: 'score', label: 'SCORE_VAL', type: 'int', offset: 0x50 },
       { key: 'gameTick', label: 'ENGINE_TICK', type: 'int', offset: 0x54 },
-      { key: 'level', label: 'LEVEL_INDEX', type: 'int', offset: 0x58 }
+      { key: 'level', label: 'LEVEL_INDEX', type: 'int', offset: 0x58 },
+      { key: 'sortValue1', label: 'MEM_BLOCK_A', type: 'int', offset: 0xA0 },
+      { key: 'sortValue2', label: 'MEM_BLOCK_B', type: 'int', offset: 0xA4 },
+      { key: 'sortValue3', label: 'MEM_BLOCK_C', type: 'int', offset: 0xA8 }
     ];
     
     // Decoy/noise values - make scanning more challenging (realistic)

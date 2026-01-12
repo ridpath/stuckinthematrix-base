@@ -3,18 +3,20 @@ import { Level } from './types';
 
 export const level8: Level = {
   id: 8,
-  title: "Physics Engine: Velocity Hack",
-  description: "SIGNED INTEGER CONCEPT: You stand on a conveyor belt moving LEFT (pushing you backwards). The belt velocity is stored in memory, labeled BELT_VELOCITY (note: the variable name is 'score' in code, but represents belt speed in this context). Current: 12.0 (pushing left with force). Objective: Reach X > 720 (far right). You cannot outrun the belt normally. Solution: Modify the velocity to 0 (stop belt) or NEGATIVE value (reverse direction, belt carries you forward).",
-  requiredSkill: "Signed Integers & Negative Values",
-  objective: (s) => s.playerX > 720,
-  hint: "1. Open Memory Scanner. 2. Find BELT_VELOCITY at offset 0x90 (type: Float). 3. Current value: 12.0 (pushes you left/backwards). 4. Option A: Change to 0 (stop belt, walk normally). Option B: Change to -20 (reverse belt, get carried forward). Signed integers allow negative values: positive pushes left, negative pushes right. This is how game physics are controlled in memory.",
-  tutorPersona: "Neo: The current flows against you. You see 'Velocity = 12' pushing you backwards. Others would try to run faster. But you understand: velocity is just a float in memory. Set it to zero, and the river stops. Set it to negative, and the river flows in reverse. The belt will carry you to the exit. Do not fight the system. Rewrite it.",
+  title: "Array Sorting: Memory Organization",
+  description: "Three memory blocks sit in chaos: [5, 2, 8]. In computer science, unsorted data is inefficient - searches are slow (O(n)), lookups are expensive, algorithms fail. Sorting is fundamental: quicksort, mergesort, bubblesort. But at the lowest level, sorting is just memory manipulation - reading values, comparing, swapping. These three integers exist at specific offsets: MEM_BLOCK_A (0xA0), MEM_BLOCK_B (0xA4), MEM_BLOCK_C (0xA8). Your task: sort them into ascending order [2, 5, 8]. Not by writing code. By directly manipulating the bytes. This is how debuggers optimize data structures, how save editors fix corrupted arrays, how exploit developers build ROP chains. Real-world: database indexing, cache optimization, memory defragmentation.",
+  requiredSkill: "Array Sorting & Data Structure Manipulation",
+  objective: (s) => s.sortValue1 === 2 && s.sortValue2 === 5 && s.sortValue3 === 8,
+  hint: "The blocks are out of order. Observe. Compare. Exchange. The smallest must come first. The pattern reveals itself to those who see.",
+  tutorPersona: "The Oracle: You do not need an algorithm. The answer is already there, hidden in the disorder. Look at the three values. What is the natural sequence? The smallest, then the middle, then the largest. Chaos transformed to order. This is all sorting has ever been - finding what belongs where, and putting it there. The data knows its place. You simply... remind it.",
   memoryLayout: [
-    { key: 'score', label: 'BELT_VELOCITY', type: 'float', offset: 0x90 }
+    { key: 'sortValue1', label: 'MEM_BLOCK_A', type: 'int', offset: 0xA0 },
+    { key: 'sortValue2', label: 'MEM_BLOCK_B', type: 'int', offset: 0xA4 },
+    { key: 'sortValue3', label: 'MEM_BLOCK_C', type: 'int', offset: 0xA8 }
   ],
-  initialState: { score: 12 }, // Stronger push back
+  initialState: { sortValue1: 5, sortValue2: 2, sortValue3: 8 },
   platforms: [
-    { id: 'c1', x: 100, y: 280, width: 600, height: 20, type: 'conveyor' }
+    { id: 'p1', x: 0, y: 280, width: 800, height: 40, type: 'static' }
   ],
   hazards: []
 };

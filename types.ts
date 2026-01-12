@@ -127,6 +127,9 @@ export interface GameState {
   isAdmin: boolean;
   isNopEnabled: boolean;
   inventory: string[];
+  sortValue1: number;
+  sortValue2: number;
+  sortValue3: number;
   enemies: Enemy[];
   platforms: Platform[];
   hazards: Hazard[];

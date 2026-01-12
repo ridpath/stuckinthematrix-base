@@ -98,13 +98,36 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Change LOCK_STATE (doorLocked) from true to false.', correctApproach: false };
       },
       8: (k, o, n, s) => {
-        if (k === 'score') {
-          if (n <= 0) {
-            return { success: true, feedback: 'Belt velocity modified - Physics engine compromised!', correctApproach: true };
+        if (k.startsWith('sortValue')) {
+          // Check if all three are now correctly sorted
+          if (s.sortValue1 === 2 && s.sortValue2 === 5 && s.sortValue3 === 8) {
+            return { success: true, feedback: 'Order emerges from chaos. The sequence is complete.', correctApproach: true };
           }
-          return { success: false, feedback: 'Set BELT_VELOCITY to 0 or negative to stop/reverse the belt.', correctApproach: false };
+          
+          // Provide cryptic guidance based on current state
+          const values = [s.sortValue1, s.sortValue2, s.sortValue3];
+          const sortedValues = [2, 5, 8];
+          
+          // Count how many are in correct positions
+          let correctPositions = 0;
+          if (s.sortValue1 === 2) correctPositions++;
+          if (s.sortValue2 === 5) correctPositions++;
+          if (s.sortValue3 === 8) correctPositions++;
+          
+          if (correctPositions === 2) {
+            return { success: false, feedback: 'You are close. One element remains displaced. Which one does not belong?', correctApproach: true };
+          } else if (correctPositions === 1) {
+            return { success: false, feedback: 'One piece fits. Two remain in shadow. Continue.', correctApproach: true };
+          } else {
+            // Check if they're trying to sort
+            const isAttemptingSort = values[0] < values[1] || values[1] < values[2];
+            if (isAttemptingSort) {
+              return { success: false, feedback: 'The pattern is forming. Ascending. Smallest to largest.', correctApproach: true };
+            }
+            return { success: false, feedback: 'Examine the values. Which is smallest? It must come first.', correctApproach: true };
+          }
         }
-        return { success: false, feedback: 'Modify BELT_VELOCITY (score) to control conveyor direction.', correctApproach: false };
+        return { success: false, feedback: 'Manipulate MEM_BLOCK_A, B, and C. Sort them into ascending order.', correctApproach: false };
       },
       9: (k, o, n, s) => {
         if (k === 'esp' && n === '0x00000400') {

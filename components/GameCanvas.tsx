@@ -407,6 +407,72 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       }
     });
 
+    // --- LEVEL 8: MEMORY SORTING VISUALIZATION ---
+    if (gameState.level === 8) {
+      const blockWidth = 80;
+      const blockHeight = 60;
+      const startX = 200;
+      const startY = 120;
+      const spacing = 100;
+      
+      const blocks = [
+        { value: gameState.sortValue1, label: 'MEM_BLOCK_A', offset: '0xA0', x: startX },
+        { value: gameState.sortValue2, label: 'MEM_BLOCK_B', offset: '0xA4', x: startX + spacing },
+        { value: gameState.sortValue3, label: 'MEM_BLOCK_C', offset: '0xA8', x: startX + spacing * 2 }
+      ];
+      
+      blocks.forEach((block, idx) => {
+        const isCorrect = (idx === 0 && block.value === 2) || 
+                         (idx === 1 && block.value === 5) || 
+                         (idx === 2 && block.value === 8);
+        
+        // Block container with glow effect
+        const blockColor = isCorrect ? '#22c55e' : '#3b82f6';
+        const glowColor = isCorrect ? 'rgba(34, 197, 94, 0.5)' : 'rgba(59, 130, 246, 0.4)';
+        
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = glowColor;
+        ctx.fillStyle = 'rgba(10, 10, 10, 0.9)';
+        ctx.fillRect(block.x, startY, blockWidth, blockHeight);
+        ctx.shadowBlur = 0;
+        
+        // Border
+        ctx.strokeStyle = blockColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(block.x, startY, blockWidth, blockHeight);
+        
+        // Label (top)
+        ctx.fillStyle = '#6b7280';
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(block.label, block.x + blockWidth / 2, startY - 8);
+        
+        // Offset (below label)
+        ctx.fillStyle = '#4b5563';
+        ctx.font = '7px monospace';
+        ctx.fillText(block.offset, block.x + blockWidth / 2, startY - 0);
+        
+        // Value (large, centered)
+        ctx.fillStyle = blockColor;
+        ctx.font = 'bold 28px monospace';
+        ctx.fillText(block.value.toString(), block.x + blockWidth / 2, startY + blockHeight / 2 + 10);
+        
+        // Checkmark if correct
+        if (isCorrect) {
+          ctx.fillStyle = '#22c55e';
+          ctx.font = 'bold 12px monospace';
+          ctx.fillText('✓', block.x + blockWidth - 12, startY + 15);
+        }
+      });
+      
+      // Title above blocks
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('[ UNSORTED ARRAY - SORT ASCENDING ]', 400, 100);
+      ctx.textAlign = 'left';
+    }
+
     const currentLvl = CURRICULUM.find(l => l.id === gameState.level);
     const objectiveMet = currentLvl?.objective(gameState);
 

@@ -215,6 +215,18 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
                                     if (globalIndex === 0x10) onApplyHack('health', parseInt(newVal, 16));
                                     if (globalIndex === 0x30) onApplyHack('isAdmin', newVal === "01");
                                     if (globalIndex === 0x60) onApplyHack('doorLocked', newVal !== "00");
+                                    if (globalIndex === 0xA0) {
+                                        const value = prompt("Enter new integer value for MEM_BLOCK_A:", gameState.sortValue1.toString());
+                                        if (value !== null) onApplyHack('sortValue1', parseInt(value));
+                                    }
+                                    if (globalIndex === 0xA4) {
+                                        const value = prompt("Enter new integer value for MEM_BLOCK_B:", gameState.sortValue2.toString());
+                                        if (value !== null) onApplyHack('sortValue2', parseInt(value));
+                                    }
+                                    if (globalIndex === 0xA8) {
+                                        const value = prompt("Enter new integer value for MEM_BLOCK_C:", gameState.sortValue3.toString());
+                                        if (value !== null) onApplyHack('sortValue3', parseInt(value));
+                                    }
                                     if (globalIndex >= 100 && globalIndex < 120) {
                                         // String editing at offset 100 (inventory/USER_ID_STR)
                                         const currentStr = gameState.inventory[0] || "Empty";

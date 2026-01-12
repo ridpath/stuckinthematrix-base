@@ -361,22 +361,140 @@ This level teaches the Lockless% technique - why waste time searching for keys w
 
 ---
 
-### Level 8: Conveyor Sort
-**Objective**: Sort memory blocks on conveyor belt
+### Level 8: Array Sorting - Memory Organization
+**Objective**: Sort three memory blocks into ascending order
 
-**Tools Needed**: Memory Scanner, Memory Editor
+**Concept**: In computer science, sorting is a fundamental operation. Unsorted data means slow searches (O(n) linear scan), inefficient lookups, failed binary searches. Sorted data enables fast algorithms: binary search (O(log n)), efficient merging, optimized caching. But at the machine level, sorting isn't about algorithms - it's about direct memory manipulation. You have three integers in three memory locations. Your task: reorganize them.
 
-**Walkthrough**:
-1. Observe conveyor belt labels and routing
-2. Each memory block has a value
-3. Sort them into correct order
-4. Use Memory Scanner to find block addresses
-5. Modify values to sort them
-6. Level complete
+**Real-World Context**:
+- **Database Indexing**: SQL databases maintain sorted B-tree indexes for fast queries
+- **Save Game Editing**: Corrupted save files often have scrambled array data - fixing them requires manual reordering
+- **ROP Chain Building**: Exploit developers arrange gadget addresses in specific order to build attack chains
+- **Memory Defragmentation**: Operating systems reorganize fragmented memory blocks for better performance
+- **Cache Optimization**: CPU caches work better with sequentially organized data
 
-**Why it works**: Memory organization - sorting data structures.
+**What You See**:
+- Three memory blocks displayed on screen: **MEM_BLOCK_A**, **MEM_BLOCK_B**, **MEM_BLOCK_C**
+- Each shows its offset (0xA0, 0xA4, 0xA8) and current value
+- They start unsorted: `[5, 2, 8]`
+- Blocks glow **blue** when unsorted, **green** with checkmark when correctly positioned
 
-**AI Tutor Hint**: "Order is imposed. Chaos is natural. Sort the stream."
+**Your Task**:
+The values must be arranged in **ascending order** (smallest to largest). Think about:
+- Which value is smallest? Where should it go?
+- Which value is largest? Where should it go?
+- What's left in the middle?
+
+---
+
+#### **Approach: Comparison and Exchange**
+
+**Step 1: Observation**
+- Open Memory Scanner or Hex Editor
+- Scan for the three memory blocks at offsets 0xA0, 0xA4, 0xA8
+- Note their current values
+
+**Step 2: Analysis**  
+Ask yourself:
+- What is the natural order of these numbers?
+- Which positions need to change?
+- Can I swap two values to get closer to the solution?
+
+**Step 3: Manipulation**
+- Modify the values directly using your tools
+- Watch the visual blocks update in real-time
+- Green checkmarks appear when a value is in the correct position
+
+**Step 4: Verification**
+- All three blocks must be **green** with checkmarks
+- The sequence must be strictly ascending
+- Only then will the objective complete
+
+---
+
+#### **Sorting Fundamentals (Educational)**
+
+In traditional programming, you'd write a sort algorithm:
+```python
+def bubble_sort(arr):
+    n = len(arr)
+    for i in range(n):
+        for j in range(0, n-i-1):
+            if arr[j] > arr[j+1]:
+                arr[j], arr[j+1] = arr[j+1], arr[j]  # SWAP
+    return arr
+```
+
+But this level teaches you what happens **beneath** the algorithm:
+- The comparison: `if arr[j] > arr[j+1]`
+- The swap: exchanging memory contents at two addresses
+
+You're doing the swap **manually** at the memory level.
+
+---
+
+#### **Memory Layout**
+
+```
+Address    | Label         | Initial Value | Target Value
+-----------|---------------|---------------|-------------
+0xA0       | MEM_BLOCK_A   | 5             | 2
+0xA4       | MEM_BLOCK_B   | 2             | 5  
+0xA8       | MEM_BLOCK_C   | 8             | 8
+```
+
+Notice that one value is already in the correct position. Which one?
+
+---
+
+#### **Tools You Can Use**
+
+**Option 1: Memory Scanner**
+1. First Scan (scan all memory)
+2. Find variables labeled `MEM_BLOCK_A`, `MEM_BLOCK_B`, `MEM_BLOCK_C`
+3. Note their values
+4. Modify each one to arrange them in order
+
+**Option 2: Hex Editor**
+1. Navigate to offsets 0xA0, 0xA4, 0xA8
+2. Click on bytes to see Data Inspector show integer interpretation
+3. Double-click to edit hex values
+4. Rearrange to form ascending sequence
+
+---
+
+#### **Hints (Cryptic)**
+
+The Oracle speaks:
+- *"The answer is already there, hidden in the disorder."*
+- *"Look at the three values. What is the natural sequence?"*
+- *"The smallest, then the middle, then the largest."*
+- *"The data knows its place. You simply... remind it."*
+
+When you modify values, you'll receive feedback:
+- *"One piece fits. Two remain in shadow."* - One value is correctly positioned
+- *"You are close. One element remains displaced."* - Two are correct, one needs adjustment
+- *"Order emerges from chaos. The sequence is complete."* - Success!
+
+---
+
+#### **Why This Matters**
+
+**Speedrunning**: Some games store level progression as sorted arrays. Reordering them can unlock levels out of sequence.
+
+**Save Editing**: Racing games store car unlock arrays. Sorting them incorrectly can corrupt saves - fixing requires manual array repair.
+
+**Exploit Development**: ROP chains are sorted lists of gadget addresses. Wrong order = crash. Correct order = code execution.
+
+**Data Structures**: Every search algorithm, every database query, every optimized cache relies on sorted data. This level teaches you that "sorting" isn't magic - it's just memory manipulation with a pattern.
+
+---
+
+**Final Challenge**: Can you solve it by making the **minimum number of changes**? (Hint: You don't need to modify all three values...)
+
+---
+
+**AI Tutor Quote**: *"Chaos transformed to order. This is all sorting has ever been - finding what belongs where, and putting it there."*
 
 ---
 
