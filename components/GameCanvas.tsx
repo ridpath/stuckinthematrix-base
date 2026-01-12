@@ -2932,9 +2932,9 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
     if (gameState.level === 22) {
       const valX = 90, valY = 30;
       
-      const lengthValid = gameState.health === 1;
-      const prefixValid = gameState.ammo === 1;
-      const checksumValid = gameState.score === 1;
+      const lengthValid = gameState.sortValue1 === 1;
+      const prefixValid = gameState.sortValue2 === 1;
+      const checksumValid = gameState.sortValue3 === 1;
       const allValid = lengthValid && prefixValid && checksumValid;
       
       // Title
@@ -3097,10 +3097,10 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       const keyX = 90, keyY = 30;
       
       const input = gameState.serialInput || "";
-      const pos0Valid = gameState.health === 1;
-      const pos1Valid = gameState.ammo === 1;
-      const pos2Valid = gameState.score === 1;
-      const pos3Valid = gameState.sortValue1 === 1;
+      const pos0Valid = gameState.sortValue1 === 1;
+      const pos1Valid = gameState.sortValue2 === 1;
+      const pos2Valid = gameState.sortValue3 === 1;
+      const pos3Valid = gameState.esp === 1;
       const allValid = pos0Valid && pos1Valid && pos2Valid && pos3Valid;
       
       // Title
