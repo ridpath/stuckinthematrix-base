@@ -402,6 +402,45 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    // Level 18: Trampoline injection complete particle effects
+    if (gameState.level === 18) {
+        const heapValid = gameState.sortValue1 === 0x5000;
+        const sizeValid = gameState.sortValue2 === 64;
+        const payloadValid = gameState.health === 0xC3;
+        const detourValid = gameState.ammo === 0xE9;
+        const returnValid = gameState.score === 0xEB;
+        const allValid = heapValid && sizeValid && payloadValid && detourValid && returnValid;
+        
+        const prevHeapValid = prevGameState.current.sortValue1 === 0x5000;
+        const prevSizeValid = prevGameState.current.sortValue2 === 64;
+        const prevPayloadValid = prevGameState.current.health === 0xC3;
+        const prevDetourValid = prevGameState.current.ammo === 0xE9;
+        const prevReturnValid = prevGameState.current.score === 0xEB;
+        const prevAllValid = prevHeapValid && prevSizeValid && prevPayloadValid && prevDetourValid && prevReturnValid;
+        
+        if (allValid && !prevAllValid) {
+            floatingTextsRef.current.push({
+                x: gameState.playerX, y: gameState.playerY - 40,
+                text: "TRAMPOLINE INJECTED - CODE EXECUTING",
+                life: 3.2, color: '#22c55e', vy: -0.2
+            });
+            // Add particle burst with injection/flow symbols
+            for(let i = 0; i < 45; i++) {
+                particlesRef.current.push({
+                    x: gameState.playerX + 9,
+                    y: gameState.playerY + 9,
+                    vx: (Math.random() - 0.5) * 7,
+                    vy: (Math.random() - 0.5) * 7,
+                    life: 3.2,
+                    color: i % 4 === 0 ? '#22c55e' : (i % 4 === 1 ? '#06b6d4' : (i % 4 === 2 ? '#a78bfa' : '#f59e0b')),
+                    char: i % 7 === 0 ? '⟿' : (i % 7 === 1 ? '⇝' : (i % 7 === 2 ? '◉' : (i % 7 === 3 ? '⬢' : (i % 7 === 4 ? '✓' : (i % 7 === 5 ? 'JMP' : '⚡'))))),
+                    size: i % 7 === 5 ? 9 : (i % 7 === 0 ? 13 : 11),
+                    glow: 2.2
+                });
+            }
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -2137,6 +2176,264 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         ? 'All hooks active → Functions return spoofed values → DRM bypassed'
         : 'Hooks not configured → Validation functions executing normally → Access denied';
       ctx.fillText(hookStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
+      ctx.textAlign = 'left';
+    }
+
+    // 19. Trampoline Code Injection Flow Visualization (Level 18)
+    if (gameState.level === 18) {
+      const tramX = 80, tramY = 25;
+      
+      const heapAlloc = gameState.sortValue1;
+      const heapSize = gameState.sortValue2;
+      const payloadInject = gameState.health;
+      const detourJmp = gameState.ammo;
+      const returnJmp = gameState.score;
+      
+      const heapValid = heapAlloc === 0x5000;
+      const sizeValid = heapSize === 64;
+      const payloadValid = payloadInject === 0xC3;
+      const detourValid = detourJmp === 0xE9;
+      const returnValid = returnJmp === 0xEB;
+      const allValid = heapValid && sizeValid && payloadValid && detourValid && returnValid;
+      
+      // Title
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allValid ? '[ TRAMPOLINE CONFIGURED - CODE INJECTION READY ]' : '[ INJECTION INCOMPLETE - TRAMPOLINE NOT CONFIGURED ]',
+        400,
+        tramY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 640, boxHeight = 245;
+      const boxX = tramX, boxY = tramY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allValid ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Header
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('TRAMPOLINE INJECTION - EXECUTION FLOW ARCHITECTURE', boxX + 8, boxY + 13);
+      
+      // Execution flow visualization
+      const flowY = boxY + 35;
+      
+      // Stage 1: Original Function
+      const func1X = boxX + 30;
+      const func1Y = flowY;
+      const func1Color = detourValid ? '#22c55e' : '#64748b';
+      
+      ctx.fillStyle = detourValid ? 'rgba(34, 197, 94, 0.15)' : 'rgba(100, 116, 139, 0.15)';
+      ctx.fillRect(func1X, func1Y, 110, 60);
+      ctx.strokeStyle = func1Color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(func1X, func1Y, 110, 60);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('ORIGINAL FUNCTION', func1X + 8, func1Y + 12);
+      
+      ctx.fillStyle = func1Color;
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('IsUserAdmin()', func1X + 8, func1Y + 26);
+      ctx.font = '8px monospace';
+      ctx.fillText('@ 0x1000', func1X + 8, func1Y + 38);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      ctx.fillText(detourValid ? '✓ Detour installed' : '○ No detour', func1X + 8, func1Y + 52);
+      
+      // Arrow 1: Function -> Heap
+      if (detourValid && heapValid) {
+        const arrow1StartX = func1X + 110;
+        const arrow1Y = func1Y + 30;
+        const heapX = boxX + 240;
+        
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 2]);
+        ctx.beginPath();
+        ctx.moveTo(arrow1StartX, arrow1Y);
+        ctx.lineTo(heapX - 10, arrow1Y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        
+        // Arrow head
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(heapX - 10, arrow1Y);
+        ctx.lineTo(heapX - 18, arrow1Y - 4);
+        ctx.lineTo(heapX - 18, arrow1Y + 4);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Label
+        ctx.fillStyle = '#22c55e';
+        ctx.font = '7px monospace';
+        ctx.fillText('JMP 0xE9', arrow1StartX + 20, arrow1Y - 5);
+      }
+      
+      // Stage 2: Heap Allocation
+      const heapBoxX = boxX + 240;
+      const heapBoxY = flowY;
+      const heapColor = (heapValid && sizeValid) ? '#22c55e' : '#ef4444';
+      
+      ctx.fillStyle = (heapValid && sizeValid) ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)';
+      ctx.fillRect(heapBoxX, heapBoxY, 130, 60);
+      ctx.strokeStyle = heapColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(heapBoxX, heapBoxY, 130, 60);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('HEAP ALLOCATION', heapBoxX + 8, heapBoxY + 12);
+      
+      ctx.fillStyle = heapColor;
+      ctx.font = 'bold 9px monospace';
+      const heapHex = `0x${heapAlloc.toString(16).toUpperCase().padStart(4, '0')}`;
+      ctx.fillText(`Cave @ ${heapHex}`, heapBoxX + 8, heapBoxY + 26);
+      ctx.font = '8px monospace';
+      ctx.fillText(`Size: ${heapSize} bytes`, heapBoxX + 8, heapBoxY + 38);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      const heapStatus = (heapValid && sizeValid) ? '✓ Allocated' : '✗ Not allocated';
+      ctx.fillText(heapStatus, heapBoxX + 8, heapBoxY + 52);
+      
+      // Stage 3: Payload in Heap
+      const payloadBoxX = heapBoxX;
+      const payloadBoxY = heapBoxY + 70;
+      const payloadColor = payloadValid ? '#22c55e' : '#ef4444';
+      
+      ctx.fillStyle = payloadValid ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)';
+      ctx.fillRect(payloadBoxX, payloadBoxY, 130, 60);
+      ctx.strokeStyle = payloadColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(payloadBoxX, payloadBoxY, 130, 60);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('PAYLOAD SHELLCODE', payloadBoxX + 8, payloadBoxY + 12);
+      
+      ctx.fillStyle = payloadColor;
+      ctx.font = 'bold 9px monospace';
+      const payloadHex = `0x${payloadInject.toString(16).toUpperCase().padStart(2, '0')}`;
+      ctx.fillText(`Opcode: ${payloadHex}`, payloadBoxX + 8, payloadBoxY + 26);
+      ctx.font = '8px monospace';
+      ctx.fillText('Set ADMIN_FLAG', payloadBoxX + 8, payloadBoxY + 38);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      ctx.fillText(payloadValid ? '✓ Injected' : '✗ Not written', payloadBoxX + 8, payloadBoxY + 52);
+      
+      // Arrow 2: Heap -> Return
+      if (returnValid && heapValid) {
+        const arrow2StartX = heapBoxX + 130;
+        const arrow2Y = payloadBoxY + 30;
+        const returnX = boxX + 480;
+        
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 2]);
+        ctx.beginPath();
+        ctx.moveTo(arrow2StartX, arrow2Y);
+        ctx.lineTo(returnX - 10, arrow2Y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        
+        // Arrow head
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(returnX - 10, arrow2Y);
+        ctx.lineTo(returnX - 18, arrow2Y - 4);
+        ctx.lineTo(returnX - 18, arrow2Y + 4);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Label
+        ctx.fillStyle = '#22c55e';
+        ctx.font = '7px monospace';
+        ctx.fillText('JMP 0xEB', arrow2StartX + 20, arrow2Y - 5);
+      }
+      
+      // Stage 4: Return Flow
+      const returnBoxX = boxX + 480;
+      const returnBoxY = flowY;
+      const returnColor = returnValid ? '#22c55e' : '#ef4444';
+      
+      ctx.fillStyle = returnValid ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)';
+      ctx.fillRect(returnBoxX, returnBoxY, 130, 60);
+      ctx.strokeStyle = returnColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(returnBoxX, returnBoxY, 130, 60);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('RETURN FLOW', returnBoxX + 8, returnBoxY + 12);
+      
+      ctx.fillStyle = returnColor;
+      ctx.font = 'bold 9px monospace';
+      const returnHex = `0x${returnJmp.toString(16).toUpperCase().padStart(2, '0')}`;
+      ctx.fillText(`Return: ${returnHex}`, returnBoxX + 8, returnBoxY + 26);
+      ctx.font = '8px monospace';
+      ctx.fillText('Resume execution', returnBoxX + 8, returnBoxY + 38);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      ctx.fillText(returnValid ? '✓ Configured' : '✗ Missing', returnBoxX + 8, returnBoxY + 52);
+      
+      // Configuration checklist at bottom
+      const checkY = boxY + boxHeight - 70;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(boxX + 10, checkY, boxWidth - 20, 60);
+      ctx.strokeStyle = '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(boxX + 10, checkY, boxWidth - 20, 60);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('INJECTION CHECKLIST', boxX + 20, checkY + 12);
+      
+      const checks = [
+        { label: '1. Heap Allocated', valid: heapValid && sizeValid, value: `0x5000 (64b)` },
+        { label: '2. Payload Written', valid: payloadValid, value: `0xC3` },
+        { label: '3. Detour Created', valid: detourValid, value: `0xE9` },
+        { label: '4. Return Set', valid: returnValid, value: `0xEB` }
+      ];
+      
+      let checkX = boxX + 20;
+      checks.forEach((check, i) => {
+        ctx.fillStyle = check.valid ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(check.valid ? '✓' : '✗', checkX, checkY + 28);
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '7px monospace';
+        ctx.fillText(check.label, checkX + 12, checkY + 28);
+        ctx.fillStyle = check.valid ? '#22c55e' : '#6b7280';
+        ctx.fillText(check.value, checkX, checkY + 40);
+        checkX += 155;
+      });
+      
+      // Bottom status
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = '8px monospace';
+      const tramStatus = allValid
+        ? 'Trampoline ready → Execution detours to heap → Payload executes → Flow resumes → Privilege escalated'
+        : 'Configuration incomplete → Missing heap/payload/detour/return → Injection will fail';
+      ctx.fillText(tramStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
       ctx.textAlign = 'left';
     }
 

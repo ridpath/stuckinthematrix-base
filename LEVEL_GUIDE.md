@@ -2286,16 +2286,88 @@ Configure 3 independent hooks, each requiring:
 
 ---
 
-### Level 18: Trampoline
-**Objective**: Create trampoline to preserve original function
+## Level 18: Code Injection - The Trampoline Architect
 
-**Tools Needed**: Exploit Workshop (Source + Debugger), Memory Editor
+**Objective**: Configure five-stage trampoline injection system to execute privilege escalation shellcode in allocated heap space
+
+**Concept**: When target function too small for inline payload, use trampoline: allocate heap memory (code cave), write shellcode to heap, overwrite function prologue with JMP to heap, execute payload, return to original flow. Real exploits (Cheat Engine, Metasploit, rootkits) use this when inline hooking impossible.
+
+**What You See**: Execution flow diagram showing: Original Function (IsUserAdmin @ 0x1000) → Heap Allocation (0x5000) → Payload Shellcode → Return Flow. Includes configuration checklist tracking 4 stages. RED/GREEN visualization of each component.
+
+**The Challenge**:
+Five configuration values required atomically:
+- **HEAP_ALLOC**: Allocate code cave at 0x5000 (20480 decimal)
+- **HEAP_SIZE**: Reserve 64 bytes for payload
+- **PAYLOAD_INJECT**: Write shellcode opcode 0xC3 (195 decimal)
+- **DETOUR_JMP**: Overwrite function with JMP opcode 0xE9 (233 decimal)
+- **RETURN_JMP**: Return to original flow with JMP opcode 0xEB (235 decimal)
+
+**Real-World**: Cheat Engine uses VirtualAllocEx + WriteProcessMemory + detour. Metasploit payloads use trampolines when ROP gadget space limited. Rootkits hook kernel functions via code caves.
+
+**Solution Approach 1 (Memory Scanner - Sequential Configuration)**:
+1. Open Memory Scanner
+2. Scan for `0` values (all stages start unconfigured)
+3. Set MEM_BLOCK_A (HEAP_ALLOC) = 20480 (0x5000)
+4. Set MEM_BLOCK_B (HEAP_SIZE) = 64
+5. Heap allocation complete (Stage 1 ✓)
+6. Set PLAYER_HP (PAYLOAD_INJECT) = 195 (0xC3)
+7. Payload written to heap (Stage 2 ✓)
+8. Set AMMO_COUNT (DETOUR_JMP) = 233 (0xE9)
+9. Detour installed (Stage 3 ✓)
+10. Set SCORE_VAL (RETURN_JMP) = 235 (0xEB)
+11. Return configured (Stage 4 ✓)
+12. All stages complete → Level complete
+
+**Solution Approach 2 (Hex Editor - Precise Byte Configuration)**:
+1. Open Hex Editor
+2. Navigate to 0xA0 (HEAP_ALLOC): Change `00 00 00 00` → `00 50 00 00` (0x5000 = 20480)
+3. Navigate to 0xA4 (HEAP_SIZE): Change `00 00 00 00` → `40 00 00 00` (64 decimal)
+4. Navigate to 0x10 (PAYLOAD_INJECT): Change `00 00 00 00` → `C3 00 00 00` (0xC3 = 195)
+5. Navigate to 0x1C (DETOUR_JMP): Change `00 00 00 00` → `E9 00 00 00` (0xE9 = 233)
+6. Navigate to 0x50 (RETURN_JMP): Change `00 00 00 00` → `EB 00 00 00` (0xEB = 235)
+7. All opcodes/values configured
+
+**Solution Approach 3 (Hybrid - Discovery + Precision)**:
+1. Use Memory Scanner to locate configuration slots (scan for 0)
+2. Calculate decimal values: 20480, 64, 195, 233, 235
+3. Set heap allocation values via Scanner
+4. Switch to Hex Editor for opcode verification
+5. Verify in visualization: watch arrows connect, checklist turn green
+6. Confirm execution flow diagram shows complete trampoline
+
+**Key Concepts**:
+- **Code cave**: Allocated heap space for payload when inline space insufficient
+- **Heap allocation**: VirtualAllocEx equivalent - reserve executable memory region
+- **Shellcode injection**: WriteProcessMemory equivalent - write payload bytes to heap
+- **Detour creation**: Overwrite function prologue with JMP to redirect execution
+- **Return flow**: Jump back to original code after payload executes
+- **Atomic configuration**: All 5 stages required - partial injection fails/crashes
+- **x86 opcodes**: 0xC3 (RET modified), 0xE9 (near JMP), 0xEB (short JMP)
+
+**Execution Flow**:
+1. Program calls IsUserAdmin() at 0x1000
+2. Detour JMP (0xE9) redirects CPU to heap @ 0x5000
+3. Payload shellcode (0xC3) executes, sets ADMIN_FLAG
+4. Return JMP (0xEB) resumes original execution flow
+5. Privilege escalation complete, program continues normally
+
+**Why Trampolines Necessary**:
+- Target function only 8 bytes, payload needs 32+ bytes
+- Cannot fit inline without destroying function
+- Solution: Detour to separate memory region
+- Same technique used in real-world exploits/cheats/rootkits
+
+---
+
+### Level 19: Jump Tables
+**Objective**: Repair corrupted jump table
+
+**Tools Needed**: Memory Editor, Hex Editor
 
 **Walkthrough**:
-1. Save original function bytes
-2. Replace function start with JMP to your code
-3. Your code does custom logic
-4. Jump back to saved original bytes (trampoline)
+1. Identify corrupted jump table entry
+2. Find correct handler address
+3. Patch jump table to point to valid handler
 5. Original function continues
 6. Level complete
 

@@ -455,10 +455,69 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Three validation functions require three hooks. Hook 1: TARGET=0x1000 (4096), PAYLOAD=1. Hook 2: TARGET=0x2000 (8192), PAYLOAD=1. Hook 3: TARGET=0x3000 (12288), PAYLOAD=1. Configure all hooks to intercept execution.', correctApproach: false };
       },
       18: (k, o, n, s) => {
-        if (k === 'isAdmin' && n === true) {
-          return { success: true, feedback: 'Trampoline executed - Payload injected into heap space!', correctApproach: true };
+        // Check trampoline configuration stages
+        const heapValid = s.sortValue1 === 0x5000;
+        const sizeValid = s.sortValue2 === 64;
+        const payloadValid = s.health === 0xC3;
+        const detourValid = s.ammo === 0xE9;
+        const returnValid = s.score === 0xEB;
+        
+        // Success: All stages configured
+        if (heapValid && sizeValid && payloadValid && detourValid && returnValid) {
+          return { success: true, feedback: 'Trampoline injection complete. Heap allocated @ 0x5000 (64 bytes), payload (0xC3) written, detour JMP (0xE9) installed, return JMP (0xEB) configured. Execution flow: IsUserAdmin() @ 0x1000 → JMP to heap → Shellcode executes → Return to original flow. Privilege escalated.', correctApproach: true };
         }
-        return { success: false, feedback: 'Set AUTH_CHECK (isAdmin) to true via trampoline hook.', correctApproach: false };
+        
+        // Stage 1: Heap allocation address set
+        if (k === 'sortValue1' && heapValid && !sizeValid) {
+          return { success: false, feedback: 'HEAP_ALLOC set to 0x5000 (20480 decimal). Code cave address configured. Now set HEAP_SIZE to 64 bytes to allocate sufficient space for payload.', correctApproach: true };
+        }
+        
+        // Wrong heap address
+        if (k === 'sortValue1' && !heapValid && n !== 0) {
+          return { success: false, feedback: `HEAP_ALLOC = 0x${n.toString(16).toUpperCase()}, but code cave is at 0x5000 (20480 decimal). Heap allocation must target correct address for payload injection.`, correctApproach: false };
+        }
+        
+        // Stage 2: Heap size set correctly
+        if (k === 'sortValue2' && sizeValid && heapValid && !payloadValid) {
+          return { success: false, feedback: 'HEAP_SIZE set to 64 bytes. Heap allocated @ 0x5000 with sufficient space. Stage 1 complete. Now inject payload: set PAYLOAD_INJECT to 0xC3 (195 decimal, RET opcode modified for privilege escalation).', correctApproach: true };
+        }
+        
+        // Wrong heap size
+        if (k === 'sortValue2' && !sizeValid && n !== 0) {
+          return { success: false, feedback: `HEAP_SIZE = ${n} bytes. Payload requires 64 bytes for shellcode + metadata. Set to 64 to allocate sufficient space.`, correctApproach: false };
+        }
+        
+        // Stage 3: Payload injected
+        if (k === 'health' && payloadValid && heapValid && sizeValid && !detourValid) {
+          return { success: false, feedback: 'PAYLOAD_INJECT set to 0xC3. Shellcode written to heap @ 0x5000. Stage 2 complete. Now create detour: set DETOUR_JMP to 0xE9 (233 decimal, near JMP opcode to redirect execution from IsUserAdmin() to heap).', correctApproach: true };
+        }
+        
+        // Wrong payload opcode
+        if (k === 'health' && !payloadValid && heapValid && n !== 0) {
+          return { success: false, feedback: `PAYLOAD_INJECT = 0x${n.toString(16).toUpperCase()}. Privilege escalation payload uses opcode 0xC3 (RET modified, 195 decimal). Set correct shellcode opcode.`, correctApproach: false };
+        }
+        
+        // Stage 4: Detour jump created
+        if (k === 'ammo' && detourValid && heapValid && sizeValid && payloadValid && !returnValid) {
+          return { success: false, feedback: 'DETOUR_JMP set to 0xE9. Near jump opcode installed. IsUserAdmin() prologue overwritten with JMP to heap @ 0x5000. Stage 3 complete. Final stage: set RETURN_JMP to 0xEB (235 decimal, short JMP back to resume original flow).', correctApproach: true };
+        }
+        
+        // Wrong detour opcode
+        if (k === 'ammo' && !detourValid && payloadValid && n !== 0) {
+          return { success: false, feedback: `DETOUR_JMP = 0x${n.toString(16).toUpperCase()}. Near jump uses opcode 0xE9 (233 decimal). This redirects execution from function prologue to heap. Set correct JMP opcode.`, correctApproach: false };
+        }
+        
+        // Stage 5: Return jump complete - final stage
+        if (k === 'score' && returnValid && heapValid && sizeValid && payloadValid && detourValid) {
+          return { success: true, feedback: 'RETURN_JMP set to 0xEB. Short jump configured. Full trampoline: IsUserAdmin() @ 0x1000 (detour JMP 0xE9) → Heap @ 0x5000 (payload 0xC3 executes) → Return JMP 0xEB resumes flow. All stages complete. Code injection successful.', correctApproach: true };
+        }
+        
+        // Wrong return opcode
+        if (k === 'score' && !returnValid && detourValid && n !== 0) {
+          return { success: false, feedback: `RETURN_JMP = 0x${n.toString(16).toUpperCase()}. Short jump back uses opcode 0xEB (235 decimal). Payload must return execution to original flow after privilege escalation. Set correct return JMP.`, correctApproach: false };
+        }
+        
+        return { success: false, feedback: 'Five-stage trampoline injection required. Stage 1: HEAP_ALLOC=0x5000 (20480), HEAP_SIZE=64. Stage 2: PAYLOAD_INJECT=0xC3 (195). Stage 3: DETOUR_JMP=0xE9 (233). Stage 4: RETURN_JMP=0xEB (235). Configure all stages to complete code injection.', correctApproach: false };
       },
       19: (k, o, n, s) => {
         if (k === 'score' && n === 0x401000) {
