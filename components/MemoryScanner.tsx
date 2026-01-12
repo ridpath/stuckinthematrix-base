@@ -361,7 +361,73 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       </div>
 
       <div className="flex-1 flex min-h-0">
-        <div className="flex-1 overflow-auto custom-scrollbar border-r border-zinc-900 bg-black/20">
+        <div className="w-80 bg-gradient-to-b from-zinc-900/20 to-cyan-900/10 flex flex-col shadow-[0_0_30px_rgba(0,255,255,0.2)] border-r border-zinc-900">
+          <div className="p-3 bg-gradient-to-r from-cyan-900/50 to-magenta-900/30 border-b border-cyan-800/50 flex justify-between items-center backdrop-blur-sm">
+            <span className="text-[9px] font-black text-cyan-400 uppercase tracking-widest">Active Cheat Table</span>
+            <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(0,255,255,0.8)]"></div>
+          </div>
+          <div className="flex-1 overflow-auto p-4 space-y-3 custom-scrollbar">
+            {storedAddresses.map((item, idx) => (
+              <div key={item.address} className={`p-3 border rounded-lg bg-black/40 border-zinc-800`}>
+                <div className="flex justify-between items-start mb-2">
+                  <div className="flex flex-col">
+                    <span className={`text-[9px] font-black ${item.context === 'archive' ? 'text-yellow-400' : (virtualMemoryMap[item.address]?.isStatic ? 'text-green-500' : 'text-blue-400')}`}>
+                        0x{item.address} {item.context === 'archive' && '(SQ)'}
+                    </span>
+                    <span className="text-[7px] text-zinc-600 uppercase font-black">{item.label}</span>
+                  </div>
+                  <button onClick={() => setStoredAddresses(prev => prev.filter(a => a.address !== item.address))} className="text-zinc-800 hover:text-red-500">×</button>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-zinc-900/50">
+                  <input type="checkbox" checked={item.frozen} onChange={(e) => {
+                    const newVal = [...storedAddresses];
+                    newVal[idx].frozen = e.target.checked;
+                    newVal[idx].frozenValue = getLiveValue(item.address);
+                    setStoredAddresses(newVal);
+                  }} className="accent-blue-500"/>
+                  <div className="flex items-center gap-2">
+                    {item.isEditing ? (
+                      <input autoFocus type="text" value={item.tempValue} 
+                        onChange={(e) => {
+                          const updated = [...storedAddresses];
+                          updated[idx].tempValue = e.target.value;
+                          setStoredAddresses(updated);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            handleValueUpdate(item, parseFloat(item.tempValue || '0'));
+                            const updated = [...storedAddresses];
+                            updated[idx].isEditing = false;
+                            setStoredAddresses(updated);
+                          }
+                        }}
+                        className="bg-zinc-900 border border-cyan-800 text-cyan-300 rounded px-2 py-1 text-xs w-20 outline-none focus:border-cyan-400"
+                      />
+                    ) : (
+                      <>
+                        <span className="text-[11px] font-bold text-white tabular-nums">{getLiveValue(item.address)}</span>
+                        <button onClick={() => {
+                          const updated = [...storedAddresses];
+                          updated[idx].isEditing = true;
+                          updated[idx].tempValue = getLiveValue(item.address).toString();
+                          setStoredAddresses(updated);
+                        }} className="text-[8px] text-zinc-700 hover:text-cyan-500">EDIT</button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {storedAddresses.length === 0 && (
+              <div className="text-center text-zinc-700 text-[10px] mt-8">
+                <div className="mb-2 text-xs">No addresses watched</div>
+                <div className="text-[9px]">Click [Watch] on scan results to monitor values</div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-auto custom-scrollbar bg-black/20">
           {/* Scan Results Header */}
           {scanCount > 0 && (
             <div className="sticky top-0 z-20 bg-cyan-900/20 border-b border-cyan-800 p-2 text-[10px] text-cyan-400 font-bold">
@@ -439,63 +505,6 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
               })}
             </tbody>
           </table>
-        </div>
-
-        <div className="w-80 bg-gradient-to-b from-zinc-900/20 to-cyan-900/10 flex flex-col shadow-[0_0_30px_rgba(0,255,255,0.2)]">
-          <div className="p-3 bg-gradient-to-r from-cyan-900/50 to-magenta-900/30 border-b border-cyan-800/50 flex justify-between items-center backdrop-blur-sm">
-            <span className="text-[9px] font-black text-cyan-400 uppercase tracking-widest">Active Cheat Table</span>
-            <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(0,255,255,0.8)]"></div>
-          </div>
-          <div className="flex-1 overflow-auto p-4 space-y-3 custom-scrollbar">
-            {storedAddresses.map((item, idx) => (
-              <div key={item.address} className={`p-3 border rounded-lg bg-black/40 border-zinc-800`}>
-                <div className="flex justify-between items-start mb-2">
-                  <div className="flex flex-col">
-                    <span className={`text-[9px] font-black ${item.context === 'archive' ? 'text-yellow-400' : (virtualMemoryMap[item.address]?.isStatic ? 'text-green-500' : 'text-blue-400')}`}>
-                        0x{item.address} {item.context === 'archive' && '(SQ)'}
-                    </span>
-                    <span className="text-[7px] text-zinc-600 uppercase font-black">{item.label}</span>
-                  </div>
-                  <button onClick={() => setStoredAddresses(prev => prev.filter(a => a.address !== item.address))} className="text-zinc-800 hover:text-red-500">×</button>
-                </div>
-                <div className="flex items-center justify-between pt-2 border-t border-zinc-900/50">
-                  <input type="checkbox" checked={item.frozen} onChange={(e) => {
-                    const newVal = [...storedAddresses];
-                    newVal[idx].frozen = e.target.checked;
-                    newVal[idx].frozenValue = getLiveValue(item.address);
-                    setStoredAddresses(newVal);
-                  }} className="accent-blue-500"/>
-                  <div className="flex items-center gap-2">
-                    {item.isEditing ? (
-                      <input autoFocus type="text" value={item.tempValue} 
-                        onChange={(e) => {
-                          const updated = [...storedAddresses];
-                          updated[idx].tempValue = e.target.value;
-                          setStoredAddresses(updated);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            handleValueUpdate(item, parseFloat(item.tempValue || '0'));
-                            const updated = [...storedAddresses];
-                            updated[idx].isEditing = false;
-                            setStoredAddresses(updated);
-                          }
-                        }}
-                        className="w-16 bg-black border border-green-500/50 text-green-500 text-[10px] px-1 rounded"/>
-                    ) : (
-                      <span onClick={() => {
-                        const updated = [...storedAddresses];
-                        updated[idx].isEditing = true;
-                        setStoredAddresses(updated);
-                      }} className="text-[11px] font-black text-green-500 cursor-pointer hover:text-cyan-400 transition-colors">
-                        {item.type === 'float' ? getLiveValue(item.address).toFixed(2) : getLiveValue(item.address).toFixed(0)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
     </div>
