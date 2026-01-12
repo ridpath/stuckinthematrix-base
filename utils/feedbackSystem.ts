@@ -706,16 +706,51 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Three-stage validation pipeline required. All flags must be 1 atomically. Stage 1 LENGTH_CHECK: validates key length = 16 bytes. Stage 2 PREFIX_CHECK: validates key starts with "ELITE-". Stage 3 CHECKSUM_VALIDATION: validates ASCII sum = 1200. Set LENGTH_VALID=1, PREFIX_VALID=1, CHECKSUM_VALID=1. Use Debugger to analyze validation assembly.', correctApproach: false };
       },
       23: (k, o, n, s) => {
-        if (k === 'serialInput' && n === 'VALID_KEY') {
-          return { success: true, feedback: 'Algorithm reversed - ASCII sum equals 100!', correctApproach: true };
+        if (k === 'serialInput') {
+          const input = String(n || '');
+          
+          // Check if all constraints are satisfied
+          if (input.length === 4) {
+            const c0 = input.charCodeAt(0);
+            const c1 = input.charCodeAt(1);
+            const c2 = input.charCodeAt(2);
+            const c3 = input.charCodeAt(3);
+            
+            const pos0Valid = c0 >= 65 && c0 <= 90;
+            const pos1Valid = c1 >= 48 && c1 <= 57;
+            const pos2Valid = c2 >= 33 && c2 <= 47;
+            const expectedChecksum = ((c0 + c1 + c2) % 26) + 65;
+            const pos3Valid = c3 === expectedChecksum;
+            
+            if (pos0Valid && pos1Valid && pos2Valid && pos3Valid) {
+              return { success: true, feedback: `Serial key validated: '${input}'. All 4 constraints satisfied: Position 0 uppercase letter (${c0}), Position 1 digit (${c1}), Position 2 symbol (${c2}), Position 3 checksum (${c3}=${expectedChecksum}). CD-KEY algorithm reversed. Keygen challenge complete.`, correctApproach: true };
+            }
+            
+            // Provide detailed feedback on which constraint failed
+            if (!pos0Valid) {
+              return { success: false, feedback: `Position 0 constraint failed: '${input[0]}' (ASCII ${c0}) is not uppercase letter (A-Z, 65-90). Must be in range [65, 90]. Examples: A(65), M(77), Z(90). Try key starting with uppercase letter.`, correctApproach: false };
+            }
+            if (!pos1Valid) {
+              return { success: false, feedback: `Position 1 constraint failed: '${input[1]}' (ASCII ${c1}) is not digit (0-9, 48-57). Must be in range [48, 57]. Examples: 0(48), 5(53), 9(57). Fix position 1 to be numeric digit.`, correctApproach: false };
+            }
+            if (!pos2Valid) {
+              return { success: false, feedback: `Position 2 constraint failed: '${input[2]}' (ASCII ${c2}) is not symbol (!-/, 33-47). Must be in range [33, 47]. Examples: !(33), #(35), /(47). Fix position 2 to be special character.`, correctApproach: false };
+            }
+            if (!pos3Valid) {
+              return { success: false, feedback: `Position 3 checksum failed: '${input[3]}' (ASCII ${c3}) != expected checksum ${expectedChecksum} (${String.fromCharCode(expectedChecksum)}). Algorithm: ((${c0}+${c1}+${c2}) % 26) + 65 = ${expectedChecksum}. Replace position 3 with '${String.fromCharCode(expectedChecksum)}' to satisfy checksum.`, correctApproach: false };
+            }
+          }
+          
+          if (input.length < 4) {
+            return { success: false, feedback: `Serial key too short: ${input.length}/4 characters. CD-KEY validator requires exactly 4 characters. Format: [Letter][Digit][Symbol][Checksum]. Example: M5#J. Current: '${input}'.`, correctApproach: false };
+          }
+          
+          if (input.length > 4) {
+            return { success: false, feedback: `Serial key too long: ${input.length}/4 characters. CD-KEY validator accepts exactly 4 characters, not ${input.length}. Truncate to 4-char format. Current: '${input}'.`, correctApproach: false };
+          }
         }
-        const input = String(n || '');
-        let sum = 0;
-        for (let i = 0; i < input.length; i++) sum += input.charCodeAt(i);
-        if (sum !== 100) {
-          return { success: false, feedback: `Current string ASCII sum: ${sum}. Need exactly 100. Try single char 'd' (ASCII 100).`, correctApproach: false };
-        }
-        return { success: false, feedback: 'Input string whose character ASCII values sum to 100.', correctApproach: false };
+        
+        return { success: false, feedback: 'Modify serialInput to 4-character CD-KEY satisfying all constraints. Position 0: Uppercase letter (A-Z). Position 1: Digit (0-9). Position 2: Symbol (!-/). Position 3: Checksum ((pos0+pos1+pos2) % 26 + 65). Example: M5#J. Use Debugger to analyze validation assembly.', correctApproach: false };
       },
       24: (k, o, n, s) => {
         if (k === 'health' && n > 100 && s.isNopEnabled) {

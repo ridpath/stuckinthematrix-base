@@ -2927,6 +2927,265 @@ Keygens (key generators) reverse validation logic to craft valid keys:
 
 ---
 
+### Level 23: Serial Key Algorithm - The Keygen Challenge
+
+**Objective**: Reverse engineer 4-position CD-KEY validation algorithm to craft valid serial key
+
+**Concept**: Game CD-KEYs and software serial numbers use multi-constraint validation algorithms. Each character position has specific rules (type checking: must be letter/digit/symbol, range validation: ASCII constraints, checksum validation: derived from other positions). Real-world examples: StarCraft CD-KEY (13 digits, weighted checksum), Quake III Arena serial (position-specific constraints), Windows product keys (character set restrictions), 1990s/2000s software serials (position-based validation). Keygens (key generators) reverse these algorithms to produce unlimited valid keys. Crackme challenges train reverse engineers to analyze serial validation and write keygens.
+
+**What You See**: CD-KEY Validator displaying 4 position constraints. Each position shows: Position number, Constraint description (type + ASCII range), Current character, ASCII value (decimal + hex), Assembly pattern (CMP instructions), Status (✓ VALID or ✗ FAIL). Top displays current key with byte representation. Positions turn GREEN when constraint satisfied. RED when failed.
+
+**The Challenge**:
+Four character positions with atomic validation (all must pass):
+- **Position 0**: Must be uppercase letter (A-Z, ASCII 65-90). Examples: A(65), M(77), Z(90)
+- **Position 1**: Must be numeric digit (0-9, ASCII 48-57). Examples: 0(48), 5(53), 9(57)
+- **Position 2**: Must be special symbol (!-/, ASCII 33-47). Examples: !(33), #(35), /(47)
+- **Position 3**: Checksum validation. Algorithm: `checksum = ((pos0 + pos1 + pos2) % 26) + 65`. Must equal calculated checksum character (uppercase letter A-Z)
+
+Initial state: serialInput = "" (empty key). Target: Valid 4-character key satisfying all constraints
+
+**Real-World**: StarCraft CD-KEY validates 13 digits with modulo arithmetic at each position. Quake III Arena uses similar position-specific validation. Windows product keys exclude ambiguous characters (O/0, I/1/l) to prevent typos. 1990s shareware used simple checksums (sum of ASCII values mod N). Modern systems layer local validation with online server checks.
+
+**Solution Approach 1 (Manual Key Generation - Keygen Method)**:
+1. **Understand constraints** by reading level description or using Debugger
+2. **Generate Position 0**: Pick any uppercase letter (A-Z)
+   - Example: 'M' (ASCII 77)
+3. **Generate Position 1**: Pick any digit (0-9)
+   - Example: '5' (ASCII 53)
+4. **Generate Position 2**: Pick any symbol from range (!-/)
+   - Example: '#' (ASCII 35)
+5. **Calculate Position 3 checksum**:
+   - Sum positions: 77 + 53 + 35 = 165
+   - Modulo 26: 165 % 26 = 9 (remainder when divided by 26)
+   - Add 65: 9 + 65 = 74 (maps to uppercase letter range)
+   - Result: 74 = 'J' (ASCII)
+6. **Craft key**: "M5#J"
+7. Use **Memory Scanner** to set `serialInput` = "M5#J"
+8. All 4 constraints turn GREEN → Level complete
+
+**Solution Approach 2 (Debugger Analysis - Reverse Engineering)**:
+1. Open **ExploitWorkshop > Debugger** tab
+2. Observe 4 validation sequences:
+   - Position 0: `CMP AL, 65; JL fail; CMP AL, 90; JG fail` (checks 65 ≤ char ≤ 90)
+   - Position 1: `CMP AL, 48; JL fail; CMP AL, 57; JG fail` (checks 48 ≤ char ≤ 57)
+   - Position 2: `CMP AL, 33; JL fail; CMP AL, 47; JG fail` (checks 33 ≤ char ≤ 47)
+   - Position 3: `ADD AL,[pos0]; ADD AL,[pos1]; ADD AL,[pos2]; MOD 26; ADD 65; CMP` (checksum calculation)
+3. Understand checksum algorithm from assembly
+4. Open **System Monitor > C_Solver** tab to see constraint status
+5. Use **Hex Editor** to view/edit serialInput bytes directly
+6. Craft valid key satisfying all constraints
+
+**Solution Approach 3 (Trial and Error with Feedback)**:
+1. Use **Memory Scanner** to set `serialInput` to test values
+2. Try "AAAA" - Position 0 passes (A=65), others fail
+3. Try "A0!A" - Positions 0-2 pass, position 3 fails (checksum wrong)
+4. Calculate checksum: 65 + 48 + 33 = 146. 146 % 26 = 16. 16 + 65 = 81 = 'Q'
+5. Try "A0!Q" - All constraints pass ✓
+6. Level complete
+
+**Key Concepts**:
+- **Serial key algorithms**: Multi-constraint validation preventing random key generation
+- **Character type validation**: isalpha/isdigit/issymbol checks (position-specific rules)
+- **Checksum algorithms**: Derived values preventing brute force (last char computed from previous chars)
+- **Modulo arithmetic**: Wraparound to map sum into valid character range (mod 26 → 26 letters)
+- **ASCII ranges**: Understanding character encodings (65-90=uppercase, 48-57=digits, 33-47=symbols)
+- **Keygen development**: Reverse engineering validation to generate unlimited valid keys
+- **Constraint satisfaction**: All rules must pass atomically (partial validation = failure)
+
+**Checksum Algorithm Explained**:
+```
+Checksum = ((Position0_ASCII + Position1_ASCII + Position2_ASCII) MOD 26) + 65
+
+Why MOD 26? 
+- Maps sum to range [0-25] (26 possible values)
+- Adding 65 converts to uppercase letters (A=65 to Z=90)
+
+Example: Key "M5#?"
+- Position 0: M = 77 (ASCII)
+- Position 1: 5 = 53 (ASCII)
+- Position 2: # = 35 (ASCII)
+- Sum: 77 + 53 + 35 = 165
+- Modulo 26: 165 / 26 = 6 remainder 9
+- 165 % 26 = 9
+- Add 65: 9 + 65 = 74
+- ASCII 74 = 'J'
+- Valid key: "M5#J"
+```
+
+**Assembly Validation Patterns**:
+
+**Position 0 - Uppercase Letter Check**:
+```assembly
+; Validate position 0 is uppercase letter (A-Z, 65-90)
+mov al, [key_ptr]          ; Load first character into AL register
+cmp al, 65                 ; Compare with 'A' (65)
+jl invalid_key             ; Jump if less than 65 (not uppercase)
+cmp al, 90                 ; Compare with 'Z' (90)
+jg invalid_key             ; Jump if greater than 90 (not uppercase)
+mov [POS0_VALID], 1        ; Set validation flag to PASS
+```
+
+**Position 1 - Digit Check**:
+```assembly
+; Validate position 1 is digit (0-9, 48-57)
+mov al, [key_ptr + 1]      ; Load second character
+cmp al, 48                 ; Compare with '0' (48)
+jl invalid_key             ; Jump if less than 48
+cmp al, 57                 ; Compare with '9' (57)
+jg invalid_key             ; Jump if greater than 57
+mov [POS1_VALID], 1        ; Set validation flag to PASS
+```
+
+**Position 2 - Symbol Check**:
+```assembly
+; Validate position 2 is symbol (!-/, 33-47)
+mov al, [key_ptr + 2]      ; Load third character
+cmp al, 33                 ; Compare with '!' (33)
+jl invalid_key             ; Jump if less than 33
+cmp al, 47                 ; Compare with '/' (47)
+jg invalid_key             ; Jump if greater than 47
+mov [POS2_VALID], 1        ; Set validation flag to PASS
+```
+
+**Position 3 - Checksum Validation**:
+```assembly
+; Calculate and validate checksum
+xor eax, eax               ; Clear EAX register
+mov al, [key_ptr]          ; Load position 0
+add al, [key_ptr + 1]      ; Add position 1
+add al, [key_ptr + 2]      ; Add position 2
+; Now AL contains sum of first 3 characters
+
+xor edx, edx               ; Clear EDX (for DIV remainder)
+mov ecx, 26                ; Divisor = 26 (for modulo)
+div ecx                    ; Divide EAX by ECX, remainder in EDX
+; EDX now contains (sum % 26)
+
+add dl, 65                 ; Add 65 to map to uppercase letter
+; DL now contains expected checksum character
+
+cmp dl, [key_ptr + 3]      ; Compare with actual position 3
+jne invalid_key            ; Jump if not equal (checksum mismatch)
+mov [POS3_CKSUM], 1        ; Set validation flag to PASS
+```
+
+**Real-World CD-KEY Examples**:
+
+**Example 1: StarCraft CD-KEY (Blizzard Entertainment)**
+```
+Format: 13 digits (e.g., 1234-567890-123)
+Algorithm:
+- Each digit position has modulo constraint
+- Position N must satisfy: digit % prime[N] == expected[N]
+- Prime numbers used as divisors for each position
+- Weighted checksum at end (last 2 digits derived from first 11)
+
+Cracking: Reverse engineer algorithm from game executable
+Keygen: Generate first 11 digits randomly, calculate last 2 digits
+Result: Unlimited valid CD-KEYs
+```
+
+**Example 2: Quake III Arena Serial Key**
+```
+Format: XXXX-XXXX-XXXX-XXXX (16 characters, 4 groups)
+Algorithm:
+- Characters limited to specific set (no ambiguous chars)
+- Each group has position-specific validation
+- Cross-group checksum relationships
+- Last segment derived from first 3 segments
+
+Keygen approach:
+1. Generate random valid characters for first 3 groups
+2. Calculate checksum for 4th group using algorithm
+3. Result: Valid serial key
+```
+
+**Example 3: Windows Product Key (Microsoft)**
+```
+Format: XXXXX-XXXXX-XXXXX-XXXXX-XXXXX (25 characters)
+Character set: Excludes O, I, L, S (ambiguous with 0, 1, 7, 5)
+Algorithm:
+- Digital Product ID embedded in key
+- Check digits for error detection
+- Product family encoded in specific positions
+- Online activation required (local validation insufficient)
+
+Evolution: Modern keys phone home to Microsoft servers
+- Local validation only checks format
+- Server validates against database (prevents keygens)
+- Hardware binding (one key = one machine)
+```
+
+**How to Write a Keygen**:
+Keygens reverse CD-KEY validation to generate unlimited keys:
+
+1. **Disassemble target software** (IDA Pro, Ghidra, x64dbg)
+2. **Locate validation routine** (search for error messages, success branches)
+3. **Reverse engineer algorithm**:
+   - Identify character type constraints (CMP instructions)
+   - Extract checksum formula (ADD/DIV/MOD patterns)
+   - Understand position relationships
+4. **Implement generator**:
+   ```c
+   // Example keygen for our level
+   void generate_cd_key(char* output) {
+       // Position 0: Random uppercase letter
+       output[0] = 'A' + (rand() % 26);  // A-Z
+       
+       // Position 1: Random digit
+       output[1] = '0' + (rand() % 10);  // 0-9
+       
+       // Position 2: Random symbol
+       const char symbols[] = "!\"#$%&'()*+,-./";
+       output[2] = symbols[rand() % 15];  // !-/
+       
+       // Position 3: Calculate checksum
+       int sum = output[0] + output[1] + output[2];
+       output[3] = ((sum % 26) + 65);  // Checksum algorithm
+       
+       output[4] = '\0';  // Null terminator
+   }
+   ```
+5. **Generate keys**: Run keygen to produce unlimited valid serials
+
+**Why Keygens Work**:
+- Local validation has no secret (algorithm visible in executable)
+- Math is reversible (given constraints, calculate valid key)
+- No server verification (offline games can't check database)
+
+**Why Keygens Stopped Working**:
+Modern software defeats keygens via:
+- **Online activation**: Local validation + server database check
+- **Hardware binding**: Key tied to machine ID, can't transfer
+- **Time-limited checks**: Software phones home periodically
+- **Key revocation**: Stolen/leaked keys blacklisted server-side
+- **Obfuscation**: Hide validation logic (VMProtect, Themida)
+
+**Tools Used in This Level**:
+- **ExploitWorkshop > Debugger**: Analyze validation assembly (4 CMP sequences visible)
+- **System Monitor > C_Solver**: View constraint satisfaction status (which positions passing/failing)
+- **Memory Scanner**: Modify `serialInput` to test keys
+- **Hex Editor**: View/edit serial key bytes directly (helpful for understanding ASCII values)
+
+**Valid Example Keys**:
+Try these in Memory Scanner to pass the level:
+- "A0!F" (65+48+33=146, 146%26=16, 16+65=81='Q'... wait that's wrong)
+
+Let me recalculate valid keys:
+- "A0!F": 65+48+33=146, 146%26=16, 16+65=81='Q' (so valid key is "A0!Q")
+- "M5#J": 77+53+35=165, 165%26=9, 9+65=74='J' ✓
+- "Z9/N": 90+57+47=194, 194%26=12, 12+65=77='M' (so valid key is "Z9/M")
+- "B3$E": 66+51+36=153, 153%26=23, 23+65=88='X' (so valid key is "B3$X")
+
+**Practice Challenge**:
+Generate 5 valid CD-KEYs using the algorithm:
+1. Pick any uppercase letter (A-Z)
+2. Pick any digit (0-9)
+3. Pick any symbol (!-/)
+4. Calculate checksum: `((sum % 26) + 65)`
+
+---
+
 ## Phase IV: Agents (Levels 25-30)
 **Theme**: Anti-Cheat & Evasion - Fighting back against defenses
 

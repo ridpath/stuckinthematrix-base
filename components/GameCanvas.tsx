@@ -3092,6 +3092,202 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    // Level 23: Serial Key Algorithm - The Keygen Challenge
+    if (gameState.level === 23) {
+      const keyX = 90, keyY = 30;
+      
+      const input = gameState.serialInput || "";
+      const pos0Valid = gameState.health === 1;
+      const pos1Valid = gameState.ammo === 1;
+      const pos2Valid = gameState.score === 1;
+      const pos3Valid = gameState.sortValue1 === 1;
+      const allValid = pos0Valid && pos1Valid && pos2Valid && pos3Valid;
+      
+      // Title
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allValid ? '[ SERIAL KEY VALIDATED - SOFTWARE ACTIVATION GRANTED ]' : '[ INVALID KEY - CONSTRAINT VALIDATION FAILED ]',
+        400,
+        keyY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 620, boxHeight = 235;
+      const boxX = keyX, boxY = keyY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allValid ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Header
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('CD-KEY VALIDATOR - 4-POSITION CONSTRAINT SATISFACTION', boxX + 8, boxY + 13);
+      
+      // Current serial key display
+      const keyDisplayY = boxY + 35;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(boxX + 15, keyDisplayY, boxWidth - 30, 28);
+      ctx.strokeStyle = allValid ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(boxX + 15, keyDisplayY, boxWidth - 30, 28);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('CURRENT KEY:', boxX + 25, keyDisplayY + 12);
+      
+      const displayKey = input.padEnd(4, '_');
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(`[ ${displayKey.split('').join(' ')} ]`, boxX + 180, keyDisplayY + 16);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      ctx.fillText(`Length: ${input.length}/4`, boxX + 420, keyDisplayY + 12);
+      if (input.length > 0) {
+        const bytes = input.split('').map(c => `0x${c.charCodeAt(0).toString(16).toUpperCase()}`).join(' ');
+        ctx.fillText(`Bytes: ${bytes}`, boxX + 420, keyDisplayY + 22);
+      }
+      
+      // Four position validators
+      const posStartY = keyDisplayY + 40;
+      const posHeight = 36;
+      
+      const drawPosition = (y: number, posNum: number, constraint: string, currentChar: string, ascii: number, valid: boolean, assembly: string) => {
+        const posColor = valid ? '#22c55e' : '#ef4444';
+        
+        // Position box
+        ctx.fillStyle = valid ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+        ctx.fillRect(boxX + 15, y, boxWidth - 30, posHeight);
+        ctx.strokeStyle = posColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX + 15, y, boxWidth - 30, posHeight);
+        
+        // Position badge
+        ctx.fillStyle = posColor;
+        ctx.fillRect(boxX + 15, y, 50, 16);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(`POS ${posNum}`, boxX + 22, y + 11);
+        
+        // Constraint description
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '8px monospace';
+        ctx.fillText(constraint, boxX + 75, y + 11);
+        
+        // Current character
+        ctx.fillStyle = posColor;
+        ctx.font = 'bold 11px monospace';
+        const charDisplay = currentChar || '?';
+        ctx.fillText(`Char: '${charDisplay}'`, boxX + 25, y + 27);
+        
+        // ASCII value
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '8px monospace';
+        if (ascii > 0) {
+          ctx.fillText(`ASCII: ${ascii} (0x${ascii.toString(16).toUpperCase()})`, boxX + 105, y + 27);
+        }
+        
+        // Assembly pattern
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText(assembly, boxX + 280, y + 11);
+        
+        // Status
+        ctx.fillStyle = posColor;
+        ctx.font = 'bold 8px monospace';
+        const status = valid ? '✓ VALID' : '✗ FAIL';
+        ctx.fillText(status, boxX + 540, y + 11);
+        
+        // Progress bar
+        if (valid) {
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(boxX + 25, y + 32, boxWidth - 60, 2);
+        }
+      };
+      
+      // Position 0: Uppercase letter
+      let posY = posStartY;
+      const c0 = input.length > 0 ? input[0] : '';
+      const a0 = input.length > 0 ? input.charCodeAt(0) : 0;
+      drawPosition(
+        posY,
+        0,
+        'TYPE: Uppercase Letter (A-Z, ASCII 65-90)',
+        c0,
+        a0,
+        pos0Valid,
+        'ASM: CMP AL,65; JL fail; CMP AL,90; JG fail'
+      );
+      
+      // Position 1: Digit
+      posY += posHeight + 3;
+      const c1 = input.length > 1 ? input[1] : '';
+      const a1 = input.length > 1 ? input.charCodeAt(1) : 0;
+      drawPosition(
+        posY,
+        1,
+        'TYPE: Numeric Digit (0-9, ASCII 48-57)',
+        c1,
+        a1,
+        pos1Valid,
+        'ASM: CMP AL,48; JL fail; CMP AL,57; JG fail'
+      );
+      
+      // Position 2: Symbol
+      posY += posHeight + 3;
+      const c2 = input.length > 2 ? input[2] : '';
+      const a2 = input.length > 2 ? input.charCodeAt(2) : 0;
+      drawPosition(
+        posY,
+        2,
+        'TYPE: Symbol (!-/, ASCII 33-47)',
+        c2,
+        a2,
+        pos2Valid,
+        'ASM: CMP AL,33; JL fail; CMP AL,47; JG fail'
+      );
+      
+      // Position 3: Checksum
+      posY += posHeight + 3;
+      const c3 = input.length > 3 ? input[3] : '';
+      const a3 = input.length > 3 ? input.charCodeAt(3) : 0;
+      let checksumDesc = 'CHECKSUM: ((pos0+pos1+pos2) % 26) + 65';
+      if (input.length >= 3) {
+        const expected = ((a0 + a1 + a2) % 26) + 65;
+        checksumDesc += ` = ${String.fromCharCode(expected)} (${expected})`;
+      }
+      drawPosition(
+        posY,
+        3,
+        checksumDesc,
+        c3,
+        a3,
+        pos3Valid,
+        'ASM: ADD AL,[pos0]; ADD AL,[pos1]; ADD AL,[pos2]; MOD 26; ADD 65'
+      );
+      
+      // Tool tip
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = '8px monospace';
+      const tipStatus = allValid
+        ? 'CD-KEY validation complete → All constraints satisfied → Keygen algorithm reversed → Software activation granted'
+        : 'Use Debugger (ExploitWorkshop) to analyze validation assembly → Use System Monitor > C_Solver for constraint status → Example valid key: M5#J';
+      ctx.fillText(tipStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';
