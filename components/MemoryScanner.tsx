@@ -314,8 +314,9 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       </div>
       <div className="p-4 bg-gradient-to-r from-zinc-900/60 via-cyan-900/20 to-zinc-900/60 border-b border-cyan-800/50 grid grid-cols-4 gap-4 items-end backdrop-blur-sm">
         <div className="flex flex-col gap-1.5">
-          <label className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Value Type</label>
-          <select value={valueType} onChange={(e) => setValueType(e.target.value as ValueType)}
+          <label htmlFor="valueType" className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Value Type</label>
+          <select id="valueType" name="valueType" value={valueType} onChange={(e) => setValueType(e.target.value as ValueType)}
+            aria-label="Value Type Selector"
             className="bg-black/80 border border-cyan-800/50 text-[10px] text-cyan-400 p-2 rounded outline-none focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(0,255,255,0.3)] transition-all">
             <option value="4byte">4-Byte Integer</option>
             <option value="float">Float (Decimal)</option>
@@ -323,8 +324,9 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Scan Type</label>
-          <select value={scanType} onChange={(e) => setScanType(e.target.value as ScanType)}
+          <label htmlFor="scanType" className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Scan Type</label>
+          <select id="scanType" name="scanType" value={scanType} onChange={(e) => setScanType(e.target.value as ScanType)}
+            aria-label="Scan Type Selector"
             className="bg-black/80 border border-cyan-800/50 text-[10px] text-cyan-400 p-2 rounded outline-none focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(0,255,255,0.3)] transition-all">
             <option value="exact">Exact Value</option>
             <option value="increased">Increased Value</option>
@@ -333,8 +335,9 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Value</label>
-          <input type="text" value={searchValue} onChange={(e) => setSearchValue(e.target.value)} disabled={scanType !== 'exact'}
+          <label htmlFor="searchValue" className="text-[7px] text-cyan-500 uppercase font-black tracking-widest">Value</label>
+          <input id="searchValue" name="searchValue" type="text" value={searchValue} onChange={(e) => setSearchValue(e.target.value)} disabled={scanType !== 'exact'}
+            aria-label="Search Value Input"
             className="bg-black/80 border border-cyan-800/50 rounded px-3 py-2 text-xs text-cyan-300 focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(0,255,255,0.3)] outline-none disabled:opacity-20 transition-all" placeholder="(blank = show all)"/>
         </div>
         <div className="flex gap-2">
