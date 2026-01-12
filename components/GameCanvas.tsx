@@ -1104,7 +1104,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
 
     // 13. XOR Cipher Visualization (Level 12)
     if (gameState.level === 12) {
-      const cryptoX = 150, cryptoY = 80;
+      const cryptoX = 200, cryptoY = 50;
       const xorKey = gameState.score; // XOR_KEY
       const isDecrypted = xorKey === 0;
       const encryptedValue = 720; // Exit portal X position (target)
@@ -1112,18 +1112,18 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       
       // Title
       ctx.fillStyle = isDecrypted ? '#22c55e' : '#ef4444';
-      ctx.font = 'bold 11px monospace';
+      ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
       ctx.fillText(
         isDecrypted ? '[ CIPHER COLLAPSED - IDENTITY TRANSFORMATION ]' : '[ XOR ENCRYPTION ACTIVE - COORDINATES OBFUSCATED ]',
-        400,
-        cryptoY - 20
+        500,
+        cryptoY - 15
       );
       ctx.textAlign = 'left';
       
       // Main container
-      const boxWidth = 500, boxHeight = 160;
-      const boxX = 150, boxY = cryptoY;
+      const boxWidth = 450, boxHeight = 140;
+      const boxX = 275, boxY = cryptoY;
       
       // Container with glow
       ctx.shadowBlur = 15;
@@ -1137,15 +1137,15 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
       
       // Left panel: Encrypted State
-      const leftPanelX = boxX + 15;
-      const leftPanelY = boxY + 25;
-      const panelWidth = 140;
+      const leftPanelX = boxX + 10;
+      const leftPanelY = boxY + 20;
+      const panelWidth = 120;
       
       ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
-      ctx.fillRect(leftPanelX, leftPanelY, panelWidth, 110);
+      ctx.fillRect(leftPanelX, leftPanelY, panelWidth, 100);
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 1;
-      ctx.strokeRect(leftPanelX, leftPanelY, panelWidth, 110);
+      ctx.strokeRect(leftPanelX, leftPanelY, panelWidth, 100);
       
       // Encrypted panel header
       ctx.fillStyle = '#fee2e2';
@@ -1179,8 +1179,8 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.fillText(isDecrypted ? '(EXPOSED)' : '(PROTECTED)', leftPanelX + 5, leftPanelY + 102);
       
       // Center: XOR operation
-      const centerX = leftPanelX + panelWidth + 25;
-      const centerY = leftPanelY + 35;
+      const centerX = leftPanelX + panelWidth + 20;
+      const centerY = leftPanelY + 30;
       
       ctx.fillStyle = isDecrypted ? '#22c55e' : '#f59e0b';
       ctx.font = 'bold 14px monospace';
@@ -1204,14 +1204,14 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.fillText(isDecrypted ? '✓ NULL' : '○ ACTIVE', centerX - 10, centerY + 58);
       
       // Right panel: Decrypted Result
-      const rightPanelX = centerX + 50;
+      const rightPanelX = centerX + 45;
       const rightPanelY = leftPanelY;
       
       ctx.fillStyle = isDecrypted ? 'rgba(34, 197, 94, 0.3)' : 'rgba(113, 113, 122, 0.2)';
-      ctx.fillRect(rightPanelX, rightPanelY, panelWidth, 110);
+      ctx.fillRect(rightPanelX, rightPanelY, panelWidth, 100);
       ctx.strokeStyle = isDecrypted ? '#22c55e' : '#71717a';
       ctx.lineWidth = 1;
-      ctx.strokeRect(rightPanelX, rightPanelY, panelWidth, 110);
+      ctx.strokeRect(rightPanelX, rightPanelY, panelWidth, 100);
       
       // Decrypted panel header
       ctx.fillStyle = isDecrypted ? '#22c55e' : '#9ca3af';
@@ -1254,13 +1254,13 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       // Bottom formula display
       ctx.textAlign = 'center';
       ctx.fillStyle = isDecrypted ? '#22c55e' : '#f59e0b';
-      ctx.font = '9px monospace';
+      ctx.font = '8px monospace';
       ctx.fillText(
         isDecrypted 
-          ? `${encryptedValue} ⊕ 0x00 = ${encryptedValue} → XOR Identity: A ⊕ 0 = A (Cipher collapsed)` 
-          : `${encryptedValue} ⊕ 0x${xorKey.toString(16).toUpperCase()} = ${decryptedValue} → Coordinates obfuscated by XOR encryption`,
-        400,
-        boxY + boxHeight + 20
+          ? `${encryptedValue} ⊕ 0x00 = ${encryptedValue} → XOR Identity: A ⊕ 0 = A` 
+          : `${encryptedValue} ⊕ 0x${xorKey.toString(16).toUpperCase()} = ${decryptedValue} → Coordinates obfuscated`,
+        500,
+        boxY + boxHeight + 18
       );
       ctx.textAlign = 'left';
     }
