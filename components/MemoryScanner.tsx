@@ -258,7 +258,14 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          // We pass special key 'archiveMemory' which App.tsx must handle
          onApplyHack('archiveMemory', newArchiveMem);
       } else {
-         onApplyHack(item.key, newVal);
+         // Special handling for pointer types (ESP, EIP, baseAddress) - convert to hex string format
+         if (item.type === 'pointer' || item.key === 'esp' || item.key === 'eip' || item.key === 'baseAddress') {
+            const hexValue = '0x' + Math.floor(newVal).toString(16).toUpperCase().padStart(8, '0');
+            console.log('[MEMORY SCANNER] Pointer update:', item.key, newVal, '→', hexValue);
+            onApplyHack(item.key, hexValue);
+         } else {
+            onApplyHack(item.key, newVal);
+         }
       }
   };
 
