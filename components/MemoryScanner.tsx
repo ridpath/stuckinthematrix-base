@@ -124,13 +124,19 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          // Read from archiveMemory
          const val = gameState.archiveMemory[target.key];
          if (typeof val === 'boolean') return val ? 1 : 0;
-         return val as number;
+         if (typeof val === 'number') return val;
+         return 0; // Default for undefined
       } else {
          // Read from main game state
          if (target.type === 'pointer') return parseInt(gameState.baseAddress, 16);
          const val = gameState[target.key as keyof GameState];
          if (typeof val === 'boolean') return val ? 1 : 0;
          if (typeof val === 'string' && target.key === 'baseAddress') return parseInt(val, 16);
+         if (typeof val === 'number') return val;
+         if (typeof val === 'undefined') {
+           console.warn(`[MemoryScanner] Undefined value for key: ${target.key}, returning 0`);
+           return 0;
+         }
          return val as number;
       }
     }
@@ -187,9 +193,11 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         : allMappedAddresses;
 
       console.log('[SCAN DEBUG] Scanning for:', valToFind, 'Type:', valueType, 'ScanType:', scanType);
-      console.log('[SCAN DEBUG] Current ammo in gameState:', gameState.ammo);
+      console.log('[SCAN DEBUG] Current Level:', gameState.level);
+      console.log('[SCAN DEBUG] Current playerX in gameState:', gameState.playerX);
       console.log('[SCAN DEBUG] Pool size:', pool.length);
       
+      let debugCounter = 0;
       const results = pool.filter(addr => {
         const target = virtualMemoryMap[addr];
         if (!target) return false;
@@ -208,9 +216,15 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         
         if (!typeMatch) return false;
         
-        // Debug ammo specifically
-        if (target.key === 'ammo') {
-          console.log('[SCAN DEBUG] Found ammo at address:', addr, 'Value:', currentVal, 'Looking for:', valToFind);
+        // Debug playerX specifically on Level 2
+        if (target.key === 'playerX' && gameState.level === 2) {
+          console.log('[SCAN DEBUG] Found playerX at address:', addr, 'Value:', currentVal, 'Looking for:', valToFind, 'Match:', Math.abs(currentVal - valToFind) < 0.1);
+        }
+        
+        // Debug first few matches
+        if (debugCounter < 5 && valueType === 'float') {
+          console.log(`[SCAN DEBUG] Float target: ${target.key} at ${addr}, value: ${currentVal}, match: ${Math.abs(currentVal - valToFind) < 0.1}`);
+          debugCounter++;
         }
 
         switch (scanType) {
