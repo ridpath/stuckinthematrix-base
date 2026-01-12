@@ -183,13 +183,21 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Find the heap allocation table. It is an array of objects. Your task: make that array empty. Length = 0.', correctApproach: false };
       },
       11: (k, o, n, s) => {
-        if (k === 'isAdmin' && n === true) {
-          return { success: true, feedback: 'Firewall activated - Connection terminated!', correctApproach: true };
+        if (k === 'isAdmin') {
+          if (n === true) {
+            return { success: true, feedback: 'The gate closes. The bit flips. FIREWALL_STATUS: ACTIVE. Packets from 192.168.1.50 die at the threshold. The uplink... severed.', correctApproach: true };
+          } else if (o === true && n === false) {
+            return { success: false, feedback: 'You opened the firewall. The connection resumes. This is the wrong direction. Close the gate - set to TRUE, not FALSE.', correctApproach: false };
+          }
+          return { success: false, feedback: 'FIREWALL_STATUS remains disabled. The packets flow unimpeded. You must activate the firewall - flip the bit to TRUE.', correctApproach: false };
         }
         if (k === 'packets') {
-          return { success: false, feedback: 'Do not modify packets - toggle the firewall flag instead.', correctApproach: false };
+          return { success: false, feedback: 'Packets are the symptom, not the disease. Do not modify the traffic stream. Modify the filter that permits it. Find FIREWALL_STATUS.', correctApproach: false };
         }
-        return { success: false, feedback: 'Enable FIREWALL_STATUS (isAdmin) to block malicious traffic.', correctApproach: false };
+        if (k === 'baseAddress' || k === 'health' || k === 'playerX') {
+          return { success: false, feedback: 'You manipulate the wrong memory. The connection flows through FIREWALL_STATUS at offset 0x300. Find the boolean. Activate it.', correctApproach: false };
+        }
+        return { success: false, feedback: 'The firewall is a permission bit. Locate FIREWALL_STATUS. While false, packets pass. Set true, and the boundary hardens. The link dies.', correctApproach: false };
       },
       12: (k, o, n, s) => {
         if (k === 'score' && n === 0) {

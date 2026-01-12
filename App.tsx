@@ -426,6 +426,7 @@ const App: React.FC = () => {
               sortValue3: 0,
               doorLocked: true,
               mutexLocked: true,
+              isAdmin: false,
               // Apply new level's initial state
               ...nextLvl.initialState,
               health: nextLvl.initialState?.health ?? 100,

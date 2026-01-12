@@ -917,21 +917,297 @@ The Janitor speaks:
 
 ---
 
-### Levels 11-15: Advanced Structures
+### Level 11: Packet Filtering - Severing the Uplink
+
+**Objective**: Activate firewall to block malicious traffic from 192.168.1.50
+
+**Concept**: Firewalls are stateful packet filters that sit at network boundaries and inspect every TCP/UDP/ICMP packet passing through. For each packet, the firewall evaluates rules and makes a decision: **ACCEPT** (allow through), **DROP** (silently discard), or **REJECT** (discard and notify sender). Modern firewalls perform Deep Packet Inspection (DPI) - examining not just IP headers but also payload content to detect threats. Intrusion Detection Systems (IDS) passively monitor traffic patterns; Intrusion Prevention Systems (IPS) actively block threats in real-time.
+
+**Real-World Context**:
+- **Enterprise Networks**: iptables/nftables on Linux, Windows Firewall, Cisco ASA, Palo Alto firewalls protect corporate networks
+- **C&C Communication**: Malware maintains persistent connections to Command & Control servers for remote control
+- **Data Exfiltration**: Attackers use outbound connections to steal data - firewalls must block these
+- **DDoS Mitigation**: Firewalls drop packets from known attackers before they reach servers
+- **Network Segmentation**: Firewalls isolate sensitive networks (e.g., payment systems, medical records)
+
+**What You See**:
+- **RED state** (firewall disabled): 
+  - Packet flowing from 192.168.1.50 → Local
+  - Arrow shows active connection
+  - Warning: "FIREWALL: DISABLED - UPLINK ACTIVE"
+  - Status: "FIREWALL_STATUS = FALSE → C&C server maintains connection"
+- **GREEN state** (firewall active):
+  - Packet blocked with **X mark** on connection
+  - Status: "FIREWALL: ACTIVE - CONNECTION DROPPED"
+  - "✓ BLOCKED" indicator
+  - "FIREWALL_STATUS = TRUE → All packets dropped"
+
+**The Problem**: A malicious TCP connection from 192.168.1.50 is active. The firewall exists but is **DISABLED** (FIREWALL_STATUS = false). You must activate it to sever the connection.
+
+---
+
+#### **Why Firewalls Matter**
+
+In real networks, firewalls are the **first line of defense**:
+
+```bash
+# Linux iptables example - block specific IP
+iptables -A INPUT -s 192.168.1.50 -j DROP
+
+# View current rules
+iptables -L -v -n
+
+# Windows Firewall (PowerShell)
+New-NetFirewallRule -DisplayName "Block C&C" -Direction Inbound -RemoteAddress 192.168.1.50 -Action Block
+```
+
+**Without a firewall**:
+- Malware can exfiltrate data freely
+- Attackers maintain remote access indefinitely
+- Lateral movement within networks is trivial
+- DDoS attacks hit servers directly
+
+**With a firewall**:
+- Only whitelisted IPs/ports can connect
+- Suspicious traffic is logged and dropped
+- Attackers are isolated at network boundaries
+- Defense-in-depth strategy (multiple security layers)
+
+---
+
+#### **Method 1: Memory Scanner (Recommended)**
+
+**Step-by-Step**:
+1. **Open Memory Scanner** from toolbar
+2. Click **"First Scan"** (scan all memory)
+3. Look for **`FIREWALL_STATUS`** in results:
+   - Label: `FIREWALL_STATUS`
+   - Address: `0x00401300`
+   - Type: `Boolean`
+   - Current value: **`0`** (false - firewall disabled)
+4. Click **[Watch]** to add to Active Cheat Table
+5. In Active Cheat Table, check the **checkbox** next to FIREWALL_STATUS
+6. This sets it to **TRUE (1)**
+
+**What Happens**:
+- Console logs: `[MEMORY SCANNER] Updating memory: isAdmin → true`
+- Packet visualization changes from **flowing** to **BLOCKED**
+- Red **X mark** appears on connection arrow
+- Title changes: "FIREWALL: ACTIVE - CONNECTION DROPPED"
+- Firewall rule box shows: "Status: ACTIVE | Action: DROP | ✓ BLOCKED"
+- AI Tutor feedback: *"The gate closes. The bit flips. FIREWALL_STATUS: ACTIVE. Packets from 192.168.1.50 die at the threshold. The uplink... severed."*
+- Level objective met!
+
+---
+
+#### **Method 2: Hex Editor**
+
+**Step-by-Step**:
+1. **Open Hex Editor** from toolbar
+2. **Navigate to offset 0x300** (FIREWALL_STATUS)
+3. **Double-click the byte** at 0x300
+4. **Enter new value**: `01` (TRUE - firewall active)
+5. **Press Enter** to apply
+
+**What the Memory Looks Like**:
+```
+Offset   | Bytes (Before)  | Interpretation
+---------|-----------------|----------------
+0x300    | 00              | FIREWALL_STATUS = false (packets accepted)
+
+Offset   | Bytes (After)   | Interpretation
+---------|-----------------|----------------
+0x300    | 01              | FIREWALL_STATUS = true (packets dropped)
+```
+
+---
+
+#### **Understanding Firewall Rules**
+
+**Firewall Decision Process**:
+```
+1. Packet arrives at network interface
+2. Kernel extracts headers: Source IP, Dest IP, Protocol, Port
+3. Firewall evaluates rules in order (first match wins):
+   - Rule 1: ACCEPT packets from 10.0.0.0/8 (internal network)
+   - Rule 2: DROP packets from 192.168.1.50 (known C&C)
+   - Rule 3: ACCEPT packets to port 80/443 (web traffic)
+   - Rule 4: DROP all other packets (default deny)
+4. Action taken: ACCEPT, DROP, or REJECT
+```
+
+**Stateful vs Stateless**:
+- **Stateless**: Each packet evaluated independently (fast but dumb)
+- **Stateful**: Tracks connection state (slower but smarter - knows if packet is part of established connection)
+
+---
+
+#### **Real-World Firewall Technologies**
+
+**1. iptables/nftables (Linux)**:
+```bash
+# View current firewall rules
+sudo iptables -L -v -n
+
+# Block specific IP
+sudo iptables -A INPUT -s 192.168.1.50 -j DROP
+
+# Allow SSH only from specific subnet
+sudo iptables -A INPUT -p tcp --dport 22 -s 10.0.0.0/8 -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22 -j DROP
+
+# Save rules
+sudo iptables-save > /etc/iptables/rules.v4
+```
+
+**2. Windows Firewall**:
+```powershell
+# Block IP via PowerShell
+New-NetFirewallRule -DisplayName "Block C&C Server" `
+  -Direction Inbound -RemoteAddress 192.168.1.50 -Action Block
+
+# View active rules
+Get-NetFirewallRule | Where-Object {$_.Enabled -eq 'True'}
+```
+
+**3. Cisco ASA (Enterprise)**:
+```
+! Block traffic from specific network
+access-list OUTSIDE_IN deny ip 192.168.1.0 255.255.255.0 any
+
+! Allow HTTPS only
+access-list OUTSIDE_IN permit tcp any any eq 443
+access-list OUTSIDE_IN deny ip any any
+```
+
+**4. Palo Alto (Next-Gen Firewall)**:
+- Application-aware filtering (blocks "Facebook" not just ports)
+- User-based rules (different policies per user/group)
+- Threat prevention (IPS, antivirus, anti-spyware built-in)
+- SSL/TLS decryption (inspect encrypted traffic)
+
+---
+
+#### **Deep Packet Inspection (DPI)**
+
+Modern firewalls don't just look at headers - they inspect **payload content**:
+
+**Example**: Blocking SQL injection attempts
+```
+HTTP Request:
+GET /login.php?user=admin' OR '1'='1 HTTP/1.1
+
+DPI Firewall:
+- Detects SQL injection pattern (' OR '1'='1)
+- Matches signature in threat database
+- Drops packet before it reaches web server
+- Logs attack attempt for SIEM analysis
+```
+
+**DPI Use Cases**:
+- **Malware Detection**: Scan file downloads for virus signatures
+- **Data Loss Prevention (DLP)**: Block outbound traffic containing SSNs, credit cards
+- **Protocol Anomalies**: Detect HTTP traffic on non-standard ports (e.g., port 8080)
+- **Encrypted Traffic Analysis**: TLS fingerprinting to identify malicious clients
+
+---
+
+#### **IDS vs IPS**
+
+**Intrusion Detection System (IDS)**:
+- **Passive monitoring** - sniffs network traffic
+- Alerts on suspicious patterns (e.g., port scans, brute force)
+- Does NOT block traffic
+- Examples: Snort, Suricata, Zeek (Bro)
+
+**Intrusion Prevention System (IPS)**:
+- **Active blocking** - sits inline in network path
+- Drops malicious packets in real-time
+- Can introduce latency (must inspect every packet)
+- Examples: Snort (inline mode), Suricata, Cisco Firepower
+
+**Example Snort Rule**:
+```
+# Alert on SQL injection attempts
+alert tcp any any -> any 80 (msg:"SQL Injection Detected"; \
+  content:"' OR '1'='1"; nocase; sid:1000001;)
+
+# Block SSH brute force (>5 attempts in 60 seconds)
+alert tcp any any -> $HOME_NET 22 (msg:"SSH Brute Force"; \
+  flags:S; threshold:type both, track by_src, count 5, seconds 60; sid:1000002;)
+```
+
+---
+
+#### **Network Segmentation**
+
+Firewalls create **security zones** to isolate sensitive systems:
+
+```
+Internet ──────► [External Firewall] ──────► DMZ (Web Servers)
+                         │
+                         ├───────► Internal Network (Employee Workstations)
+                         │
+                         └───────► [Internal Firewall] ──────► Secure Zone (Database, Payment Systems)
+```
+
+**Rules**:
+- External → DMZ: Allow HTTP/HTTPS only
+- DMZ → Internal: DENY ALL (web servers can't access internal)
+- Internal → Secure: Allow only authorized apps on specific ports
+- Secure → External: DENY ALL (databases never talk to internet)
+
+---
+
+#### **Cryptic Hints (Gatekeeper Style)**
+
+The Gatekeeper speaks:
+- *"A firewall is not a wall - it is a decision. For every packet, a choice: pass or drop."*
+- *"The connection flows because permission flows. Revoke permission."*
+- *"While FIREWALL_STATUS is false, packets are welcomed. Set it true, and the gate closes."*
+- *"The server will scream into the void. Its packets will die at your threshold."*
+
+**Progressive Feedback**:
+- If you modify packets: *"Packets are the symptom, not the disease. Do not modify the traffic stream. Modify the filter that permits it. Find FIREWALL_STATUS."*
+- If you modify wrong memory: *"You manipulate the wrong memory. The connection flows through FIREWALL_STATUS at offset 0x300. Find the boolean. Activate it."*
+- If you SET firewall to TRUE: *"The gate closes. The bit flips. FIREWALL_STATUS: ACTIVE. Packets from 192.168.1.50 die at the threshold. The uplink... severed."*
+- If you SET firewall BACK to FALSE: *"You opened the firewall. The connection resumes. This is the wrong direction. Close the gate - set to TRUE, not FALSE."*
+
+---
+
+#### **Challenge Questions**
+
+1. **Why use DROP instead of REJECT?**
+   - DROP silently discards packets (attacker doesn't know firewall exists)
+   - REJECT sends ICMP "destination unreachable" (leaks firewall presence)
+   - Stealth vs politeness tradeoff
+
+2. **Can attackers bypass firewalls?**
+   - Yes! Techniques: tunneling over allowed protocols (DNS, ICMP), port hopping, domain fronting
+   - Advanced: encrypted C&C (HTTPS), domain generation algorithms (DGA)
+
+3. **What is "default deny" vs "default allow"?**
+   - **Default Deny**: Block everything, whitelist specific traffic (secure but requires maintenance)
+   - **Default Allow**: Allow everything, blacklist bad traffic (convenient but risky)
+
+4. **How do zero-day exploits evade firewalls?**
+   - Signature-based detection only catches **known** threats
+   - Zero-days have no signatures yet
+   - Defense: behavioral analysis, sandboxing, network segmentation
+
+5. **What is the OSI layer for firewalls?**
+   - **Layer 3-4** (Network/Transport): Traditional packet filtering (IP, TCP/UDP)
+   - **Layer 7** (Application): Next-gen firewalls (HTTP, DNS, SSL)
+
+---
+
+**AI Tutor Quote**: *"The link exists in memory as a boolean. While it is false, packets are welcomed. Set it true, and the gate closes. This is how networks are partitioned, how malware is contained, how exfiltration is stopped. Change the bit. Change the boundary."*
+
+---
+
+### Levels 12-15: Advanced Structures (Future Enhancement)
+
 **Objective**: Complex pointer chains, mutexes, data structures
-
-**Tools Needed**: Exploit Workshop (all tabs), Memory Editor, System Monitor
-
-**Walkthrough**:
-1. Level 11: Multi-level pointer dereferencing (follow chains deeper)
-2. Level 12: Mutex/lock manipulation (flip lock bits)
-3. Level 13: Network packet concepts (find packet data in memory)
-4. Level 14: Complex data structures (arrays, structs)
-5. Level 15: Advanced pointer challenges (pointer arithmetic)
-
-**Why it works**: Building on fundamentals to understand complex memory layouts.
-
-**AI Tutor Hint**: "The structure is a pattern imposed on chaos. See the pattern, modify the pattern."
 
 ---
 

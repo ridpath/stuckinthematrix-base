@@ -195,6 +195,28 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    if (gameState.level === 11 && gameState.isAdmin === true && prevGameState.current.isAdmin === false) {
+        floatingTextsRef.current.push({
+            x: gameState.playerX, y: gameState.playerY - 40,
+            text: "FIREWALL ACTIVE - UPLINK SEVERED",
+            life: 3.0, color: '#22c55e', vy: -0.2
+        });
+        // Add particle burst with firewall/block symbols
+        for(let i = 0; i < 20; i++) {
+            particlesRef.current.push({
+                x: gameState.playerX + 9,
+                y: gameState.playerY + 9,
+                vx: (Math.random() - 0.5) * 4,
+                vy: (Math.random() - 0.5) * 4,
+                life: 2.0,
+                color: '#22c55e',
+                char: '🛡',
+                size: 10,
+                glow: 1.3
+            });
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -920,6 +942,142 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         ctx.font = '7px monospace';
         ctx.fillText('Target: 0x00000400', stackX, espBoxY + 38);
       }
+    }
+
+    // 12. Enhanced Packet Filtering Visualization (Level 11)
+    if (gameState.level === 11 && gameState.packets && gameState.packets.length > 0) {
+      const netX = 150, netY = 80;
+      const isBlocked = gameState.isAdmin === true;
+      const packet = gameState.packets[0];
+      
+      // Title
+      ctx.fillStyle = isBlocked ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        isBlocked ? '[ FIREWALL: ACTIVE - CONNECTION DROPPED ]' : '[ FIREWALL: DISABLED - UPLINK ACTIVE ]',
+        400,
+        netY - 20
+      );
+      ctx.textAlign = 'left';
+      
+      // Firewall status box
+      const fwBoxWidth = 500, fwBoxHeight = 140;
+      const fwX = 150, fwY = netY;
+      
+      // Container with glow
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = isBlocked ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = isBlocked ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+      ctx.fillRect(fwX, fwY, fwBoxWidth, fwBoxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = isBlocked ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(fwX, fwY, fwBoxWidth, fwBoxHeight);
+      
+      // Packet visualization
+      const packetBoxWidth = 200, packetBoxHeight = 80;
+      const packetX = fwX + 20, packetY = fwY + 30;
+      
+      // Packet container
+      ctx.fillStyle = isBlocked ? 'rgba(239, 68, 68, 0.3)' : 'rgba(239, 68, 68, 0.5)';
+      ctx.fillRect(packetX, packetY, packetBoxWidth, packetBoxHeight);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(packetX, packetY, packetBoxWidth, packetBoxHeight);
+      
+      // Packet header
+      ctx.fillStyle = '#fee2e2';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('TCP PACKET', packetX + 5, packetY + 12);
+      
+      // Packet details
+      ctx.fillStyle = '#fff';
+      ctx.font = '8px monospace';
+      ctx.fillText(`Source: ${packet.source}`, packetX + 5, packetY + 28);
+      ctx.fillText(`Dest: ${packet.destination}`, packetX + 5, packetY + 40);
+      ctx.fillText(`Type: ${packet.type}`, packetX + 5, packetY + 52);
+      
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('⚠ MALICIOUS', packetX + 5, packetY + 68);
+      
+      // Firewall rule box
+      const ruleX = packetX + packetBoxWidth + 40;
+      const ruleY = packetY;
+      const ruleWidth = 200;
+      const ruleHeight = 80;
+      
+      ctx.fillStyle = isBlocked ? 'rgba(34, 197, 94, 0.3)' : 'rgba(156, 163, 175, 0.2)';
+      ctx.fillRect(ruleX, ruleY, ruleWidth, ruleHeight);
+      ctx.strokeStyle = isBlocked ? '#22c55e' : '#9ca3af';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(ruleX, ruleY, ruleWidth, ruleHeight);
+      
+      // Rule header
+      ctx.fillStyle = isBlocked ? '#22c55e' : '#9ca3af';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('FIREWALL RULE', ruleX + 5, ruleY + 12);
+      
+      // Rule details
+      ctx.fillStyle = '#fff';
+      ctx.font = '8px monospace';
+      ctx.fillText('Status: ' + (isBlocked ? 'ACTIVE' : 'DISABLED'), ruleX + 5, ruleY + 28);
+      ctx.fillText('Action: ' + (isBlocked ? 'DROP' : 'ACCEPT'), ruleX + 5, ruleY + 40);
+      ctx.fillText('Source: 192.168.1.50', ruleX + 5, ruleY + 52);
+      
+      ctx.fillStyle = isBlocked ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText(isBlocked ? '✓ BLOCKED' : '○ ALLOWING', ruleX + 5, ruleY + 68);
+      
+      // Arrow between packet and rule (blocked or flowing)
+      const arrowStartX = packetX + packetBoxWidth;
+      const arrowEndX = ruleX;
+      const arrowY = packetY + packetBoxHeight / 2;
+      
+      ctx.strokeStyle = isBlocked ? '#ef4444' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(arrowStartX, arrowY);
+      ctx.lineTo(arrowEndX, arrowY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      
+      // Arrow head
+      if (!isBlocked) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(arrowEndX - 8, arrowY - 5);
+        ctx.lineTo(arrowEndX, arrowY);
+        ctx.lineTo(arrowEndX - 8, arrowY + 5);
+        ctx.fill();
+      } else {
+        // X mark for blocked
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 3;
+        const midX = (arrowStartX + arrowEndX) / 2;
+        ctx.beginPath();
+        ctx.moveTo(midX - 8, arrowY - 8);
+        ctx.lineTo(midX + 8, arrowY + 8);
+        ctx.moveTo(midX + 8, arrowY - 8);
+        ctx.lineTo(midX - 8, arrowY + 8);
+        ctx.stroke();
+      }
+      
+      // Bottom status text
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isBlocked ? '#22c55e' : '#ef4444';
+      ctx.font = '9px monospace';
+      ctx.fillText(
+        isBlocked 
+          ? 'FIREWALL_STATUS = TRUE → All packets from 192.168.1.50 dropped' 
+          : 'FIREWALL_STATUS = FALSE → C&C server maintains connection',
+        400,
+        fwY + fwBoxHeight + 20
+      );
+      ctx.textAlign = 'left';
     }
 
     // HUD (Draggable Window Style)
