@@ -593,8 +593,8 @@ const App: React.FC = () => {
       );
 
       if (!hitWall) {
-          playerX = nextX;
-          playerY = nextY;
+          playerX = Math.max(0, Math.min(800, nextX)); // Clamp X to canvas bounds
+          playerY = Math.max(0, Math.min(400, nextY)); // Clamp Y to canvas bounds
       } else {
           synth.playGlitch(); 
       }
