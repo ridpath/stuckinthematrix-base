@@ -15,5 +15,5 @@ export const level2: Level = {
     { id: 'p1', x: 0, y: 280, width: 390, height: 40, type: 'static' },
     { id: 'p2', x: 470, y: 280, width: 330, height: 40, type: 'static' }
   ],
-  hazards: [{ id: 'h1', x: 400, y: -100, width: 60, height: 500, damage: 0, type: 'firewall' }]
+  hazards: [{ id: 'h1', x: 400, y: -10000, width: 60, height: 20000, damage: 0, type: 'firewall' }]
 };
