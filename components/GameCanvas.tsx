@@ -332,6 +332,41 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    // Level 16: All opcodes patched particle effects
+    if (gameState.level === 16) {
+        const op1Patched = gameState.health === 0x90;
+        const op2Patched = gameState.ammo === 0x90;
+        const op3Patched = gameState.score === 0x90;
+        const allPatched = op1Patched && op2Patched && op3Patched;
+        
+        const prevOp1Patched = prevGameState.current.health === 0x90;
+        const prevOp2Patched = prevGameState.current.ammo === 0x90;
+        const prevOp3Patched = prevGameState.current.score === 0x90;
+        const prevAllPatched = prevOp1Patched && prevOp2Patched && prevOp3Patched;
+        
+        if (allPatched && !prevAllPatched) {
+            floatingTextsRef.current.push({
+                x: gameState.playerX, y: gameState.playerY - 40,
+                text: "OPCODES PATCHED - FLOW HIJACKED",
+                life: 3.0, color: '#22c55e', vy: -0.2
+            });
+            // Add particle burst with assembly/hex symbols
+            for(let i = 0; i < 35; i++) {
+                particlesRef.current.push({
+                    x: gameState.playerX + 9,
+                    y: gameState.playerY + 9,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    life: 2.8,
+                    color: i % 3 === 0 ? '#22c55e' : (i % 3 === 1 ? '#06b6d4' : '#a78bfa'),
+                    char: i % 5 === 0 ? '90' : (i % 5 === 1 ? 'NOP' : (i % 5 === 2 ? '0x' : (i % 5 === 3 ? '✓' : '»'))),
+                    size: i % 5 === 1 ? 9 : (i % 5 === 0 ? 10 : 12),
+                    glow: 1.8
+                });
+            }
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -1796,6 +1831,129 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         ? 'All waypoints connected → Navigation graph complete → AI pathfinding enabled'
         : 'Missing connections → Graph traversal impossible → Pathfinding failure';
       ctx.fillText(pathStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
+      ctx.textAlign = 'left';
+    }
+
+    // 17. Assembly Opcode Patching Visualization (Level 16)
+    if (gameState.level === 16) {
+      const asmX = 120, asmY = 40;
+      const opcode1 = gameState.health;  // Should be 0x90 (NOP)
+      const opcode2 = gameState.ammo;    // Should be 0x90 (NOP)
+      const opcode3 = gameState.score;   // Should be 0x90 (NOP)
+      
+      const op1Patched = opcode1 === 0x90;
+      const op2Patched = opcode2 === 0x90;
+      const op3Patched = opcode3 === 0x90;
+      const allPatched = op1Patched && op2Patched && op3Patched;
+      
+      // Title
+      ctx.fillStyle = allPatched ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allPatched ? '[ ALL OPCODES PATCHED - CONTROL FLOW HIJACKED ]' : '[ VALIDATION ACTIVE - CONDITIONAL JUMPS DETECTED ]',
+        400,
+        asmY - 10
+      );
+      ctx.textAlign = 'left';
+      
+      // Disassembly container
+      const boxWidth = 560, boxHeight = 200;
+      const boxX = asmX, boxY = asmY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allPatched ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allPatched ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allPatched ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Header
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('DISASSEMBLY VIEW - LICENSE_VALIDATION_ROUTINE', boxX + 8, boxY + 13);
+      
+      // Three instruction blocks
+      const instrHeight = 50;
+      const instrGap = 8;
+      let instrY = boxY + 28;
+      
+      const drawInstruction = (y: number, addr: string, opcode: number, mnemonic: string, target: string, patched: boolean) => {
+        const color = patched ? '#22c55e' : '#ef4444';
+        const bgColor = patched ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)';
+        
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(boxX + 10, y, boxWidth - 20, instrHeight);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(boxX + 10, y, boxWidth - 20, instrHeight);
+        
+        // Address
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(addr, boxX + 18, y + 12);
+        
+        // Opcode bytes (hex)
+        ctx.fillStyle = color;
+        ctx.font = 'bold 10px monospace';
+        const opcodeHex = `0x${opcode.toString(16).toUpperCase().padStart(2, '0')}`;
+        ctx.fillText(opcodeHex, boxX + 18, y + 28);
+        
+        // Mnemonic (instruction name)
+        ctx.fillStyle = patched ? '#22c55e' : '#f59e0b';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText(mnemonic, boxX + 85, y + 28);
+        
+        // Target/operand
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '9px monospace';
+        ctx.fillText(target, boxX + 135, y + 28);
+        
+        // Status indicator
+        ctx.fillStyle = patched ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 8px monospace';
+        const status = patched ? '✓ PATCHED (NOP)' : '✗ ACTIVE JUMP';
+        ctx.fillText(status, boxX + 380, y + 28);
+        
+        // Explanation
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        const explanation = patched 
+          ? 'CPU executes through - no branch taken'
+          : 'CPU branches to ACCESS_DENIED handler';
+        ctx.fillText(explanation, boxX + 18, y + 42);
+      };
+      
+      // Instruction 1: OPCODE_1
+      const op1Mnemonic = op1Patched ? 'NOP' : 'JZ';
+      const op1Target = op1Patched ? '(no operation)' : 'loc_ACCESS_DENIED_1';
+      drawInstruction(instrY, '0x0040_0600', opcode1, op1Mnemonic, op1Target, op1Patched);
+      instrY += instrHeight + instrGap;
+      
+      // Instruction 2: OPCODE_2
+      const op2Mnemonic = op2Patched ? 'NOP' : 'JNZ';
+      const op2Target = op2Patched ? '(no operation)' : 'loc_ACCESS_DENIED_2';
+      drawInstruction(instrY, '0x0040_0604', opcode2, op2Mnemonic, op2Target, op2Patched);
+      instrY += instrHeight + instrGap;
+      
+      // Instruction 3: OPCODE_3
+      const op3Mnemonic = op3Patched ? 'NOP' : 'JMP';
+      const op3Target = op3Patched ? '(no operation)' : 'loc_ACCESS_DENIED_3';
+      drawInstruction(instrY, '0x0040_0608', opcode3, op3Mnemonic, op3Target, op3Patched);
+      
+      // Bottom status
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allPatched ? '#22c55e' : '#ef4444';
+      ctx.font = '8px monospace';
+      const flowStatus = allPatched
+        ? 'All jumps neutralized → Linear execution flow → Validation bypassed'
+        : 'Conditional jumps active → Execution branches to denial → Access blocked';
+      ctx.fillText(flowStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
       ctx.textAlign = 'left';
     }
 

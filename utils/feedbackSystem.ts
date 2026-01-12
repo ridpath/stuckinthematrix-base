@@ -329,13 +329,46 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Navigation graph broken. Three connections required: PATH_NODE_1→100 (WAYPOINT_A), PATH_NODE_2→200 (WAYPOINT_B), PATH_NODE_3→300 (EXIT_PORTAL). Reconstruct the edges. Build the path.', correctApproach: false };
       },
       16: (k, o, n, s) => {
-        if (k === 'isNopEnabled' && n === true) {
-          return { success: true, feedback: 'NOP patch applied - Jump eliminated, execution flows through!', correctApproach: true };
+        const op1Patched = s.health === 0x90; // OPCODE_1 (JZ → NOP)
+        const op2Patched = s.ammo === 0x90;   // OPCODE_2 (JNZ → NOP)
+        const op3Patched = s.score === 0x90;  // OPCODE_3 (JMP → NOP)
+        
+        // Success: All opcodes patched
+        if (op1Patched && op2Patched && op3Patched) {
+          return { success: true, feedback: 'All opcodes patched to NOP (0x90). Three jumps neutralized: JZ→NOP, JNZ→NOP, JMP→NOP. CPU executes linearly through validation routine. Control flow hijacked. Access granted.', correctApproach: true };
         }
-        if (k === 'doorLocked') {
-          return { success: false, feedback: 'Patching ASM is the lesson - enable isNopEnabled flag, not direct doorLocked.', correctApproach: false };
+        
+        // OPCODE_1 patched
+        if (k === 'health' && op1Patched && !op2Patched && !op3Patched) {
+          return { success: false, feedback: 'OPCODE_1 patched to NOP (0x90). First jump (JZ at 0x600) neutralized. Two more opcodes remain: OPCODE_2 (0x75→0x90), OPCODE_3 (0xEB→0x90). Continue patching.', correctApproach: true };
         }
-        return { success: false, feedback: 'Enable NOP_PATCH (isNopEnabled) to replace the JZ instruction.', correctApproach: false };
+        
+        // Wrong value for OPCODE_1
+        if (k === 'health' && !op1Patched && n !== 0x74 && n !== 0) {
+          return { success: false, feedback: `OPCODE_1 = 0x${n.toString(16).toUpperCase()}, but NOP opcode is 0x90. Current instruction: JZ (0x74 = jump if zero). Patch to 0x90 to eliminate jump.`, correctApproach: false };
+        }
+        
+        // OPCODE_2 patched
+        if (k === 'ammo' && op2Patched && op1Patched && !op3Patched) {
+          return { success: false, feedback: 'OPCODE_2 patched to NOP (0x90). Second jump (JNZ at 0x604) neutralized. Two of three opcodes patched. Final opcode: OPCODE_3 (0xEB→0x90). One instruction remains.', correctApproach: true };
+        }
+        
+        // Wrong value for OPCODE_2
+        if (k === 'ammo' && !op2Patched && n !== 0x75 && n !== 0) {
+          return { success: false, feedback: `OPCODE_2 = 0x${n.toString(16).toUpperCase()}, but NOP is 0x90. Current instruction: JNZ (0x75 = jump if not zero). Replace with NOP opcode (0x90).`, correctApproach: false };
+        }
+        
+        // OPCODE_3 patched - final stage
+        if (k === 'score' && op3Patched && op1Patched && op2Patched) {
+          return { success: true, feedback: 'OPCODE_3 patched to NOP (0x90). Final jump (JMP at 0x608) neutralized. All three conditional branches eliminated. Control flow now linear. Validation routine bypassed.', correctApproach: true };
+        }
+        
+        // Wrong value for OPCODE_3
+        if (k === 'score' && !op3Patched && n !== 0xEB && n !== 0) {
+          return { success: false, feedback: `OPCODE_3 = 0x${n.toString(16).toUpperCase()}, but NOP is 0x90. Current instruction: JMP (0xEB = unconditional jump). Patch to 0x90 to complete bypass.`, correctApproach: false };
+        }
+        
+        return { success: false, feedback: 'Three assembly opcodes protect validation routine. OPCODE_1: 0x74 (JZ) at 0x600, OPCODE_2: 0x75 (JNZ) at 0x604, OPCODE_3: 0xEB (JMP) at 0x608. Patch all three to 0x90 (NOP). Neutralize the jumps.', correctApproach: false };
       },
       17: (k, o, n, s) => {
         if (k === 'scriptRunning' && n === true) {

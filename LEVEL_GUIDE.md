@@ -2172,24 +2172,57 @@ Complete path: START → 100 → 200 → 300 → EXIT. All three connections val
 
 ---
 
+## Level 16: Assembly Patching - The Instruction Rewriter
+
+**Objective**: Patch three assembly opcodes to neutralize conditional jumps in license validation routine
+
+**Concept**: x86 assembly opcodes are byte-level machine instructions. Conditional jumps (JZ, JNZ, JMP) alter execution flow. NOP (0x90) = "no operation" - CPU continues to next instruction. Game trainers patch jumps to NOPs to bypass checks.
+
+**What You See**: Disassembly view showing three instructions with opcodes, mnemonics, targets. RED (active jump) or GREEN (patched NOP). All must be green.
+
+**The Challenge**:
+- **OPCODE_1** = 0x74 (JZ - "jump if zero") at 0x600
+- **OPCODE_2** = 0x75 (JNZ - "jump if not zero") at 0x604
+- **OPCODE_3** = 0xEB (JMP - "unconditional jump") at 0x608
+
+All three jump to ACCESS_DENIED. Patch all to 0x90 (NOP) for linear execution.
+
+**Real-World**: Cheat Engine trainers patch health decrease jumps. Crack groups patch license validation jumps. Speedrunners patch cutscene trigger jumps. DRM/anti-cheat detect opcode modifications.
+
+**Solution Approach 1 (Memory Scanner)**:
+1. Open Memory Scanner
+2. Find PLAYER_HP (current: 116 = 0x74)
+3. Set PLAYER_HP = 144 (0x90 in decimal)
+4. Find AMMO_COUNT (current: 117 = 0x75)
+5. Set AMMO_COUNT = 144 (0x90)
+6. Find SCORE_VAL (current: 235 = 0xEB)
+7. Set SCORE_VAL = 144 (0x90)
+8. All opcodes patched → Level complete
+
+**Solution Approach 2 (Hex Editor)**:
+1. Open Hex Editor
+2. Navigate to 0x600: Change 74 → 90
+3. Navigate to 0x604: Change 75 → 90
+4. Navigate to 0x608: Change EB → 90
+5. All jumps neutralized
+
+**Solution Approach 3 (Hybrid)**:
+1. Use Memory Scanner to locate opcode values (116, 117, 235)
+2. Calculate target: all must be 144 (0x90 decimal)
+3. Switch to Hex Editor for byte-level verification
+4. Patch and verify in disassembly view
+
+**Key Concepts**:
+- **x86 opcodes**: Byte-level machine instructions (0x74=JZ, 0x75=JNZ, 0xEB=JMP, 0x90=NOP)
+- **Conditional jumps**: Flow control based on CPU flags (zero flag, etc.)
+- **NOP patching**: Replace conditional/unconditional jumps with no-operation
+- **Control flow hijacking**: Alter program execution path via instruction modification
+- **Atomic patching**: All three opcodes must be NOPs simultaneously
+
+---
+
 ## Phase III: Glitch (Levels 16-24)
 **Theme**: Control Flow - Hijacking program execution
-
-### Level 16: ASM Patching
-**Objective**: Patch assembly instructions to change behavior
-
-**Tools Needed**: Exploit Workshop (Debugger tab), Hex Editor
-
-**Walkthrough**:
-1. Open Exploit Workshop > Debugger
-2. Identify target instruction (e.g., JNZ - Jump if Not Zero)
-3. Patch it with NOP (0x90) to skip check
-4. Or patch with JMP to force jump
-5. Level complete
-
-**Why it works**: ASM instructions control program flow. Change them, change behavior.
-
-**AI Tutor Hint**: "The jump is a decision. Patch the decision, control the path."
 
 ---
 
