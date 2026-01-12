@@ -227,6 +227,18 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
                                         const value = prompt("Enter new integer value for MEM_BLOCK_C:", gameState.sortValue3.toString());
                                         if (value !== null) onApplyHack('sortValue3', parseInt(value));
                                     }
+                                    if (globalIndex === 0x100) {
+                                        const value = prompt("Enter new ESP value (hex address, e.g., 0x00000400):", gameState.esp);
+                                        if (value !== null) {
+                                            // Remove 0x prefix if present and validate hex
+                                            const cleanValue = value.replace(/^0x/i, '');
+                                            if (/^[0-9A-F]+$/i.test(cleanValue)) {
+                                                onApplyHack('esp', '0x' + cleanValue.toUpperCase().padStart(8, '0'));
+                                            } else {
+                                                alert("Invalid hex address format. Use format: 0x00000400");
+                                            }
+                                        }
+                                    }
                                     if (globalIndex >= 100 && globalIndex < 120) {
                                         // String editing at offset 100 (inventory/USER_ID_STR)
                                         const currentStr = gameState.inventory[0] || "Empty";

@@ -151,6 +151,28 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    if (gameState.esp !== prevGameState.current.esp && gameState.esp === '0x00000400') {
+        floatingTextsRef.current.push({
+            x: gameState.playerX, y: gameState.playerY - 40,
+            text: "ESP RESET - HISTORY ERASED",
+            life: 3.0, color: '#22c55e', vy: -0.2
+        });
+        // Add particle burst with stack symbols
+        for(let i = 0; i < 20; i++) {
+            particlesRef.current.push({
+                x: gameState.playerX + 9,
+                y: gameState.playerY + 9,
+                vx: (Math.random() - 0.5) * 4,
+                vy: (Math.random() - 0.5) * 4,
+                life: 2.0,
+                color: '#22c55e',
+                char: '⬇',
+                size: 10,
+                glow: 1.3
+            });
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -735,36 +757,84 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       });
     }
 
-    // 11. Stack Visualization (Level 9)
+    // 11. Enhanced Stack Visualization (Level 9)
     if (gameState.level === 9 && gameState.stack && gameState.stack.length > 0) {
-      const stackX = 50, stackY = 200;
-      const stackItemHeight = 20, stackWidth = 100;
+      const stackX = 200, stackY = 180;
+      const stackItemHeight = 25, stackWidth = 140;
+      const isComplete = gameState.esp === '0x00000400';
       
-      ctx.fillStyle = 'rgba(10, 10, 20, 0.95)';
-      ctx.fillRect(stackX - 10, stackY - stackItemHeight * gameState.stack.length - 30, stackWidth + 20, stackItemHeight * gameState.stack.length + 50);
-      ctx.strokeStyle = '#06b6d4';
-      ctx.strokeRect(stackX - 10, stackY - stackItemHeight * gameState.stack.length - 30, stackWidth + 20, stackItemHeight * gameState.stack.length + 50);
+      // Title
+      ctx.fillStyle = isComplete ? '#22c55e' : '#9ca3af';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('[ CALL STACK - ESP CONTROL ]', stackX + stackWidth / 2, stackY - stackItemHeight * gameState.stack.length - 40);
+      ctx.textAlign = 'left';
       
-      ctx.fillStyle = '#06b6d4';
-      ctx.font = 'bold 10px "JetBrains Mono"';
-      ctx.fillText('STACK', stackX, stackY - stackItemHeight * gameState.stack.length - 15);
+      // Container background with glow
+      const containerHeight = stackItemHeight * gameState.stack.length + 60;
+      const containerColor = isComplete ? 'rgba(34, 197, 94, 0.15)' : 'rgba(59, 130, 246, 0.1)';
+      const borderColor = isComplete ? '#22c55e' : '#3b82f6';
       
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = borderColor;
+      ctx.fillStyle = containerColor;
+      ctx.fillRect(stackX - 15, stackY - stackItemHeight * gameState.stack.length - 25, stackWidth + 30, containerHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(stackX - 15, stackY - stackItemHeight * gameState.stack.length - 25, stackWidth + 30, containerHeight);
+      
+      // Stack frames
       gameState.stack.forEach((item, idx) => {
         const y = stackY - (idx + 1) * stackItemHeight;
         
-        ctx.fillStyle = 'rgba(6, 182, 212, 0.2)';
-        ctx.fillRect(stackX, y, stackWidth, stackItemHeight - 2);
-        ctx.strokeStyle = '#06b6d4';
-        ctx.strokeRect(stackX, y, stackWidth, stackItemHeight - 2);
+        // Stack frame with subtle glow
+        ctx.fillStyle = isComplete ? 'rgba(34, 197, 94, 0.2)' : 'rgba(59, 130, 246, 0.25)';
+        ctx.fillRect(stackX, y, stackWidth, stackItemHeight - 3);
+        ctx.strokeStyle = isComplete ? '#22c55e' : '#3b82f6';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(stackX, y, stackWidth, stackItemHeight - 3);
         
-        ctx.fillStyle = '#fff';
-        ctx.font = '8px "JetBrains Mono"';
-        ctx.fillText(item.toString(), stackX + 5, y + 13);
+        // Frame address label
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText(`Frame ${idx}:`, stackX + 5, y + 10);
+        
+        // Return address value
+        ctx.fillStyle = isComplete ? '#22c55e' : '#60a5fa';
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText(item.toString(), stackX + 5, y + 20);
       });
       
-      ctx.fillStyle = '#06b6d4';
-      ctx.font = 'bold 8px "JetBrains Mono"';
-      ctx.fillText(`ESP: ${gameState.esp}`, stackX, stackY + 15);
+      // ESP Indicator Box
+      const espBoxY = stackY + 5;
+      ctx.fillStyle = isComplete ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)';
+      ctx.fillRect(stackX, espBoxY, stackWidth, 25);
+      ctx.strokeStyle = isComplete ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(stackX, espBoxY, stackWidth, 25);
+      
+      // ESP label and value
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('ESP (Stack Pointer):', stackX + 5, espBoxY + 10);
+      
+      ctx.fillStyle = isComplete ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText(gameState.esp, stackX + 5, espBoxY + 20);
+      
+      // Status indicator
+      if (isComplete) {
+        ctx.fillStyle = '#22c55e';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText('✓ RESET', stackX + stackWidth - 45, espBoxY + 20);
+      } else {
+        // Show target hint
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText('Target: 0x00000400', stackX, espBoxY + 38);
+      }
     }
 
     // HUD (Draggable Window Style)

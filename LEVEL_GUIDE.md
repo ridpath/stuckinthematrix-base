@@ -501,22 +501,193 @@ When you modify values, you'll receive feedback:
 ## Phase II: Construct (Levels 9-15)
 **Theme**: Memory Structures - Understanding how memory is organized
 
-### Level 9: Stack Push/Pop
-**Objective**: Manipulate stack correctly using LIFO
+---
 
-**Tools Needed**: Memory Editor, System Monitor (watch stack)
+### Level 9: Stack Pointer Manipulation - Forgetting the Past
 
-**Walkthrough**:
-1. Observe stack visualization in UI
-2. Stack is Last In First Out (LIFO)
-3. Push values onto stack (they go on top)
-4. Pop values from stack (removes from top)
-5. Complete the stack challenge
-6. Level complete
+**Objective**: Reset the Extended Stack Pointer (ESP) from 0xBFFF0000 to 0x00000400
 
-**Why it works**: Stack is a fundamental data structure for function calls.
+**Concept**: The Stack Pointer (ESP on x86, RSP on x64) is a CPU register that tracks the "top" of the call stack. Every function call pushes a return address onto the stack and decrements ESP. Every return pops the address and increments ESP. The stack grows downward in memory - when ESP is at 0xBFFF0000, it's deep in the stack with many active function calls. When ESP is at 0x00000400, it's at the program's entry point with a clean, empty stack.
 
-**AI Tutor Hint**: "The stack is a tower. The last brick placed is the first removed."
+**Real-World Context**:
+- **Buffer Overflow Exploits**: Classic stack smashing attacks corrupt ESP/return addresses to redirect execution
+- **Return-Oriented Programming (ROP)**: Advanced exploits chain together "gadgets" by manipulating ESP and return addresses  
+- **Stack Pivoting**: Attackers redirect ESP to attacker-controlled memory to execute arbitrary code
+- **Debugger "Return to Caller"**: Debuggers let you manually unwind the stack by modifying ESP
+- **Exception Handling**: When crashes occur, the OS walks the stack by reading ESP and unwinding frames
+- **Coroutines/Fibers**: Language runtimes implement cooperative multitasking by saving/restoring ESP
+
+**What You See**:
+- A visual call stack showing 3 stack frames with return addresses
+- ESP indicator box showing current value (starts at **0xBFFF0000**)
+- Target value: **0x00000400** (shown as hint)
+- When correct: Stack visualization turns **GREEN** with **✓ RESET** indicator
+- Particle burst with downward arrows (⬇) when ESP is successfully reset
+
+**The Problem**: Your ESP is at 0xBFFF0000, meaning the call stack is extremely deep (potentially overflowing). You need to "rewind" the stack to the program's entry point by directly manipulating ESP.
+
+---
+
+#### **Why Direct ESP Manipulation Matters**
+
+In normal program execution:
+```c
+main() {           // ESP = 0x00000400 (stack is empty)
+  foo();           // Push return address, ESP = 0x000003FC
+    bar();         // Push return address, ESP = 0x000003F8
+      baz();       // Push return address, ESP = 0x000003F4
+        // ...many nested calls...
+        // ESP keeps decrementing...
+        // Eventually: ESP = 0xBFFF0000 (deep recursion!)
+}
+```
+
+To return normally, you'd need to pop every single return address (return from every function call). But if ESP is corrupted or the stack is overflowing, you can't return cleanly.
+
+**The Exploit Technique**: Directly modify ESP to "forget" all those function calls. Set ESP back to 0x00000400, and suddenly the CPU thinks the stack is empty - all those function calls? They never happened.
+
+---
+
+#### **Method 1: Memory Scanner**
+
+**Step-by-Step**:
+1. **Open Memory Scanner**
+2. **First Scan** (scan all memory)
+3. **Find STACK_POINTER** at offset 0x100:
+   - Label: `STACK_POINTER`
+   - Current value: Very large number (3,221,159,936 in decimal = 0xBFFF0000 in hex)
+   - Address: `0x00401100`
+4. **Click "Modify Value"**
+5. **Enter the target value**:
+   - Decimal: `1024`
+   - Or Hex: `0x400` (which becomes `0x00000400` with zero-padding)
+6. **Apply** the change
+
+**What Happens**:
+- The ESP indicator box turns **GREEN**
+- Stack frames remain visible but ESP no longer acknowledges them
+- Floating text: **"ESP RESET - HISTORY ERASED"**
+- Green particle burst with downward arrows
+- The system "forgets" the entire call stack
+
+---
+
+#### **Method 2: Hex Editor (Advanced)**
+
+**Step-by-Step**:
+1. **Open Hex Editor**
+2. **Navigate to offset 0x100** (STACK_POINTER)
+3. **Double-click the bytes** at 0x100
+4. **Enter new ESP value**: `0x00000400`
+   - The editor will validate the hex format
+   - It will auto-pad to 8 digits: `0x00000400`
+5. **Press Enter** to apply
+
+**What the Memory Looks Like**:
+```
+Offset   | Bytes (Before)       | Interpretation
+---------|----------------------|----------------
+0x100    | FF 00 BF BF          | ESP = 0xBFFF00FF (big-endian representation)
+
+Offset   | Bytes (After)        | Interpretation  
+---------|----------------------|----------------
+0x100    | 00 04 00 00          | ESP = 0x00000400 (target value)
+```
+
+---
+
+#### **Understanding the Exploit**
+
+**Assembly Code Perspective**:
+```asm
+; Normal function return checks ESP:
+pop eax              ; Read return address from [ESP]
+add esp, 4           ; Move ESP up by 4 bytes
+jmp eax              ; Jump to return address
+
+; But if you manually set ESP to 0x400:
+mov esp, 0x400       ; ESP now points to program entry
+; All those pushed return addresses below 0x400? Forgotten.
+; The CPU doesn't know they exist.
+```
+
+**Stack Layout Visualization**:
+```
+High Memory (0xBFFF0000)  ← ESP before (deep in stack)
+│
+│ [Return Address 3]  ← Forgotten
+│ [Return Address 2]  ← Forgotten  
+│ [Return Address 1]  ← Forgotten
+│ [Local Variables]   ← Forgotten
+│ [Function Args]     ← Forgotten
+│
+Low Memory (0x00000400)   ← ESP after (entry point)
+```
+
+When you move ESP from 0xBFFF0000 to 0x00000400, you're telling the CPU: "Everything between here and there? Doesn't exist."
+
+---
+
+#### **Real-World Attack: Stack Pivoting**
+
+Exploit developers use this technique to hijack program execution:
+
+1. **Attacker finds buffer overflow** in a function
+2. **Overflow corrupts ESP** on the stack
+3. **ESP now points to attacker-controlled memory** (e.g., a buffer they filled with malicious data)
+4. **CPU executes attacker's payload** because it thinks ESP points to legitimate stack frames
+
+**Defense**: Stack canaries, ASLR (Address Space Layout Randomization), DEP/NX (Data Execution Prevention)
+
+---
+
+#### **Real-World Use: Debugger Stack Unwinding**
+
+When you hit a breakpoint in a debugger and want to "return to caller":
+- Debugger reads current ESP
+- Pops return address from [ESP]
+- Increments ESP by size of stack frame
+- Sets EIP (instruction pointer) to return address
+- Execution continues in the calling function
+
+You're doing the same thing - but manually, and instantly jumping all the way back to program entry.
+
+---
+
+#### **Cryptic Hints (Architectural Style)**
+
+The Architect speaks:
+- *"Time is not linear in the stack - it's a pointer."*
+- *"The past exists only because ESP points below it."*
+- *"Move ESP upward, and function calls vanish. They were never called."*
+- *"Change the pointer. Change causality itself."*
+
+**Progressive Feedback**:
+- If ESP moves to < 0xBFFF0000: *"The pointer descends through the stack. You are unwinding history. But there is further to go."*
+- If ESP approaches 0x00001000: *"Close. The pointer moves toward the origin. But not quite there. The boundary shifts... continue."*
+- If ESP = 0x00000400: *"The pointer has been moved. The past vanishes. Control flow rewritten. History... erased."*
+
+---
+
+#### **Challenge Questions**
+
+1. **Why does the stack grow downward** (ESP decrements on push)?
+   - Historical x86 design decision - simplifies memory layout
+   
+2. **What happens if you set ESP to an invalid address** (e.g., 0x00000000)?
+   - Segmentation fault / access violation when the next function tries to push/pop
+   
+3. **Can you manipulate EIP (Instruction Pointer) the same way?**
+   - Yes! That's how Return-Oriented Programming works - corrupt return addresses to chain "gadgets"
+
+4. **How do modern systems prevent ESP corruption?**
+   - Stack canaries (random values checked before return)
+   - Shadow stacks (Intel CET - stores copies of return addresses in protected memory)
+   - ASLR (randomizes stack location so attackers can't predict addresses)
+
+---
+
+**AI Tutor Quote**: *"The program forgets its own history. This is how exploits hijack execution - by rewriting where 'now' is."*
 
 ---
 

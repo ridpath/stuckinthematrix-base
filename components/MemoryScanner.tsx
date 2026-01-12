@@ -60,7 +60,8 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       { key: 'level', label: 'LEVEL_INDEX', type: 'int', offset: 0x58 },
       { key: 'sortValue1', label: 'MEM_BLOCK_A', type: 'int', offset: 0xA0 },
       { key: 'sortValue2', label: 'MEM_BLOCK_B', type: 'int', offset: 0xA4 },
-      { key: 'sortValue3', label: 'MEM_BLOCK_C', type: 'int', offset: 0xA8 }
+      { key: 'sortValue3', label: 'MEM_BLOCK_C', type: 'int', offset: 0xA8 },
+      { key: 'esp', label: 'STACK_POINTER', type: 'pointer', offset: 0x100 }
     ];
     
     // Decoy/noise values - make scanning more challenging (realistic)
@@ -128,7 +129,10 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          return 0; // Default for undefined
       } else {
          // Read from main game state
-         if (target.type === 'pointer') return parseInt(gameState.baseAddress, 16);
+         if (target.type === 'pointer') {
+           if (target.key === 'esp') return parseInt(gameState.esp, 16);
+           return parseInt(gameState.baseAddress, 16);
+         }
          const val = gameState[target.key as keyof GameState];
          if (typeof val === 'boolean') return val ? 1 : 0;
          if (typeof val === 'string' && target.key === 'baseAddress') return parseInt(val, 16);

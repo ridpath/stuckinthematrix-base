@@ -130,13 +130,29 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Manipulate MEM_BLOCK_A, B, and C. Sort them into ascending order.', correctApproach: false };
       },
       9: (k, o, n, s) => {
-        if (k === 'esp' && n === '0x00000400') {
-          return { success: true, feedback: 'Stack pointer reset - History erased!', correctApproach: true };
+        if (k === 'esp') {
+          if (n === '0x00000400') {
+            return { success: true, feedback: 'The pointer has been moved. The past vanishes. Control flow rewritten. History... erased.', correctApproach: true };
+          }
+          
+          // Parse hex values to provide progressive feedback
+          const currentVal = typeof n === 'string' ? parseInt(n.replace('0x', ''), 16) : 0;
+          const targetVal = parseInt('00000400', 16);
+          
+          if (currentVal === targetVal) {
+            return { success: true, feedback: 'ESP reset complete. The call stack forgets itself.', correctApproach: true };
+          } else if (currentVal < 0x00001000) {
+            return { success: false, feedback: 'Close. The pointer moves toward the origin. But not quite there. The boundary shifts... continue.', correctApproach: true };
+          } else if (currentVal < 0xBFFF0000) {
+            return { success: false, feedback: 'The pointer descends through the stack. You are unwinding history. But there is further to go.', correctApproach: true };
+          } else {
+            return { success: false, feedback: 'The pointer remains unchanged. Move it downward - toward the entry point. Toward 0x00000400.', correctApproach: true };
+          }
         }
         if (k === 'stack') {
-          return { success: false, feedback: 'Do not modify stack contents - modify the ESP pointer itself.', correctApproach: false };
+          return { success: false, feedback: 'The stack frames are immutable memories. Do not alter them. Alter where ESP points - change what is remembered.', correctApproach: false };
         }
-        return { success: false, feedback: 'Change ATTENTION_POINTER (ESP) to 0x00000400.', correctApproach: false };
+        return { success: false, feedback: 'Manipulate STACK_POINTER (ESP). Move it from its current position to 0x00000400.', correctApproach: false };
       },
       10: (k, o, n, s) => {
         if (k === 'heap' && Array.isArray(n) && n.length === 0) {
