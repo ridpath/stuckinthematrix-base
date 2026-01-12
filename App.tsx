@@ -192,6 +192,7 @@ const App: React.FC = () => {
   }));
 
   const currentLevel = CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0];
+  console.log('[CURRENT LEVEL] gameState.level:', gameState.level, '→ currentLevel:', currentLevel.id, currentLevel.title);
 
   const getSuggestedTool = (lvlId: number) => {
       if (lvlId <= 3) return 'scanner';
@@ -402,12 +403,24 @@ const App: React.FC = () => {
           setGameState(prev => {
             const nextLvlId = prev.level + 1;
             const nextLvl = CURRICULUM.find(l => l.id === nextLvlId);
-            if (!nextLvl) return { ...prev, isGameOver: true };
+            console.log('[LEVEL ADVANCE] Current level:', prev.level, '→ Next level:', nextLvlId);
+            console.log('[LEVEL ADVANCE] Found next level:', nextLvl?.id, nextLvl?.title);
+            if (!nextLvl) {
+              console.error('[LEVEL ADVANCE] No level found with id:', nextLvlId);
+              return { ...prev, isGameOver: true };
+            }
             
             const newBase = (0x400000 + Math.floor(Math.random() * 0xFFFFF)).toString(16).toUpperCase();
             return {
               ...prev,
               level: nextLvlId,
+              // Reset level-specific variables that might persist
+              sortValue1: 0,
+              sortValue2: 0,
+              sortValue3: 0,
+              doorLocked: true,
+              mutexLocked: true,
+              // Apply new level's initial state
               ...nextLvl.initialState,
               health: nextLvl.initialState?.health ?? 100,
               playerX: 50,
