@@ -376,7 +376,13 @@ const App: React.FC = () => {
           }
         });
 
-        if (currentLevel.objective(prev) && prev.playerX > 700) {
+        const objectiveMet = currentLevel.objective(prev);
+        if (objectiveMet) {
+          console.log('[OBJECTIVE] ✓ Met for level', prev.level, '| playerX:', prev.playerX, '| Need X > 700');
+        }
+        
+        if (objectiveMet && prev.playerX > 700) {
+           console.log('[LEVEL COMPLETE] Triggering breach sequence for level', prev.level);
            // GHOST MODE CHECK: Level 45 done with 0 damage
            if (prev.level === 45) {
              if (prev.damageTakenTotal === 0) {
