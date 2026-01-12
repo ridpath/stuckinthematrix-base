@@ -210,6 +210,8 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       console.log('[SCAN DEBUG] Current Level:', gameState.level);
       console.log('[SCAN DEBUG] Current playerX in gameState:', gameState.playerX);
       console.log('[SCAN DEBUG] Pool size:', pool.length);
+      console.log('[SCAN DEBUG] virtualMemoryMap entries:', Object.keys(virtualMemoryMap).length);
+      console.log('[SCAN DEBUG] First 10 entries:', Object.entries(virtualMemoryMap).slice(0, 10).map(([addr, target]) => `${addr}: ${target.label} (${target.type})`));
       
       let debugCounter = 0;
       const results = pool.filter(addr => {
@@ -225,10 +227,16 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         // Allow scanning if types match OR if scanning for 4byte and target is int/byte/pointer
         // Also allow bool to match 4byte when searching for 0 or 1 (common for boolean scanning)
         const typeMatch = targetType === valueType || 
-                         (valueType === '4byte' && ['int', 'byte', 'pointer', 'bool'].includes(target.type)) ||
+                         (valueType === '4byte' && ['int', 'byte', 'pointer', 'bool', 'array'].includes(target.type)) ||
                          (valueType === 'bool' && target.type === 'bool');
         
-        if (!typeMatch) return false;
+        if (!typeMatch) {
+          if (debugCounter < 3) {
+            console.log(`[SCAN DEBUG] Type mismatch: ${target.label} is ${target.type}, looking for ${valueType}`);
+            debugCounter++;
+          }
+          return false;
+        }
         
         // If showing all addresses (blank value on first scan), return all that match type
         if (showAll) return true;
