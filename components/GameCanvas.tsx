@@ -2437,6 +2437,151 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    // 20. Jump Table Dispatch Visualization (Level 19)
+    if (gameState.level === 19) {
+      const jumpX = 120, jumpY = 30;
+      
+      const case0Handler = gameState.health;
+      const case1Handler = gameState.ammo;
+      const case2Handler = gameState.score;
+      const case3Handler = gameState.sortValue1;
+      
+      const case0Valid = case0Handler === 0x401000;
+      const case1Valid = case1Handler === 0x401100;
+      const case2Valid = case2Handler === 0x401200;
+      const case3Valid = case3Handler === 0x401300;
+      const allValid = case0Valid && case1Valid && case2Valid && case3Valid;
+      
+      // Title
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allValid ? '[ JUMP TABLE RECONSTRUCTED - DISPATCH READY ]' : '[ TABLE CORRUPTED - INVALID HANDLER POINTERS ]',
+        400,
+        jumpY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 560, boxHeight = 280;
+      const boxX = jumpX, boxY = jumpY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allValid ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Header
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('SWITCH-CASE JUMP TABLE - COMPILER-GENERATED DISPATCH ARRAY', boxX + 8, boxY + 13);
+      
+      // Jump table visualization
+      const tableStartY = boxY + 40;
+      const entryHeight = 55;
+      
+      const drawTableEntry = (y: number, caseNum: number, floorName: string, handler: number, valid: boolean) => {
+        const entryColor = valid ? '#22c55e' : '#ef4444';
+        const isCrash = handler === 0xDEADBEEF;
+        
+        // Entry box
+        ctx.fillStyle = valid ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)';
+        ctx.fillRect(boxX + 15, y, boxWidth - 30, entryHeight);
+        ctx.strokeStyle = entryColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX + 15, y, boxWidth - 30, entryHeight);
+        
+        // Case number
+        ctx.fillStyle = entryColor;
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText(`CASE ${caseNum}`, boxX + 25, y + 15);
+        
+        // Floor name
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '8px monospace';
+        ctx.fillText(`Floor: ${floorName}`, boxX + 25, y + 30);
+        
+        // Handler address
+        ctx.fillStyle = entryColor;
+        ctx.font = 'bold 9px monospace';
+        const handlerHex = `0x${handler.toString(16).toUpperCase().padStart(8, '0')}`;
+        ctx.fillText(`Handler: ${handlerHex}`, boxX + 160, y + 15);
+        
+        // Decimal equivalent
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText(`(${handler} decimal)`, boxX + 160, y + 28);
+        
+        // Status
+        ctx.fillStyle = valid ? '#22c55e' : (isCrash ? '#dc2626' : '#ef4444');
+        ctx.font = 'bold 8px monospace';
+        const status = valid ? '✓ VALID' : (isCrash ? '✗ CRASH ADDR' : '✗ INVALID');
+        ctx.fillText(status, boxX + 380, y + 15);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        const statusDesc = valid ? 'Points to valid code' : (isCrash ? '0xDEADBEEF = NULL' : 'Wrong handler addr');
+        ctx.fillText(statusDesc, boxX + 380, y + 28);
+        
+        // Arrow pointing to handler region
+        if (valid) {
+          const arrowStartX = boxX + boxWidth - 50;
+          const arrowY = y + entryHeight / 2;
+          const arrowEndX = boxX + boxWidth - 20;
+          
+          ctx.strokeStyle = '#22c55e';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([3, 2]);
+          ctx.beginPath();
+          ctx.moveTo(arrowStartX, arrowY);
+          ctx.lineTo(arrowEndX, arrowY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.moveTo(arrowEndX, arrowY);
+          ctx.lineTo(arrowEndX - 5, arrowY - 3);
+          ctx.lineTo(arrowEndX - 5, arrowY + 3);
+          ctx.closePath();
+          ctx.fill();
+        }
+        
+        // Entry validation indicator
+        ctx.fillStyle = '#64748b';
+        ctx.font = '6px monospace';
+        const validMsg = valid ? '✓ Entry validated' : '✗ Needs repair';
+        ctx.fillText(validMsg, boxX + 25, y + 45);
+      };
+      
+      // Four table entries
+      let entryY = tableStartY;
+      drawTableEntry(entryY, 0, 'Lobby', case0Handler, case0Valid);
+      entryY += entryHeight + 5;
+      drawTableEntry(entryY, 1, 'Parking', case1Handler, case1Valid);
+      entryY += entryHeight + 5;
+      drawTableEntry(entryY, 2, 'Office', case2Handler, case2Valid);
+      entryY += entryHeight + 5;
+      drawTableEntry(entryY, 3, 'Roof', case3Handler, case3Valid);
+      
+      // Bottom status
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = '8px monospace';
+      const jumpStatus = allValid
+        ? 'All handlers valid → Switch executes normally → Indirect jumps resolve → Elevator operational'
+        : 'Table corrupted → Invalid pointers detected → Dereferencing 0xDEADBEEF causes crash → Repair required';
+      ctx.fillText(jumpStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

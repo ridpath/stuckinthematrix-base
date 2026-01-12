@@ -520,13 +520,48 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Five-stage trampoline injection required. Stage 1: HEAP_ALLOC=0x5000 (20480), HEAP_SIZE=64. Stage 2: PAYLOAD_INJECT=0xC3 (195). Stage 3: DETOUR_JMP=0xE9 (233). Stage 4: RETURN_JMP=0xEB (235). Configure all stages to complete code injection.', correctApproach: false };
       },
       19: (k, o, n, s) => {
-        if (k === 'score' && n === 0x401000) {
-          return { success: true, feedback: 'Jump table repaired - Case 2 now points to valid handler!', correctApproach: true };
+        const case0Valid = s.health === 0x401000;
+        const case1Valid = s.ammo === 0x401100;
+        const case2Valid = s.score === 0x401200;
+        const case3Valid = s.sortValue1 === 0x401300;
+        
+        if (case0Valid && case1Valid && case2Valid && case3Valid) {
+          return { success: true, feedback: 'Jump table reconstructed. All four handlers valid: CASE_0 (Lobby @ 0x401000), CASE_1 (Parking @ 0x401100), CASE_2 (Office @ 0x401200), CASE_3 (Roof @ 0x401300). Switch statement dispatch operational. Indirect jumps resolve correctly.', correctApproach: true };
         }
-        if (k === 'jumpTableCorrupted') {
-          return { success: false, feedback: 'Repair the jump table by setting score to correct address (0x401000).', correctApproach: false };
+        
+        if (k === 'health' && case0Valid && !case1Valid) {
+          return { success: false, feedback: 'CASE_0_HANDLER set to 0x401000 (4198400 decimal). Lobby floor handler configured. Entry 1/4 complete. Now set CASE_1_HANDLER to 0x401100 (4198656 decimal) for Parking floor.', correctApproach: true };
         }
-        return { success: false, feedback: 'Patch JUMP_TABLE_ENTRY (score) to 0x401000 (4198400 decimal).', correctApproach: false };
+        
+        if (k === 'health' && !case0Valid && n !== 0xDEADBEEF) {
+          return { success: false, feedback: `CASE_0_HANDLER = 0x${n.toString(16).toUpperCase()}. Lobby handler is at 0x401000 (4198400 decimal). Set correct handler address for Case 0.`, correctApproach: false };
+        }
+        
+        if (k === 'ammo' && case1Valid && case0Valid && !case2Valid) {
+          return { success: false, feedback: 'CASE_1_HANDLER set to 0x401100. Parking floor handler configured. Entry 2/4 complete. Now set CASE_2_HANDLER to 0x401200 (4198912 decimal) for Office floor.', correctApproach: true };
+        }
+        
+        if (k === 'ammo' && !case1Valid && case0Valid && n !== 0xDEADBEEF) {
+          return { success: false, feedback: `CASE_1_HANDLER = 0x${n.toString(16).toUpperCase()}. Parking handler is at 0x401100 (4198656 decimal). Set correct handler address for Case 1.`, correctApproach: false };
+        }
+        
+        if (k === 'score' && case2Valid && case0Valid && case1Valid && !case3Valid) {
+          return { success: false, feedback: 'CASE_2_HANDLER set to 0x401200. Office floor handler configured. Entry 3/4 complete. Final entry: set CASE_3_HANDLER to 0x401300 (4199168 decimal) for Roof floor.', correctApproach: true };
+        }
+        
+        if (k === 'score' && !case2Valid && case0Valid && case1Valid && n !== 0xDEADBEEF) {
+          return { success: false, feedback: `CASE_2_HANDLER = 0x${n.toString(16).toUpperCase()}. Office handler is at 0x401200 (4198912 decimal). Set correct handler address for Case 2.`, correctApproach: false };
+        }
+        
+        if (k === 'sortValue1' && case3Valid && case0Valid && case1Valid && case2Valid) {
+          return { success: true, feedback: 'CASE_3_HANDLER set to 0x401300. Roof floor handler configured. Entry 4/4 complete. Jump table fully reconstructed: all entries point to valid handlers. Compiler-generated dispatch array restored.', correctApproach: true };
+        }
+        
+        if (k === 'sortValue1' && !case3Valid && case2Valid && n !== 0xDEADBEEF) {
+          return { success: false, feedback: `CASE_3_HANDLER = 0x${n.toString(16).toUpperCase()}. Roof handler is at 0x401300 (4199168 decimal). Set correct handler address for Case 3.`, correctApproach: false };
+        }
+        
+        return { success: false, feedback: 'Four-entry jump table corrupted. All entries currently 0xDEADBEEF (crash address). Set CASE_0_HANDLER=0x401000 (4198400), CASE_1_HANDLER=0x401100 (4198656), CASE_2_HANDLER=0x401200 (4198912), CASE_3_HANDLER=0x401300 (4199168). Reconstruct dispatch array sequentially.', correctApproach: false };
       },
       20: (k, o, n, s) => {
         if (k === 'doorLocked' && n === false) {

@@ -2359,19 +2359,92 @@ Five configuration values required atomically:
 
 ---
 
-### Level 19: Jump Tables
-**Objective**: Repair corrupted jump table
+### Level 19: Jump Tables - The Dispatch Array
 
-**Tools Needed**: Memory Editor, Hex Editor
+**Objective**: Reconstruct corrupted four-entry jump table used by elevator control system's switch-case statement
 
-**Walkthrough**:
-1. Identify corrupted jump table entry
-2. Find correct handler address
-3. Patch jump table to point to valid handler
-5. Original function continues
-6. Level complete
+**Concept**: Compilers (GCC, Clang, MSVC) optimize switch statements into jump tables - arrays of function pointers. At runtime, CPU calculates offset based on case value, loads handler address from table, executes indirect jump. Real-world: C++ virtual function tables (vtables), game emulators (opcode dispatchers), state machines, protocol parsers.
 
-**Why it works**: Trampolines let you add code before/after original function.
+**What You See**: Jump table visualization showing four entries (CASE_0 through CASE_3). Each entry displays: Case number, Floor name, Handler address (hex + decimal), Status (VALID/CRASH ADDR). RED boxes for invalid 0xDEADBEEF entries, GREEN boxes with arrows when repaired.
+
+**The Challenge**:
+Four handler addresses required atomically:
+- **CASE_0_HANDLER**: Lobby floor at 0x401000 (4198400 decimal)
+- **CASE_1_HANDLER**: Parking floor at 0x401100 (4198656 decimal)
+- **CASE_2_HANDLER**: Office floor at 0x401200 (4198912 decimal)
+- **CASE_3_HANDLER**: Roof floor at 0x401300 (4199168 decimal)
+
+All entries currently point to 0xDEADBEEF (crash address). Partial repair rejected - all four must be valid.
+
+**Real-World**: IDA Pro/Ghidra disassemblers visualize jump tables. GCC generates `LEA RCX, [jump_table]; MOV RAX, [RCX + input*8]; JMP RAX`. Game emulators use `opcode_handlers[256]` arrays. C++ vtables dispatch virtual methods identically.
+
+**Solution Approach 1 (Memory Scanner - Sequential Repair)**:
+1. Open Memory Scanner
+2. Scan for `3735928559` (0xDEADBEEF in decimal - all entries start corrupted)
+3. You'll find 4 matches (the four table entries)
+4. Set PLAYER_HP (CASE_0_HANDLER) = 4198400 (0x401000)
+5. Lobby handler configured ✓
+6. Set AMMO_COUNT (CASE_1_HANDLER) = 4198656 (0x401100)
+7. Parking handler configured ✓
+8. Set SCORE_VAL (CASE_2_HANDLER) = 4198912 (0x401200)
+9. Office handler configured ✓
+10. Set MEM_BLOCK_A (CASE_3_HANDLER) = 4199168 (0x401300)
+11. Roof handler configured ✓
+12. All handlers valid → Level complete
+
+**Solution Approach 2 (Hex Editor - Precise Address Setting)**:
+1. Open Hex Editor
+2. Navigate to 0x10 (CASE_0_HANDLER): Change `EF BE AD DE` → `00 10 40 00` (0x401000 little-endian)
+3. Navigate to 0x1C (CASE_1_HANDLER): Change `EF BE AD DE` → `00 11 40 00` (0x401100)
+4. Navigate to 0x50 (CASE_2_HANDLER): Change `EF BE AD DE` → `00 12 40 00` (0x401200)
+5. Navigate to 0xA0 (CASE_3_HANDLER): Change `EF BE AD DE` → `00 13 40 00` (0x401300)
+6. All four entries repaired atomically
+
+**Solution Approach 3 (Hybrid - Discovery + Verification)**:
+1. Use Memory Scanner to locate 0xDEADBEEF entries
+2. Calculate decimal values: 4198400, 4198656, 4198912, 4199168
+3. Set all four handlers via Scanner sequentially
+4. Switch to Hex Editor to verify little-endian byte layout
+5. Watch visualization: entries turn GREEN, arrows appear
+6. Confirm bottom status shows "All handlers valid"
+
+**Key Concepts**:
+- **Jump table**: Compiler-generated array of function pointers for efficient switch dispatch
+- **Indirect jump**: CPU loads address from memory, jumps to that address (vs direct jump to hardcoded offset)
+- **Switch optimization**: Compilers transform switch(case) into table[case] for 4+ cases
+- **Function pointer array**: C/C++ concept where array elements are executable addresses
+- **Dispatch table**: Generic term for jump tables, vtables, opcode handlers
+- **0xDEADBEEF**: Common sentinel value indicating invalid/uninitialized pointer
+- **Atomic validation**: All entries must be valid - partial table causes crashes when invalid case accessed
+- **Little-endian**: x86/x64 byte order - 0x401000 stored as `00 10 40 00`
+
+**Compiler Transformation**:
+```c
+// Original switch statement
+switch(floor) {
+    case 0: Lobby(); break;
+    case 1: Parking(); break;
+    case 2: Office(); break;
+    case 3: Roof(); break;
+}
+
+// Compiler generates jump table
+void (*handlers[4])() = {0x401000, 0x401100, 0x401200, 0x401300};
+handlers[floor]();  // Indirect call via table lookup
+```
+
+**Real-World Examples**:
+- **C++ vtables**: Virtual method dispatch uses identical mechanism
+- **Game emulators**: NES/CHIP-8 use `opcode_handlers[256]` for instruction decoding
+- **IDA Pro**: Disassembler recognizes and visualizes jump tables automatically
+- **GCC/Clang**: Generate jump tables for switches with 4+ cases (optimization flag dependent)
+- **Protocol parsers**: Network code uses jump tables for packet type dispatch
+
+**Why Jump Tables Used**:
+- **Performance**: O(1) dispatch vs O(n) sequential if/else chains
+- **Compiler optimization**: Modern compilers automatically generate for dense switch cases
+- **Code density**: Single indirect jump vs multiple conditional branches
+- **Predictable**: Branch predictors handle indirect jumps well when table stable
 
 **AI Tutor Hint**: "The trampoline is the middle path. Execute both worlds."
 
