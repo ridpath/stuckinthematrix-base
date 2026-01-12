@@ -367,6 +367,41 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    // Level 17: All hooks installed particle effects
+    if (gameState.level === 17) {
+        const hook1Valid = gameState.sortValue1 === 0x1000 && gameState.health === 1 && gameState.multiStageStatus[0];
+        const hook2Valid = gameState.sortValue2 === 0x2000 && gameState.ammo === 1 && gameState.multiStageStatus[1];
+        const hook3Valid = gameState.sortValue3 === 0x3000 && gameState.score === 1 && gameState.multiStageStatus[2];
+        const allHooksValid = hook1Valid && hook2Valid && hook3Valid;
+        
+        const prevHook1Valid = prevGameState.current.sortValue1 === 0x1000 && prevGameState.current.health === 1 && prevGameState.current.multiStageStatus[0];
+        const prevHook2Valid = prevGameState.current.sortValue2 === 0x2000 && prevGameState.current.ammo === 1 && prevGameState.current.multiStageStatus[1];
+        const prevHook3Valid = prevGameState.current.sortValue3 === 0x3000 && prevGameState.current.score === 1 && prevGameState.current.multiStageStatus[2];
+        const prevAllHooksValid = prevHook1Valid && prevHook2Valid && prevHook3Valid;
+        
+        if (allHooksValid && !prevAllHooksValid) {
+            floatingTextsRef.current.push({
+                x: gameState.playerX, y: gameState.playerY - 40,
+                text: "ALL HOOKS ACTIVE - FUNCTIONS INTERCEPTED",
+                life: 3.0, color: '#22c55e', vy: -0.2
+            });
+            // Add particle burst with hooking symbols
+            for(let i = 0; i < 40; i++) {
+                particlesRef.current.push({
+                    x: gameState.playerX + 9,
+                    y: gameState.playerY + 9,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    life: 3.0,
+                    color: i % 3 === 0 ? '#22c55e' : (i % 3 === 1 ? '#06b6d4' : '#fbbf24'),
+                    char: i % 6 === 0 ? '⚡' : (i % 6 === 1 ? '⟿' : (i % 6 === 2 ? '⇄' : (i % 6 === 3 ? '◉' : (i % 6 === 4 ? '✓' : '⟶')))),
+                    size: i % 6 === 0 ? 14 : 11,
+                    glow: 2.0
+                });
+            }
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -1954,6 +1989,154 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         ? 'All jumps neutralized → Linear execution flow → Validation bypassed'
         : 'Conditional jumps active → Execution branches to denial → Access blocked';
       ctx.fillText(flowStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
+      ctx.textAlign = 'left';
+    }
+
+    // 18. Function Hooking Configuration Table Visualization (Level 17)
+    if (gameState.level === 17) {
+      const hookX = 100, hookY = 30;
+      
+      // Hook configurations
+      const hook1Target = gameState.sortValue1;
+      const hook1Payload = gameState.health;
+      const hook1Enabled = gameState.multiStageStatus[0];
+      
+      const hook2Target = gameState.sortValue2;
+      const hook2Payload = gameState.ammo;
+      const hook2Enabled = gameState.multiStageStatus[1];
+      
+      const hook3Target = gameState.sortValue3;
+      const hook3Payload = gameState.score;
+      const hook3Enabled = gameState.multiStageStatus[2];
+      
+      // Validation
+      const hook1Valid = hook1Target === 0x1000 && hook1Payload === 1 && hook1Enabled;
+      const hook2Valid = hook2Target === 0x2000 && hook2Payload === 1 && hook2Enabled;
+      const hook3Valid = hook3Target === 0x3000 && hook3Payload === 1 && hook3Enabled;
+      const allHooksValid = hook1Valid && hook2Valid && hook3Valid;
+      
+      // Title
+      ctx.fillStyle = allHooksValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allHooksValid ? '[ ALL HOOKS INSTALLED - FUNCTIONS INTERCEPTED ]' : '[ HOOK ENGINE INACTIVE - VALIDATION RUNNING ]',
+        400,
+        hookY - 5
+      );
+      ctx.textAlign = 'left';
+      
+      // Hook table container
+      const boxWidth = 600, boxHeight = 210;
+      const boxX = hookX, boxY = hookY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allHooksValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allHooksValid ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allHooksValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Table header
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('DETOURS HOOK ENGINE - CONFIGURATION TABLE', boxX + 8, boxY + 14);
+      
+      // Column headers
+      const headerY = boxY + 38;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(boxX + 5, headerY - 12, boxWidth - 10, 16);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('HOOK ID', boxX + 15, headerY);
+      ctx.fillText('FUNCTION', boxX + 95, headerY);
+      ctx.fillText('TARGET ADDR', boxX + 230, headerY);
+      ctx.fillText('PAYLOAD', boxX + 340, headerY);
+      ctx.fillText('STATUS', boxX + 460, headerY);
+      
+      // Draw hook row
+      const drawHookRow = (y: number, hookId: string, funcName: string, target: number, payload: number, enabled: boolean, valid: boolean) => {
+        const rowColor = valid ? '#22c55e' : '#ef4444';
+        const rowBg = valid ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)';
+        
+        const targetValid = (hookId === '1' && target === 0x1000) || (hookId === '2' && target === 0x2000) || (hookId === '3' && target === 0x3000);
+        const payloadValid = payload === 1;
+        
+        ctx.fillStyle = rowBg;
+        ctx.fillRect(boxX + 5, y, boxWidth - 10, 45);
+        ctx.strokeStyle = rowColor;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(boxX + 5, y, boxWidth - 10, 45);
+        
+        // Hook ID
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText(`Hook ${hookId}`, boxX + 15, y + 16);
+        
+        // Function name
+        ctx.fillStyle = rowColor;
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText(funcName, boxX + 95, y + 16);
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText('@ runtime call', boxX + 95, y + 28);
+        
+        // Target address
+        const targetHex = `0x${target.toString(16).toUpperCase().padStart(4, '0')}`;
+        ctx.fillStyle = targetValid ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText(targetHex, boxX + 230, y + 16);
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        const expectedAddr = hookId === '1' ? '0x1000' : (hookId === '2' ? '0x2000' : '0x3000');
+        ctx.fillText(targetValid ? '✓ Correct' : `✗ Need ${expectedAddr}`, boxX + 230, y + 28);
+        
+        // Payload (return value)
+        ctx.fillStyle = payloadValid ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText(`${payload}`, boxX + 340, y + 16);
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText(payloadValid ? '✓ Returns TRUE' : '✗ Need 1', boxX + 340, y + 28);
+        
+        // Status
+        ctx.fillStyle = enabled ? '#22c55e' : '#f59e0b';
+        ctx.font = 'bold 9px monospace';
+        const status = enabled ? '⚡ ACTIVE' : '⏸ PENDING';
+        ctx.fillText(status, boxX + 460, y + 16);
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText(enabled ? 'Intercepting calls' : 'Awaiting config', boxX + 460, y + 28);
+        
+        // Config check
+        ctx.fillStyle = '#64748b';
+        ctx.font = '6px monospace';
+        const configStatus = valid ? '✓ Hook configured correctly' : '✗ Target or payload incorrect';
+        ctx.fillText(configStatus, boxX + 15, y + 39);
+      };
+      
+      // Three hook rows
+      let rowY = headerY + 10;
+      drawHookRow(rowY, '1', 'CheckLicense()', hook1Target, hook1Payload, hook1Enabled, hook1Valid);
+      rowY += 50;
+      drawHookRow(rowY, '2', 'VerifyHardware()', hook2Target, hook2Payload, hook2Enabled, hook2Valid);
+      rowY += 50;
+      drawHookRow(rowY, '3', 'ValidateCloud()', hook3Target, hook3Payload, hook3Enabled, hook3Valid);
+      
+      // Bottom status
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allHooksValid ? '#22c55e' : '#ef4444';
+      ctx.font = '8px monospace';
+      const hookStatus = allHooksValid
+        ? 'All hooks active → Functions return spoofed values → DRM bypassed'
+        : 'Hooks not configured → Validation functions executing normally → Access denied';
+      ctx.fillText(hookStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
       ctx.textAlign = 'left';
     }
 

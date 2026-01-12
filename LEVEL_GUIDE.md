@@ -2221,26 +2221,68 @@ All three jump to ACCESS_DENIED. Patch all to 0x90 (NOP) for linear execution.
 
 ---
 
-## Phase III: Glitch (Levels 16-24)
-**Theme**: Control Flow - Hijacking program execution
+## Level 17: Function Hooking - The Detour Master
+
+**Objective**: Configure three function hooks to intercept DRM validation calls and return spoofed values
+
+**Concept**: Function hooking intercepts execution when program calls a function. Microsoft Detours, Frida, PolyHook intercept function entry, redirect to custom code, return fake values. Game cheats hook DirectX to draw ESP. Cracks hook license checks to return TRUE.
+
+**What You See**: Hook configuration table showing 3 hooks (CheckLicense, VerifyHardware, ValidateCloud). Each row shows: Function, Target Address, Payload (return value), Status. RED (not configured) or GREEN (active).
+
+**The Challenge**:
+Configure 3 independent hooks, each requiring:
+- **HOOK_TARGET_X**: Function address to intercept
+- **HOOK_PAYLOAD_X**: Value to return when hooked (TRUE = 1)
+- **Status**: Auto-activates when target + payload correct
+
+**Hook Requirements**:
+- **Hook 1**: CheckLicense() @ 0x1000 (4096 decimal), returns 1
+- **Hook 2**: VerifyHardware() @ 0x2000 (8192 decimal), returns 1  
+- **Hook 3**: ValidateCloud() @ 0x3000 (12288 decimal), returns 1
+
+**Real-World**: Microsoft Detours (DetourAttach), Frida (Interceptor.attach), PolyHook2 (inline hooks). Used for game trainers, anti-cheat bypasses, DRM cracks.
+
+**Solution Approach 1 (Memory Scanner)**:
+1. Open Memory Scanner
+2. Scan for `0` values (all hooks start unconfigured)
+3. Set MEM_BLOCK_A (HOOK_TARGET_1) = 4096
+4. Set PLAYER_HP (HOOK_PAYLOAD_1) = 1
+5. Hook 1 activates automatically
+6. Set MEM_BLOCK_B (HOOK_TARGET_2) = 8192
+7. Set AMMO_COUNT (HOOK_PAYLOAD_2) = 1
+8. Hook 2 activates
+9. Set MEM_BLOCK_C (HOOK_TARGET_3) = 12288
+10. Set SCORE_VAL (HOOK_PAYLOAD_3) = 1
+11. Hook 3 activates → Level complete
+
+**Solution Approach 2 (Hex Editor)**:
+1. Open Hex Editor
+2. Target 1: 0xA0 → `00 10 00 00` (0x1000 = 4096)
+3. Payload 1: 0x10 → `01 00 00 00` (1)
+4. Target 2: 0xA4 → `00 20 00 00` (0x2000 = 8192)
+5. Payload 2: 0x1C → `01 00 00 00` (1)
+6. Target 3: 0xA8 → `00 30 00 00` (0x3000 = 12288)
+7. Payload 3: 0x50 → `01 00 00 00` (1)
+8. All hooks configured
+
+**Solution Approach 3 (Hybrid)**:
+1. Memory Scanner to find hook config slots
+2. Set targets as decimal (4096, 8192, 12288)
+3. Set payloads to 1
+4. Verify in hook table visualization
+5. Watch status change from PENDING → ACTIVE
+
+**Key Concepts**:
+- **Target address**: Which function to intercept (memory location of function start)
+- **Payload/Return value**: What hooked function returns (spoofed result)
+- **Detours model**: Specify target, specify behavior, activate hook
+- **Return value spoofing**: Fake validation results without running real checks
+- **Multi-hook configuration**: Independent hooks for different functions
 
 ---
 
-### Level 17: Function Hooking
-**Objective**: Hook a function to redirect its execution
-
-**Tools Needed**: Exploit Workshop (Source tab), Memory Editor
-
-**Walkthrough**:
-1. Open Exploit Workshop > Source
-2. Find function to hook
-3. Overwrite first bytes with JMP to your code
-4. Your code executes instead
-5. Level complete
-
-**Why it works**: Hooking redirects function calls to your code.
-
-**AI Tutor Hint**: "The function believes it is executing. It does not know you have replaced it."
+## Phase III: Glitch (Levels 16-24)
+**Theme**: Control Flow - Hijacking program execution
 
 ---
 

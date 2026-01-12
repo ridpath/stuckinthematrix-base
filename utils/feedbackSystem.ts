@@ -371,13 +371,88 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Three assembly opcodes protect validation routine. OPCODE_1: 0x74 (JZ) at 0x600, OPCODE_2: 0x75 (JNZ) at 0x604, OPCODE_3: 0xEB (JMP) at 0x608. Patch all three to 0x90 (NOP). Neutralize the jumps.', correctApproach: false };
       },
       17: (k, o, n, s) => {
-        if (k === 'scriptRunning' && n === true) {
-          return { success: true, feedback: 'Script hook active - All validation stages bypassed!', correctApproach: true };
+        // Check hook configurations
+        const hook1TargetValid = s.sortValue1 === 0x1000;
+        const hook1PayloadValid = s.health === 1;
+        const hook1Enabled = s.multiStageStatus[0];
+        const hook1Complete = hook1TargetValid && hook1PayloadValid && hook1Enabled;
+        
+        const hook2TargetValid = s.sortValue2 === 0x2000;
+        const hook2PayloadValid = s.ammo === 1;
+        const hook2Enabled = s.multiStageStatus[1];
+        const hook2Complete = hook2TargetValid && hook2PayloadValid && hook2Enabled;
+        
+        const hook3TargetValid = s.sortValue3 === 0x3000;
+        const hook3PayloadValid = s.score === 1;
+        const hook3Enabled = s.multiStageStatus[2];
+        const hook3Complete = hook3TargetValid && hook3PayloadValid && hook3Enabled;
+        
+        // Success: All hooks configured
+        if (hook1Complete && hook2Complete && hook3Complete) {
+          return { success: true, feedback: 'All hooks installed. CheckLicense() @ 0x1000, VerifyHardware() @ 0x2000, ValidateCloud() @ 0x3000 all intercepted. Functions return spoofed TRUE values. DRM validation bypassed.', correctApproach: true };
         }
-        if (k === 'multiStageStatus') {
-          return { success: false, feedback: 'Manual modification detected - use ScriptTerminal to hook the function.', correctApproach: false };
+        
+        // Hook 1 target set correctly
+        if (k === 'sortValue1' && hook1TargetValid && !hook1PayloadValid) {
+          return { success: false, feedback: 'HOOK_TARGET_1 set to 0x1000 (CheckLicense). Now set HOOK_PAYLOAD_1=1 to configure return value. Target configured, payload pending.', correctApproach: true };
         }
-        return { success: false, feedback: 'Activate SCRIPT_HOOK (scriptRunning) to override validation checks.', correctApproach: false };
+        
+        // Hook 1 payload set correctly  
+        if (k === 'health' && hook1PayloadValid && hook1TargetValid && !hook2Complete && !hook3Complete) {
+          return { success: false, feedback: 'Hook 1 configured (Target: 0x1000, Payload: 1, Status: ACTIVE). CheckLicense() now hooked. Configure Hook 2: HOOK_TARGET_2=0x2000 (8192 decimal), HOOK_PAYLOAD_2=1.', correctApproach: true };
+        }
+        
+        // Wrong Hook 1 target
+        if (k === 'sortValue1' && !hook1TargetValid && n !== 0) {
+          return { success: false, feedback: `HOOK_TARGET_1 = 0x${n.toString(16).toUpperCase()}, but CheckLicense() is at 0x1000 (4096 decimal). Set target to 4096 to hook correct function address.`, correctApproach: false };
+        }
+        
+        // Wrong Hook 1 payload
+        if (k === 'health' && !hook1PayloadValid && hook1TargetValid && n !== 0) {
+          return { success: false, feedback: `HOOK_PAYLOAD_1 = ${n}. Validation functions expect TRUE (1). Set payload to 1 so hooked function returns correct value.`, correctApproach: false };
+        }
+        
+        // Hook 2 target set correctly
+        if (k === 'sortValue2' && hook2TargetValid && !hook2PayloadValid) {
+          return { success: false, feedback: 'HOOK_TARGET_2 set to 0x2000 (VerifyHardware). Set HOOK_PAYLOAD_2=1 to configure return value for second hook.', correctApproach: true };
+        }
+        
+        // Hook 2 payload set correctly
+        if (k === 'ammo' && hook2PayloadValid && hook2TargetValid && hook1Complete && !hook3Complete) {
+          return { success: false, feedback: 'Hook 2 configured (Target: 0x2000, Payload: 1, Status: ACTIVE). Two of three hooks installed. Final hook: HOOK_TARGET_3=0x3000 (12288 decimal), HOOK_PAYLOAD_3=1.', correctApproach: true };
+        }
+        
+        // Wrong Hook 2 target
+        if (k === 'sortValue2' && !hook2TargetValid && n !== 0) {
+          return { success: false, feedback: `HOOK_TARGET_2 = 0x${n.toString(16).toUpperCase()}, but VerifyHardware() is at 0x2000 (8192 decimal). Correct target address required for hook installation.`, correctApproach: false };
+        }
+        
+        // Wrong Hook 2 payload
+        if (k === 'ammo' && !hook2PayloadValid && hook2TargetValid && n !== 0) {
+          return { success: false, feedback: `HOOK_PAYLOAD_2 = ${n}. Hook must return TRUE (1) to bypass validation. Set payload to 1.`, correctApproach: false };
+        }
+        
+        // Hook 3 target set correctly
+        if (k === 'sortValue3' && hook3TargetValid && !hook3PayloadValid) {
+          return { success: false, feedback: 'HOOK_TARGET_3 set to 0x3000 (ValidateCloud). Final hook target configured. Set HOOK_PAYLOAD_3=1 to complete hooking engine.', correctApproach: true };
+        }
+        
+        // Hook 3 complete - final stage
+        if (k === 'score' && hook3PayloadValid && hook3TargetValid && hook1Complete && hook2Complete) {
+          return { success: true, feedback: 'Hook 3 configured (Target: 0x3000, Payload: 1, Status: ACTIVE). All three hooks installed. Validation functions intercepted. DRM bypassed.', correctApproach: true };
+        }
+        
+        // Wrong Hook 3 target
+        if (k === 'sortValue3' && !hook3TargetValid && n !== 0) {
+          return { success: false, feedback: `HOOK_TARGET_3 = 0x${n.toString(16).toUpperCase()}, but ValidateCloud() is at 0x3000 (12288 decimal). Set correct function address.`, correctApproach: false };
+        }
+        
+        // Wrong Hook 3 payload
+        if (k === 'score' && !hook3PayloadValid && hook3TargetValid && n !== 0) {
+          return { success: false, feedback: `HOOK_PAYLOAD_3 = ${n}. Final hook must return TRUE (1). Set payload to 1 to complete bypass.`, correctApproach: false };
+        }
+        
+        return { success: false, feedback: 'Three validation functions require three hooks. Hook 1: TARGET=0x1000 (4096), PAYLOAD=1. Hook 2: TARGET=0x2000 (8192), PAYLOAD=1. Hook 3: TARGET=0x3000 (12288), PAYLOAD=1. Configure all hooks to intercept execution.', correctApproach: false };
       },
       18: (k, o, n, s) => {
         if (k === 'isAdmin' && n === true) {
