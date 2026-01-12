@@ -2928,6 +2928,170 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    // Level 22: License Validation - The Cerberus Protocol
+    if (gameState.level === 22) {
+      const valX = 90, valY = 30;
+      
+      const lengthValid = gameState.health === 1;
+      const prefixValid = gameState.ammo === 1;
+      const checksumValid = gameState.score === 1;
+      const allValid = lengthValid && prefixValid && checksumValid;
+      
+      // Title
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allValid ? '[ LICENSE VALIDATED - SOFTWARE ACTIVATION GRANTED ]' : '[ LICENSE INVALID - VALIDATION PIPELINE BLOCKED ]',
+        400,
+        valY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 620, boxHeight = 195;
+      const boxX = valX, boxY = valY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allValid ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Header
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('LICENSE VALIDATION PIPELINE - 3-STAGE ATOMIC VERIFICATION', boxX + 8, boxY + 13);
+      
+      // Three validation stages
+      const stageStartY = boxY + 35;
+      const stageHeight = 45;
+      
+      const drawStage = (y: number, stageNum: number, stageName: string, check: string, currentVal: number, valid: boolean, assembly: string) => {
+        const stageColor = valid ? '#22c55e' : '#ef4444';
+        
+        // Stage box
+        ctx.fillStyle = valid ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+        ctx.fillRect(boxX + 15, y, boxWidth - 30, stageHeight);
+        ctx.strokeStyle = stageColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX + 15, y, boxWidth - 30, stageHeight);
+        
+        // Stage number badge
+        ctx.fillStyle = stageColor;
+        ctx.fillRect(boxX + 15, y, 60, 18);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(`STAGE ${stageNum}`, boxX + 22, y + 12);
+        
+        // Stage name
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText(stageName, boxX + 85, y + 12);
+        
+        // Validation check description
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '8px monospace';
+        ctx.fillText(check, boxX + 25, y + 28);
+        
+        // Current value
+        ctx.fillStyle = stageColor;
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText(`Flag: ${currentVal}`, boxX + 25, y + 39);
+        
+        // Assembly pattern
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText(assembly, boxX + 280, y + 28);
+        
+        // Status
+        ctx.fillStyle = stageColor;
+        ctx.font = 'bold 8px monospace';
+        const status = valid ? '✓ PASS' : '✗ FAIL';
+        ctx.fillText(status, boxX + 530, y + 12);
+        
+        // Progress bar
+        if (valid) {
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(boxX + 25, y + 42, boxWidth - 60, 2);
+        } else {
+          ctx.fillStyle = '#ef4444';
+          ctx.font = '7px monospace';
+          ctx.fillText('Validator blocked → Set flag to 1', boxX + 95, y + 39);
+        }
+      };
+      
+      // Stage 1: Length Check
+      let stageY = stageStartY;
+      drawStage(
+        stageY,
+        1,
+        'LENGTH_CHECK',
+        'Validates key length == 16 bytes (0x10)',
+        gameState.health,
+        lengthValid,
+        'ASM: CMP EAX, 0x10; JNE reject'
+      );
+      
+      // Stage 2: Prefix Check
+      stageY += stageHeight + 4;
+      drawStage(
+        stageY,
+        2,
+        'PREFIX_CHECK',
+        'Validates key starts with "ELITE-" (0x45 0x4C 0x49 0x54 0x45 0x2D)',
+        gameState.ammo,
+        prefixValid,
+        'ASM: CALL memcmp; TEST EAX,EAX; JNZ reject'
+      );
+      
+      // Stage 3: Checksum Validation
+      stageY += stageHeight + 4;
+      drawStage(
+        stageY,
+        3,
+        'CHECKSUM_VALIDATION',
+        'Validates ASCII sum of key bytes == 1200 (integrity constant)',
+        gameState.score,
+        checksumValid,
+        'ASM: ADD EBX,[ESI]; LOOP sum; CMP EBX,1200'
+      );
+      
+      // Bottom status bar
+      const statusY = boxY + boxHeight - 20;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(boxX + 15, statusY, boxWidth - 30, 16);
+      ctx.strokeStyle = allValid ? '#22c55e' : '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(boxX + 15, statusY, boxWidth - 30, 16);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('PIPELINE STATUS:', boxX + 25, statusY + 11);
+      
+      ctx.fillStyle = allValid ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 9px monospace';
+      const pipelineStatus = allValid 
+        ? 'All validators passed → License accepted → Software activation enabled'
+        : `${(lengthValid ? 1 : 0) + (prefixValid ? 1 : 0) + (checksumValid ? 1 : 0)}/3 stages passed → Atomic validation required`;
+      ctx.fillText(pipelineStatus, boxX + 140, statusY + 11);
+      
+      // Tool tip
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = '8px monospace';
+      const tipStatus = allValid
+        ? 'License validation complete → Cerberus defeated → All three heads satisfied → Activation bypass successful'
+        : 'Use Debugger to analyze validation assembly → Use Memory Scanner to set all flags to 1 → Bypass all stages atomically';
+      ctx.fillText(tipStatus, boxX + boxWidth / 2, boxY + boxHeight + 18);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

@@ -668,11 +668,42 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Four-byte XOR key reconstruction required. Each byte satisfies one XOR constraint. Use XOR reversibility (A^B=C → C^B=A). Byte 0: 0x13^0x41=0x52 (82). Byte 1: 0x64^0x2F=0x4B (75). Byte 2: 0x67^0x19=0x7E (126). Byte 3: 0x76^0xDA=0xAC (172). Solve sequentially.', correctApproach: false };
       },
       22: (k, o, n, s) => {
-        const allStagesComplete = s.multiStageStatus[0] && s.multiStageStatus[1] && s.multiStageStatus[2];
-        if (allStagesComplete) {
-          return { success: true, feedback: 'All validation stages satisfied - Cerberus defeated!', correctApproach: true };
+        const lengthValid = s.health === 1;
+        const prefixValid = s.ammo === 1;
+        const checksumValid = s.score === 1;
+        
+        if (lengthValid && prefixValid && checksumValid) {
+          return { success: true, feedback: 'License validation complete. All stages passed: LENGTH_CHECK=1 (16 bytes validated), PREFIX_CHECK=1 (ELITE- magic bytes confirmed), CHECKSUM_VALIDATION=1 (ASCII sum 1200 verified). 3/3 validators bypassed. Software activation granted. Cerberus protocol defeated.', correctApproach: true };
         }
-        return { success: false, feedback: 'Check System Monitor > C_Solver to see stage requirements.', correctApproach: false };
+        
+        // Stage 1: Length Check
+        if (k === 'health' && lengthValid && !prefixValid && !checksumValid) {
+          return { success: false, feedback: 'LENGTH_CHECK passed (1/3). Key length validated as 16 bytes (0x10). Stage 1 complete. Now bypass Stage 2: Set PREFIX_VALID=1. Validator checks if key starts with "ELITE-" (0x45 0x4C 0x49 0x54 0x45 0x2D). Assembly: CALL memcmp with first 6 bytes.', correctApproach: true };
+        }
+        
+        if (k === 'health' && !lengthValid && n !== 0 && n !== 1) {
+          return { success: false, feedback: `LENGTH_VALID = ${n}. Validator expects 1 (PASS) or 0 (FAIL). Length validator checks 'if (strlen(key) != 16) reject()'. Compares string length against 0x10 (16 decimal). Set to 1 to bypass check.`, correctApproach: false };
+        }
+        
+        // Stage 2: Prefix Check
+        if (k === 'ammo' && prefixValid && lengthValid && !checksumValid) {
+          return { success: false, feedback: 'PREFIX_CHECK passed (2/3). Magic bytes validated: key starts with "ELITE-". Stage 2 complete. Now bypass Stage 3: Set CHECKSUM_VALID=1. Validator sums ASCII values of all 16 key bytes, checks if sum equals 1200 (integrity constant). Assembly: ADD loop then CMP EBX, 1200.', correctApproach: true };
+        }
+        
+        if (k === 'ammo' && !prefixValid && lengthValid && n !== 0 && n !== 1) {
+          return { success: false, feedback: `PREFIX_VALID = ${n}. Validator expects 1 (PASS). Prefix validator checks 'if (memcmp(key, "ELITE-", 6) != 0) reject()'. Compares first 6 bytes against magic prefix 0x45 0x4C 0x49 0x54 0x45 0x2D (ASCII "ELITE-"). Set to 1 to bypass.`, correctApproach: false };
+        }
+        
+        // Stage 3: Checksum Validation
+        if (k === 'score' && checksumValid && lengthValid && prefixValid) {
+          return { success: true, feedback: 'CHECKSUM_VALIDATION passed (3/3). ASCII sum validated as 1200. All three validation stages bypassed atomically. License key accepted. Software activation enabled. Cerberus three-headed validation defeated.', correctApproach: true };
+        }
+        
+        if (k === 'score' && !checksumValid && prefixValid && n !== 0 && n !== 1) {
+          return { success: false, feedback: `CHECKSUM_VALID = ${n}. Validator expects 1 (PASS). Checksum validator sums ASCII values: 'for(i=0;i<16;i++) sum += key[i]; if(sum != 1200) reject()'. Each character has ASCII value (E=69, L=76, etc). Total must equal 1200 (integrity constant). Set to 1 to bypass.`, correctApproach: false };
+        }
+        
+        return { success: false, feedback: 'Three-stage validation pipeline required. All flags must be 1 atomically. Stage 1 LENGTH_CHECK: validates key length = 16 bytes. Stage 2 PREFIX_CHECK: validates key starts with "ELITE-". Stage 3 CHECKSUM_VALIDATION: validates ASCII sum = 1200. Set LENGTH_VALID=1, PREFIX_VALID=1, CHECKSUM_VALID=1. Use Debugger to analyze validation assembly.', correctApproach: false };
       },
       23: (k, o, n, s) => {
         if (k === 'serialInput' && n === 'VALID_KEY') {
