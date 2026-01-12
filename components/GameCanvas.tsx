@@ -217,6 +217,28 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    if (gameState.level === 12 && gameState.score === 0 && prevGameState.current.score !== 0) {
+        floatingTextsRef.current.push({
+            x: gameState.playerX, y: gameState.playerY - 40,
+            text: "XOR_KEY NULLIFIED - CIPHER COLLAPSED",
+            life: 3.0, color: '#22c55e', vy: -0.2
+        });
+        // Add particle burst with XOR symbols and binary
+        for(let i = 0; i < 25; i++) {
+            particlesRef.current.push({
+                x: gameState.playerX + 9,
+                y: gameState.playerY + 9,
+                vx: (Math.random() - 0.5) * 5,
+                vy: (Math.random() - 0.5) * 5,
+                life: 2.2,
+                color: i % 2 === 0 ? '#22c55e' : '#06b6d4',
+                char: i % 3 === 0 ? '⊕' : (i % 3 === 1 ? '0' : '1'),
+                size: i % 3 === 0 ? 12 : 9,
+                glow: 1.4
+            });
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -1076,6 +1098,169 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
           : 'FIREWALL_STATUS = FALSE → C&C server maintains connection',
         400,
         fwY + fwBoxHeight + 20
+      );
+      ctx.textAlign = 'left';
+    }
+
+    // 13. XOR Cipher Visualization (Level 12)
+    if (gameState.level === 12) {
+      const cryptoX = 150, cryptoY = 80;
+      const xorKey = gameState.score; // XOR_KEY
+      const isDecrypted = xorKey === 0;
+      const encryptedValue = 720; // Exit portal X position (target)
+      const decryptedValue = isDecrypted ? encryptedValue : (encryptedValue ^ xorKey);
+      
+      // Title
+      ctx.fillStyle = isDecrypted ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        isDecrypted ? '[ CIPHER COLLAPSED - IDENTITY TRANSFORMATION ]' : '[ XOR ENCRYPTION ACTIVE - COORDINATES OBFUSCATED ]',
+        400,
+        cryptoY - 20
+      );
+      ctx.textAlign = 'left';
+      
+      // Main container
+      const boxWidth = 500, boxHeight = 160;
+      const boxX = 150, boxY = cryptoY;
+      
+      // Container with glow
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = isDecrypted ? '#22c55e' : '#f59e0b';
+      ctx.fillStyle = isDecrypted ? 'rgba(34, 197, 94, 0.1)' : 'rgba(245, 158, 11, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = isDecrypted ? '#22c55e' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      // Left panel: Encrypted State
+      const leftPanelX = boxX + 15;
+      const leftPanelY = boxY + 25;
+      const panelWidth = 140;
+      
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+      ctx.fillRect(leftPanelX, leftPanelY, panelWidth, 110);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(leftPanelX, leftPanelY, panelWidth, 110);
+      
+      // Encrypted panel header
+      ctx.fillStyle = '#fee2e2';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('CIPHERTEXT', leftPanelX + 5, leftPanelY + 12);
+      
+      // Encrypted data
+      ctx.fillStyle = '#fff';
+      ctx.font = '8px monospace';
+      ctx.fillText('Exit_X (Encrypted):', leftPanelX + 5, leftPanelY + 28);
+      ctx.fillStyle = isDecrypted ? '#6b7280' : '#ef4444';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(`${encryptedValue}`, leftPanelX + 5, leftPanelY + 42);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '7px monospace';
+      ctx.fillText('Binary:', leftPanelX + 5, leftPanelY + 56);
+      ctx.fillStyle = isDecrypted ? '#6b7280' : '#fff';
+      ctx.font = '7px monospace';
+      ctx.fillText(encryptedValue.toString(2).padStart(10, '0'), leftPanelX + 5, leftPanelY + 66);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '7px monospace';
+      ctx.fillText('Hex:', leftPanelX + 5, leftPanelY + 78);
+      ctx.fillStyle = isDecrypted ? '#6b7280' : '#fff';
+      ctx.font = '7px monospace';
+      ctx.fillText('0x' + encryptedValue.toString(16).toUpperCase().padStart(4, '0'), leftPanelX + 5, leftPanelY + 88);
+      
+      ctx.fillStyle = isDecrypted ? '#6b7280' : '#ef4444';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText(isDecrypted ? '(EXPOSED)' : '(PROTECTED)', leftPanelX + 5, leftPanelY + 102);
+      
+      // Center: XOR operation
+      const centerX = leftPanelX + panelWidth + 25;
+      const centerY = leftPanelY + 35;
+      
+      ctx.fillStyle = isDecrypted ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText('⊕', centerX, centerY);
+      
+      // XOR key display
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '8px monospace';
+      ctx.fillText('XOR_KEY:', centerX - 10, centerY + 20);
+      ctx.fillStyle = isDecrypted ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(`0x${xorKey.toString(16).toUpperCase().padStart(2, '0')}`, centerX - 10, centerY + 32);
+      
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '7px monospace';
+      ctx.fillText(`(${xorKey} dec)`, centerX - 10, centerY + 44);
+      
+      // Status indicator
+      ctx.fillStyle = isDecrypted ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText(isDecrypted ? '✓ NULL' : '○ ACTIVE', centerX - 10, centerY + 58);
+      
+      // Right panel: Decrypted Result
+      const rightPanelX = centerX + 50;
+      const rightPanelY = leftPanelY;
+      
+      ctx.fillStyle = isDecrypted ? 'rgba(34, 197, 94, 0.3)' : 'rgba(113, 113, 122, 0.2)';
+      ctx.fillRect(rightPanelX, rightPanelY, panelWidth, 110);
+      ctx.strokeStyle = isDecrypted ? '#22c55e' : '#71717a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(rightPanelX, rightPanelY, panelWidth, 110);
+      
+      // Decrypted panel header
+      ctx.fillStyle = isDecrypted ? '#22c55e' : '#9ca3af';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('PLAINTEXT', rightPanelX + 5, rightPanelY + 12);
+      
+      // Decrypted data
+      ctx.fillStyle = '#fff';
+      ctx.font = '8px monospace';
+      ctx.fillText('Exit_X (Decrypted):', rightPanelX + 5, rightPanelY + 28);
+      ctx.fillStyle = isDecrypted ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(isDecrypted ? `${encryptedValue}` : '???', rightPanelX + 5, rightPanelY + 42);
+      
+      if (isDecrypted) {
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '7px monospace';
+        ctx.fillText('Binary:', rightPanelX + 5, rightPanelY + 56);
+        ctx.fillStyle = '#22c55e';
+        ctx.font = '7px monospace';
+        ctx.fillText(encryptedValue.toString(2).padStart(10, '0'), rightPanelX + 5, rightPanelY + 66);
+        
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '7px monospace';
+        ctx.fillText('Hex:', rightPanelX + 5, rightPanelY + 78);
+        ctx.fillStyle = '#22c55e';
+        ctx.font = '7px monospace';
+        ctx.fillText('0x' + encryptedValue.toString(16).toUpperCase().padStart(4, '0'), rightPanelX + 5, rightPanelY + 88);
+      } else {
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText('Binary: ??????????', rightPanelX + 5, rightPanelY + 66);
+        ctx.fillText('Hex: 0x????', rightPanelX + 5, rightPanelY + 88);
+      }
+      
+      ctx.fillStyle = isDecrypted ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText(isDecrypted ? '✓ REVEALED' : '(ENCRYPTED)', rightPanelX + 5, rightPanelY + 102);
+      
+      // Bottom formula display
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isDecrypted ? '#22c55e' : '#f59e0b';
+      ctx.font = '9px monospace';
+      ctx.fillText(
+        isDecrypted 
+          ? `${encryptedValue} ⊕ 0x00 = ${encryptedValue} → XOR Identity: A ⊕ 0 = A (Cipher collapsed)` 
+          : `${encryptedValue} ⊕ 0x${xorKey.toString(16).toUpperCase()} = ${decryptedValue} → Coordinates obfuscated by XOR encryption`,
+        400,
+        boxY + boxHeight + 20
       );
       ctx.textAlign = 'left';
     }

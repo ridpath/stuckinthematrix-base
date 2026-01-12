@@ -427,6 +427,7 @@ const App: React.FC = () => {
               doorLocked: true,
               mutexLocked: true,
               isAdmin: false,
+              score: 0, // Reset XOR_KEY and other score-based challenges
               // Apply new level's initial state
               ...nextLvl.initialState,
               health: nextLvl.initialState?.health ?? 100,

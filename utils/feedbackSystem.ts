@@ -200,10 +200,23 @@ export class FeedbackSystem {
         return { success: false, feedback: 'The firewall is a permission bit. Locate FIREWALL_STATUS. While false, packets pass. Set true, and the boundary hardens. The link dies.', correctApproach: false };
       },
       12: (k, o, n, s) => {
-        if (k === 'score' && n === 0) {
-          return { success: true, feedback: 'XOR key nullified - Encryption bypassed!', correctApproach: true };
+        if (k === 'score') {
+          if (n === 0) {
+            return { success: true, feedback: 'The key vanishes. XOR_KEY = 0x00. The cipher collapses into identity. Ciphertext ⊕ 0 = Ciphertext. The exit coordinates emerge from the mathematical fog, naked and unencrypted. The transformation... removed.', correctApproach: true };
+          } else if (n > o && o === 65) {
+            return { success: false, feedback: 'You increase the key. The encryption strengthens. This is the wrong direction. The identity element of XOR is zero, not infinity. Reduce the key, do not amplify it.', correctApproach: false };
+          } else if (n !== 0 && n !== 65) {
+            return { success: false, feedback: 'You changed the key, but encryption persists. C ⊕ K still transforms. Only when K = 0 does the transformation become identity: C ⊕ 0 = C. Nullify completely.', correctApproach: false };
+          }
+          return { success: false, feedback: 'XOR_KEY remains 0x41. The exit coordinates are still encrypted. Exploit the XOR identity: A ⊕ 0 = A. Set the key to zero.', correctApproach: false };
         }
-        return { success: false, feedback: 'Set XOR_KEY_VAL (score) to 0 to bypass encryption.', correctApproach: false };
+        if (k === 'playerX') {
+          return { success: false, feedback: 'You modify the encrypted coordinates directly. But the cipher runs every frame - your change is immediately re-encrypted. Do not alter the ciphertext. Alter the key that transforms it.', correctApproach: false };
+        }
+        if (k === 'baseAddress' || k === 'health' || k === 'ammo') {
+          return { success: false, feedback: 'You manipulate the wrong memory. The encryption lives in XOR_KEY at offset 0x400. The key is a byte: 0x41. Change it to 0x00. The mathematical identity will do the rest.', correctApproach: false };
+        }
+        return { success: false, feedback: 'Encryption is transformation. The transformation requires a key. Find XOR_KEY. The identity element of XOR is 0. A ⊕ 0 = A. Nullify the key, collapse the cipher.', correctApproach: false };
       },
       13: (k, o, n, s) => {
         if (k === 'mutexLocked' && n === false) {
