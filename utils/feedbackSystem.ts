@@ -155,13 +155,32 @@ export class FeedbackSystem {
         return { success: false, feedback: 'Manipulate STACK_POINTER (ESP). Move it from its current position to 0x00000400.', correctApproach: false };
       },
       10: (k, o, n, s) => {
-        if (k === 'heap' && Array.isArray(n) && n.length === 0) {
-          return { success: true, feedback: 'Memory freed - Heap cleared!', correctApproach: true };
+        if (k === 'heap') {
+          if (Array.isArray(n) && n.length === 0) {
+            return { success: true, feedback: 'The ledger is blank. The allocations vanish. Memory... freed. The heap forgets what it once held.', correctApproach: true };
+          }
+          
+          // Progressive feedback based on heap size reduction
+          const oldCount = Array.isArray(o) ? o.length : 0;
+          const newCount = Array.isArray(n) ? n.length : 0;
+          
+          if (newCount < oldCount) {
+            if (newCount === 2) {
+              return { success: false, feedback: 'One allocation freed. Two remain. The heap lightens, but is not yet empty. Continue.', correctApproach: true };
+            } else if (newCount === 1) {
+              return { success: false, feedback: 'Two allocations freed. One persists. The last block holds on. One more deletion - then freedom.', correctApproach: true };
+            }
+            return { success: false, feedback: 'You are removing allocations. Good. But the heap is not empty until length equals zero. Keep freeing.', correctApproach: true };
+          } else if (newCount > oldCount) {
+            return { success: false, feedback: 'You are adding to the heap. This worsens the leak. You must remove, not allocate. Make the array empty.', correctApproach: false };
+          } else {
+            return { success: false, feedback: 'The heap remains unchanged. To free memory, you must empty the allocation table. Set heap to [].', correctApproach: false };
+          }
         }
         if (k === 'baseAddress') {
-          return { success: false, feedback: 'Do not modify the pointer - clear the heap array itself.', correctApproach: false };
+          return { success: false, feedback: 'The pointer itself is not the problem. The allocations are. Do not modify the base address - empty the heap array.', correctApproach: false };
         }
-        return { success: false, feedback: 'Clear the heap array - set it to an empty array [].', correctApproach: false };
+        return { success: false, feedback: 'Find the heap allocation table. It is an array of objects. Your task: make that array empty. Length = 0.', correctApproach: false };
       },
       11: (k, o, n, s) => {
         if (k === 'isAdmin' && n === true) {

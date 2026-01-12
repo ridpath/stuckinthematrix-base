@@ -691,21 +691,229 @@ The Architect speaks:
 
 ---
 
-### Level 10: Heap Clear
-**Objective**: Clear heap memory correctly
+### Level 10: Heap Exhaustion - Manual Memory Liberation
 
-**Tools Needed**: Memory Editor, System Monitor (watch heap)
+**Objective**: Free all heap allocations by setting the heap array to empty `[]`
 
-**Walkthrough**:
-1. Observe heap visualization in UI
-2. Heap is dynamic memory allocation
-3. Find allocated blocks
-4. Free/clear them correctly
-5. Level complete
+**Concept**: In manual memory management (C/C++/Rust without GC), every allocation must be paired with a deallocation. When you call `malloc(64)` or `new char[128]`, the OS reserves that memory and marks it as "in use". If you never call `free()` or `delete[]`, that memory remains allocated forever - a **memory leak**. Over time, leaks accumulate until the system runs out of RAM (OOM: Out Of Memory). This is why servers crash after weeks of uptime, why browsers slow down with 50+ tabs, why mobile apps get killed by the OS.
 
-**Why it works**: Heap management - allocate and free memory.
+**Real-World Context**:
+- **Server Crashes**: Long-running services with memory leaks eventually exhaust RAM and crash (e.g., Apache, nginx, Node.js apps)
+- **Browser Tab Bloat**: Each tab leaks memory over time - Chrome uses separate processes to isolate this
+- **Mobile App Termination**: iOS/Android kill apps with excessive memory usage to preserve battery and performance
+- **Valgrind/AddressSanitizer**: Tools that detect memory leaks by tracking every `malloc`/`free` pair
+- **Game Modding**: Trainers give "infinite resources" by preventing heap deallocation (items never decrease)
 
-**AI Tutor Hint**: "The heap is formless. It grows and shrinks with need. Free what is not needed."
+**What You See**:
+- Three **RED** heap blocks showing active allocations:
+  - **Alloc 1**: 64 bytes at `0x00800000`
+  - **Alloc 2**: 128 bytes at `0x00801000`
+  - **Alloc 3**: 256 bytes at `0x00802000`
+- Total leaked: **448 bytes**
+- Warning: **"⚠ Memory not freed - heap exhausted"**
+- When cleared: **GREEN** box with **"✓ ALL MEMORY FREED"**
+
+**The Problem**: These allocations were created but never freed. The heap table (an array) still references them. Your task: manually free them by emptying the heap array.
+
+---
+
+#### **Why Manual Heap Manipulation Matters**
+
+In normal programming:
+```c
+// Allocate memory
+char* buffer1 = malloc(64);
+char* buffer2 = malloc(128);
+char* buffer3 = malloc(256);
+
+// Use memory...
+
+// Free memory (CRITICAL - prevents leaks)
+free(buffer1);
+free(buffer2);
+free(buffer3);
+// If you forget free(), those 448 bytes are leaked forever
+```
+
+In this level, the heap is represented as an **array of allocation objects**. Each object has:
+- `id`: Allocation identifier
+- `size`: Bytes allocated
+
+To "free" memory, you don't call `free()` - you **directly manipulate the heap table** and set it to an empty array `[]`.
+
+---
+
+#### **Method 1: Memory Scanner (Recommended)**
+
+**Step-by-Step**:
+1. **Open Memory Scanner** from toolbar
+2. Click **"First Scan"** (leave value blank to scan all memory)
+3. Look for **`HEAP_ALLOCATIONS`** in the results
+   - Label: `HEAP_ALLOCATIONS`
+   - Address: `0x00401200`
+   - Current value: **`3`** (number of allocations)
+4. Click **[Watch]** to add to Active Cheat Table (right panel)
+5. In the **Active Cheat Table**, click on the **green value number**
+6. A confirmation dialog appears:
+   ```
+   Clear heap allocations?
+   
+   Current: 3 allocation(s)
+   Total: 448 bytes
+   
+   This will FREE all memory and set heap to empty array [].
+   ```
+7. Click **OK** to confirm
+
+**What Happens**:
+- Console logs: `[MEMORY SCANNER] Heap cleared: [] (all allocations freed)`
+- Heap visualization changes from **RED** (leaked) to **GREEN** (freed)
+- Floating text: **"HEAP FREED - MEMORY RECLAIMED"**
+- Green particle burst with trash can symbols (🗑)
+- Level objective met!
+
+---
+
+#### **Method 2: Hex Editor (Not Yet Implemented)**
+
+Future enhancement: Offset `0x200` will have a special handler to clear the heap array directly.
+
+---
+
+#### **Method 3: AI Tutor (Cryptic Guidance)**
+
+Ask the AI Tutor in the chat:
+- **"How do I clear the heap?"**
+- **"What is heap at offset 0x200?"**
+- **"Help me free memory"**
+
+The Janitor will respond:
+- *"Memory is not infinite. Every allocation is a debt. Empty the heap. Not by asking permission - by rewriting the ledger itself."*
+- *"The allocations exist only because the heap table says they exist. Change the table. Change reality."*
+
+---
+
+#### **Method 4: Direct Console Manipulation (Developer Testing)**
+
+Open browser console (F12 → Console) and execute:
+```javascript
+// This is for testing/debugging - not the intended solution
+// But it demonstrates the concept
+gameState.heap = [];
+```
+
+This directly sets the heap to an empty array, freeing all memory.
+
+---
+
+#### **Understanding Heap vs Stack**
+
+| Aspect | Stack (Level 9) | Heap (Level 10) |
+|--------|-----------------|-----------------|
+| **Growth** | Grows downward (high → low addresses) | Grows upward (dynamic, fragmented) |
+| **Speed** | Very fast (just move stack pointer) | Slower (need to find free blocks) |
+| **Size** | Limited (typically 1-8 MB) | Large (GBs available) |
+| **Deallocation** | Automatic (function returns) | Manual (`free()` required) |
+| **Leaks** | Impossible (stack auto-clears) | Common (forgot to `free()`) |
+| **Example** | Local variables, function calls | `malloc()`, `new`, dynamic arrays |
+
+---
+
+#### **Real-World Memory Leak Example**
+
+**Chromium Browser Leak (2018)**:
+```cpp
+// Simplified example of a real Chromium bug
+void ProcessWebPage() {
+    char* tempBuffer = new char[1024];  // Allocate
+    // ... process page ...
+    // BUG: Forgot to delete tempBuffer!
+    // Result: 1KB leaked per page load
+    // After 10,000 pages = 10 MB leaked
+}
+```
+
+**Fix**:
+```cpp
+void ProcessWebPage() {
+    char* tempBuffer = new char[1024];
+    // ... process page ...
+    delete[] tempBuffer;  // Free memory
+}
+```
+
+Or use RAII (Resource Acquisition Is Initialization):
+```cpp
+void ProcessWebPage() {
+    std::vector<char> tempBuffer(1024);  // Auto-freed when function exits
+    // ... process page ...
+}  // tempBuffer automatically deallocated
+```
+
+---
+
+#### **Tools That Detect Memory Leaks**
+
+1. **Valgrind** (Linux):
+   ```bash
+   valgrind --leak-check=full ./myprogram
+   ```
+   Output:
+   ```
+   ==12345== 448 bytes in 3 blocks are definitely lost in loss record 1 of 1
+   ==12345==    at malloc (vg_replace_malloc.c:299)
+   ==12345==    by main (leak.c:10)
+   ```
+
+2. **AddressSanitizer** (Clang/GCC):
+   ```bash
+   clang -fsanitize=address -g leak.c -o leak
+   ./leak
+   ```
+   Output:
+   ```
+   Direct leak of 64 byte(s) at 0x602000000010
+   Direct leak of 128 byte(s) at 0x602000000050
+   Direct leak of 256 byte(s) at 0x6020000000b0
+   ```
+
+3. **Visual Studio** (Windows):
+   - Debug → Windows → Show Diagnostic Tools
+   - Memory Usage tab shows live allocations
+
+---
+
+#### **Cryptic Hints (Janitor Style)**
+
+The Janitor speaks:
+- *"Every malloc() is a promise to free(). The system does not forget."*
+- *"The allocations exist only because the heap table says they exist. Change the table. Change reality."*
+- *"Empty the heap. Not by asking permission - by rewriting the ledger itself."*
+
+**Progressive Feedback**:
+- Heap size reduced to 2: *"One allocation freed. Two remain. The heap lightens, but is not yet empty. Continue."*
+- Heap size reduced to 1: *"Two allocations freed. One persists. The last block holds on. One more deletion - then freedom."*
+- Heap cleared (size 0): *"The ledger is blank. The allocations vanish. Memory... freed. The heap forgets what it once held."*
+
+---
+
+#### **Challenge Questions**
+
+1. **Why don't modern languages like Python/JavaScript have memory leaks?**
+   - They have **garbage collectors** that automatically track references and free unused memory
+
+2. **Can you still leak memory in garbage-collected languages?**
+   - Yes! Holding references prevents GC (e.g., event listeners, global arrays, circular references)
+
+3. **What is RAII and how does it prevent leaks?**
+   - Resource Acquisition Is Initialization - C++ pattern where objects auto-free resources in their destructor
+
+4. **How do heap overflow exploits work?**
+   - Overwrite heap metadata (size, next pointer) to gain arbitrary write capabilities
+
+---
+
+**AI Tutor Quote**: *"The allocations exist only because the heap table says they exist. Change the table. Change reality."*
 
 ---
 

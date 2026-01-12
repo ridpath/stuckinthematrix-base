@@ -61,7 +61,8 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       { key: 'sortValue1', label: 'MEM_BLOCK_A', type: 'int', offset: 0xA0 },
       { key: 'sortValue2', label: 'MEM_BLOCK_B', type: 'int', offset: 0xA4 },
       { key: 'sortValue3', label: 'MEM_BLOCK_C', type: 'int', offset: 0xA8 },
-      { key: 'esp', label: 'STACK_POINTER', type: 'pointer', offset: 0x100 }
+      { key: 'esp', label: 'STACK_POINTER', type: 'pointer', offset: 0x100 },
+      { key: 'heap', label: 'HEAP_ALLOCATIONS', type: 'array', offset: 0x200 }
     ];
     
     // Decoy/noise values - make scanning more challenging (realistic)
@@ -132,6 +133,11 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          if (target.type === 'pointer') {
            if (target.key === 'esp') return parseInt(gameState.esp, 16);
            return parseInt(gameState.baseAddress, 16);
+         }
+         if (target.type === 'array') {
+           // For arrays, return length
+           const arr = gameState[target.key as keyof GameState];
+           return Array.isArray(arr) ? arr.length : 0;
          }
          const val = gameState[target.key as keyof GameState];
          if (typeof val === 'boolean') return val ? 1 : 0;
@@ -258,6 +264,20 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          // We pass special key 'archiveMemory' which App.tsx must handle
          onApplyHack('archiveMemory', newArchiveMem);
       } else {
+         // Special handling for heap array - prompt to clear it
+         if (item.key === 'heap' || item.type === 'array') {
+            const confirm = window.confirm(
+               `Clear heap allocations?\n\nCurrent: ${gameState.heap?.length || 0} allocation(s)\n` +
+               `Total: ${gameState.heap?.reduce((sum, b) => sum + b.size, 0) || 0} bytes\n\n` +
+               `This will FREE all memory and set heap to empty array [].`
+            );
+            if (confirm) {
+               console.log('[MEMORY SCANNER] Heap cleared: [] (all allocations freed)');
+               onApplyHack('heap', []);
+            }
+            return;
+         }
+         
          // Special handling for pointer types (ESP, EIP, baseAddress) - convert to hex string format
          if (item.type === 'pointer' || item.key === 'esp' || item.key === 'eip' || item.key === 'baseAddress') {
             const hexValue = '0x' + Math.floor(newVal).toString(16).toUpperCase().padStart(8, '0');

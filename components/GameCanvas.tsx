@@ -173,6 +173,28 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
     }
 
+    if (prevGameState.current.heap && gameState.heap.length === 0 && prevGameState.current.heap.length > 0) {
+        floatingTextsRef.current.push({
+            x: gameState.playerX, y: gameState.playerY - 40,
+            text: "HEAP FREED - MEMORY RECLAIMED",
+            life: 3.0, color: '#22c55e', vy: -0.2
+        });
+        // Add particle burst with memory symbols
+        for(let i = 0; i < 25; i++) {
+            particlesRef.current.push({
+                x: gameState.playerX + 9,
+                y: gameState.playerY + 9,
+                vx: (Math.random() - 0.5) * 5,
+                vy: (Math.random() - 0.5) * 5,
+                life: 2.2,
+                color: '#22c55e',
+                char: '🗑',
+                size: 11,
+                glow: 1.4
+            });
+        }
+    }
+
     prevGameState.current = gameState;
   }, [gameState]);
 
@@ -719,42 +741,105 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
        });
     }
 
-    // 10. Heap Visualization (Level 10)
-    if (gameState.level === 10 && gameState.heap && gameState.heap.length > 0) {
-      const heapX = 50, heapY = 50;
-      const blockWidth = 80, blockHeight = 40, blockGap = 10;
+    // 10. Enhanced Heap Visualization (Level 10)
+    if (gameState.level === 10) {
+      const heapX = 200, heapY = 80;
+      const blockWidth = 90, blockHeight = 50, blockGap = 12;
+      const isCleared = gameState.heap.length === 0;
+      const allocCount = gameState.heap?.length || 0;
       
-      ctx.fillStyle = 'rgba(10, 10, 20, 0.95)';
-      ctx.fillRect(heapX - 10, heapY - 25, (blockWidth + blockGap) * gameState.heap.length + 10, blockHeight + 50);
-      ctx.strokeStyle = '#eab308';
-      ctx.strokeRect(heapX - 10, heapY - 25, (blockWidth + blockGap) * gameState.heap.length + 10, blockHeight + 50);
+      // Calculate total allocated bytes
+      const totalBytes = gameState.heap?.reduce((sum, block) => sum + block.size, 0) || 0;
       
-      ctx.fillStyle = '#eab308';
-      ctx.font = 'bold 10px "JetBrains Mono"';
-      ctx.fillText('HEAP ALLOCATIONS', heapX, heapY - 10);
+      // Title
+      ctx.fillStyle = isCleared ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        isCleared ? '[ HEAP FREED - MEMORY RECLAIMED ]' : `[ HEAP LEAK DETECTED - ${allocCount} ALLOCATION${allocCount !== 1 ? 'S' : ''} ]`,
+        400,
+        heapY - 35
+      );
+      ctx.textAlign = 'left';
       
-      gameState.heap.forEach((block, idx) => {
-        const x = heapX + idx * (blockWidth + blockGap);
-        const y = heapY;
+      if (!isCleared) {
+        // Container background with warning glow
+        const containerWidth = (blockWidth + blockGap) * allocCount + 30;
+        const containerHeight = blockHeight + 80;
         
-        const grad = ctx.createLinearGradient(x, y, x, y + blockHeight);
-        grad.addColorStop(0, 'rgba(234, 179, 8, 0.3)');
-        grad.addColorStop(1, 'rgba(234, 179, 8, 0.1)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(x, y, blockWidth, blockHeight);
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = '#ef4444';
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.1)';
+        ctx.fillRect(heapX - 15, heapY - 15, containerWidth, containerHeight);
+        ctx.shadowBlur = 0;
         
-        ctx.strokeStyle = '#eab308';
-        ctx.strokeRect(x, y, blockWidth, blockHeight);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(heapX - 15, heapY - 15, containerWidth, containerHeight);
         
-        ctx.fillStyle = '#fff';
-        ctx.font = '8px "JetBrains Mono"';
-        ctx.fillText(`ID: ${block.id}`, x + 5, y + 15);
-        ctx.fillText(`${block.size} bytes`, x + 5, y + 28);
+        // Heap blocks
+        gameState.heap.forEach((block, idx) => {
+          const x = heapX + idx * (blockWidth + blockGap);
+          const y = heapY;
+          
+          // Block with warning color
+          const grad = ctx.createLinearGradient(x, y, x, y + blockHeight);
+          grad.addColorStop(0, 'rgba(239, 68, 68, 0.4)');
+          grad.addColorStop(1, 'rgba(239, 68, 68, 0.15)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, y, blockWidth, blockHeight);
+          
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, blockWidth, blockHeight);
+          
+          // Block info
+          ctx.fillStyle = '#6b7280';
+          ctx.font = '7px monospace';
+          ctx.fillText(`Alloc ${block.id}:`, x + 5, y + 12);
+          
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 11px monospace';
+          ctx.fillText(`${block.size}B`, x + 5, y + 28);
+          
+          ctx.fillStyle = '#ef4444';
+          ctx.font = '7px monospace';
+          ctx.fillText(`0x${(0x800000 + idx * 0x1000).toString(16).toUpperCase()}`, x + 5, y + 42);
+        });
         
-        ctx.fillStyle = '#eab308';
-        ctx.font = '6px monospace';
-        ctx.fillText(`0x${(0x800000 + idx * 0x1000).toString(16).toUpperCase()}`, x + 5, y + 38);
-      });
+        // Leak warning
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '8px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Total Leaked: ${totalBytes} bytes`, heapX + containerWidth / 2, heapY + blockHeight + 30);
+        ctx.fillText('⚠ Memory not freed - heap exhausted', heapX + containerWidth / 2, heapY + blockHeight + 45);
+        ctx.textAlign = 'left';
+      } else {
+        // Cleared state - show success
+        const successWidth = 300;
+        const successHeight = 100;
+        
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = '#22c55e';
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.15)';
+        ctx.fillRect(250, heapY - 15, successWidth, successHeight);
+        ctx.shadowBlur = 0;
+        
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(250, heapY - 15, successWidth, successHeight);
+        
+        ctx.fillStyle = '#22c55e';
+        ctx.font = 'bold 14px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('✓ ALL MEMORY FREED', 400, heapY + 20);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '9px monospace';
+        ctx.fillText('Heap allocations: 0', 400, heapY + 40);
+        ctx.fillText('Memory leaks: None detected', 400, heapY + 55);
+        ctx.textAlign = 'left';
+      }
     }
 
     // 11. Enhanced Stack Visualization (Level 9)
