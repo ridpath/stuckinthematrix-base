@@ -132,10 +132,6 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          return 0; // Default for undefined
       } else {
          // Read from main game state
-         if (target.type === 'pointer') {
-           if (target.key === 'esp') return parseInt(gameState.esp, 16);
-           return parseInt(gameState.baseAddress, 16);
-         }
          if (target.type === 'array') {
            // For arrays, return length
            const arr = gameState[target.key as keyof GameState];
@@ -144,7 +140,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          const val = gameState[target.key as keyof GameState];
          if (typeof val === 'boolean') return val ? 1 : 0;
          if (typeof val === 'string') {
-           if (target.type === 'pointer' || target.key === 'baseAddress') {
+           if (target.type === 'pointer' || target.key === 'baseAddress' || target.key === 'esp' || target.key === 'eip' || target.key === 'pointerChainBase') {
              return parseInt(val, 16) || 0;
            }
            console.warn(`[MemoryScanner] String value for non-pointer key: ${target.key}, returning 0`);
@@ -314,7 +310,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          
          // Special handling for pointer types - convert to hex string format
          if (item.type === 'pointer') {
-            const hexValue = '0x' + Math.floor(newVal).toString(16).toUpperCase().padStart(8, '0');
+            const hexValue = Math.floor(newVal).toString(16).toLowerCase();
             console.log('[MEMORY SCANNER] Pointer update:', item.key, newVal, '→', hexValue);
             onApplyHack(item.key, hexValue);
          } else if (item.type === 'bool') {
@@ -403,7 +399,13 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                         }}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
-                            handleValueUpdate(item, parseFloat(item.tempValue || '0'));
+                            let parsedValue: number;
+                            if (item.type === 'pointer') {
+                              parsedValue = parseInt(item.tempValue || '0', 16);
+                            } else {
+                              parsedValue = parseFloat(item.tempValue || '0');
+                            }
+                            handleValueUpdate(item, parsedValue);
                             const updated = [...storedAddresses];
                             updated[idx].isEditing = false;
                             setStoredAddresses(updated);
