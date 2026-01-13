@@ -160,8 +160,8 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
   };
 
   useEffect(() => {
-    try {
     const changes: Record<string, number | string> = {};
+    try {
     const pool = foundAddresses.length > 0 ? foundAddresses : Object.keys(virtualMemoryMap);
     
     pool.forEach(addr => {
