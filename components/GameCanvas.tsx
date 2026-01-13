@@ -3838,6 +3838,244 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    if (gameState.level === 27) {
+      const defX = 50, defY = 30;
+      
+      const balance = gameState.health || 100;
+      const watchdog = gameState.sortValue1 || 1;
+      const antiDebug = gameState.debugDetected === true;
+      const obfuscation = gameState.sortValue2 || 3;
+      const heartbeat = gameState.sortValue3 || 0;
+      
+      const balanceOk = balance > 9000;
+      const watchdogOff = watchdog === 0;
+      const antiDebugOff = !antiDebug;
+      const obfuscationOff = obfuscation === 0;
+      const heartbeatOk = heartbeat === 1;
+      const allSuccess = balanceOk && watchdogOff && antiDebugOff && obfuscationOff && heartbeatOk;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ FORTRESS BREACHED - ALL DEFENSE LAYERS COMPROMISED ]' : '[ MULTI-LAYER DEFENSE ACTIVE - FORTRESS PROTOCOL ENGAGED ]',
+        400,
+        defY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 710, boxHeight = 285;
+      const boxX = defX, boxY = defY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('DEFENSE-IN-DEPTH ARCHITECTURE - FORTRESS PROTOCOL v3.2', boxX + 8, boxY + 13);
+      
+      // Defense layers visualization (concentric rings)
+      const centerX = boxX + 180;
+      const centerY = boxY + 155;
+      
+      ctx.font = 'bold 8px monospace';
+      ctx.fillStyle = '#6b7280';
+      ctx.fillText('LAYERED DEFENSE MODEL', centerX - 70, boxY + 40);
+      
+      // Layer 4 - Outermost (Heartbeat)
+      const layer4Radius = 110;
+      ctx.strokeStyle = heartbeatOk ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, layer4Radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      
+      ctx.fillStyle = heartbeatOk ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('LAYER 4: HEARTBEAT', centerX, centerY - layer4Radius - 8);
+      ctx.font = '6px monospace';
+      ctx.fillText(`AUTH: ${heartbeat === 1 ? 'VALID' : 'INVALID'}`, centerX, centerY - layer4Radius + 4);
+      ctx.textAlign = 'left';
+      
+      // Layer 3 (Obfuscation)
+      const layer3Radius = 80;
+      ctx.strokeStyle = obfuscationOff ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, layer3Radius, 0, Math.PI * 2);
+      ctx.stroke();
+      
+      ctx.fillStyle = obfuscationOff ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('LAYER 3: VM OBFUSCATION', centerX, centerY - layer3Radius - 8);
+      ctx.font = '6px monospace';
+      ctx.fillText(`LEVEL: ${obfuscation}`, centerX, centerY - layer3Radius + 4);
+      ctx.textAlign = 'left';
+      
+      // Layer 2 (Anti-Debug)
+      const layer2Radius = 50;
+      ctx.strokeStyle = antiDebugOff ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, layer2Radius, 0, Math.PI * 2);
+      ctx.stroke();
+      
+      ctx.fillStyle = antiDebugOff ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('LAYER 2: ANTI-DEBUG', centerX, centerY - layer2Radius - 8);
+      ctx.font = '6px monospace';
+      ctx.fillText(antiDebug ? 'ACTIVE' : 'BYPASS', centerX, centerY - layer2Radius + 4);
+      ctx.textAlign = 'left';
+      
+      // Layer 1 - Core (Integrity Watchdog)
+      const layer1Radius = 20;
+      ctx.strokeStyle = watchdogOff ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, layer1Radius, 0, Math.PI * 2);
+      ctx.stroke();
+      
+      ctx.fillStyle = watchdogOff ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)';
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, layer1Radius, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.fillStyle = watchdogOff ? '#22c55e' : '#fff';
+      ctx.font = 'bold 8px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('CORE', centerX, centerY - 3);
+      ctx.font = '6px monospace';
+      ctx.fillText('WATCHDOG', centerX, centerY + 5);
+      ctx.textAlign = 'left';
+      
+      // Breach indicator arrows
+      if (allSuccess) {
+        const drawBreachArrow = (angle: number) => {
+          const startR = layer4Radius + 15;
+          const endR = 5;
+          const startX = centerX + Math.cos(angle) * startR;
+          const startY = centerY + Math.sin(angle) * startR;
+          const endX = centerX + Math.cos(angle) * endR;
+          const endY = centerY + Math.sin(angle) * endR;
+          
+          ctx.strokeStyle = '#22c55e';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(endX, endY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.moveTo(endX, endY);
+          ctx.lineTo(endX - Math.cos(angle + 0.3) * 6, endY - Math.sin(angle + 0.3) * 6);
+          ctx.lineTo(endX - Math.cos(angle - 0.3) * 6, endY - Math.sin(angle - 0.3) * 6);
+          ctx.closePath();
+          ctx.fill();
+        };
+        
+        drawBreachArrow(0);
+        drawBreachArrow(Math.PI / 2);
+        drawBreachArrow(Math.PI);
+        drawBreachArrow(Math.PI * 1.5);
+      }
+      
+      // Status panel (right side)
+      const statusX = boxX + 400;
+      const statusY = boxY + 45;
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(statusX, statusY, 290, 225);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 290, 225);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('PROTECTION STATUS', statusX + 10, statusY + 15);
+      
+      const drawLayerStatus = (y: number, layer: string, name: string, status: boolean, value: string) => {
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(statusX + 10, y, 270, 28);
+        ctx.strokeStyle = status ? '#22c55e' : '#ef4444';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(statusX + 10, y, 270, 28);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(layer, statusX + 15, y + 10);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '7px monospace';
+        ctx.fillText(name, statusX + 15, y + 20);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 7px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(status ? '✓ BREACHED' : '✗ ACTIVE', statusX + 270, y + 10);
+        ctx.textAlign = 'left';
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(value, statusX + 270, y + 20);
+        ctx.textAlign = 'left';
+      };
+      
+      drawLayerStatus(statusY + 30, 'L1 WATCHDOG', 'CRC32 Integrity Scanner', watchdogOff, `State: ${watchdog === 0 ? 'DISABLED' : 'SCANNING'}`);
+      drawLayerStatus(statusY + 62, 'L2 ANTI-DEBUG', 'PEB + RDTSC Detection', antiDebugOff, antiDebug ? 'Debugger: YES' : 'Debugger: NO');
+      drawLayerStatus(statusY + 94, 'L3 VM PROTECT', 'Code Virtualization', obfuscationOff, `Obfuscation: ${obfuscation === 0 ? 'OFF' : 'LVL' + obfuscation}`);
+      drawLayerStatus(statusY + 126, 'L4 DRM AUTH', 'Online Heartbeat', heartbeatOk, `Token: ${heartbeat === 1 ? 'VALID' : 'EXPIRED'}`);
+      drawLayerStatus(statusY + 158, 'PAYLOAD', 'Balance Modification', balanceOk, `Value: ${balance.toLocaleString()}`);
+      
+      // Attack sequence guide
+      ctx.fillStyle = '#6b7280';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('BREACH SEQUENCE:', statusX + 10, statusY + 200);
+      
+      ctx.font = '6px monospace';
+      ctx.fillStyle = watchdogOff ? '#22c55e' : '#94a3b8';
+      ctx.fillText('1. Disable Watchdog (0)', statusX + 15, statusY + 212);
+      
+      ctx.fillStyle = antiDebugOff ? '#22c55e' : '#94a3b8';
+      ctx.fillText('2. Bypass Anti-Debug (false)', statusX + 140, statusY + 212);
+      
+      ctx.fillStyle = obfuscationOff ? '#22c55e' : '#94a3b8';
+      ctx.fillText('3. Break Obfuscation (0)', statusX + 15, statusY + 222);
+      
+      ctx.fillStyle = heartbeatOk ? '#22c55e' : '#94a3b8';
+      ctx.fillText('4. Forge Heartbeat (1)', statusX + 140, statusY + 222);
+      
+      ctx.fillStyle = balanceOk ? '#22c55e' : '#94a3b8';
+      ctx.fillText('5. Modify Balance (>9000)', statusX + 15, statusY + 232);
+      
+      // Bottom tip
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = '7px monospace';
+      const defTip = allSuccess
+        ? 'All defense layers penetrated → Watchdog disabled → Anti-debug bypassed → VM deobfuscated → Authentication forged → Fortress compromised'
+        : 'Coordinated attack required → Disable WATCHDOG(0) → Bypass ANTI_DEBUG(false) → Break OBFUSCATION(0) → Forge HEARTBEAT(1) → Modify BALANCE>9000';
+      ctx.fillText(defTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

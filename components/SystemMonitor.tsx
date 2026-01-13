@@ -679,12 +679,66 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
               </div>
             )}
             
-            {![14, 21, 22, 23, 24, 25, 26].includes(gameState.level) && (
+            {gameState.level === 27 && (
+              <div className="space-y-3">
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">Defense-in-Depth Layers</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">L1: INTEGRITY_WATCHDOG</span>
+                      <span className={gameState.sortValue1 === 0 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue1 === 0 ? '✓ DISABLED' : '✗ SCANNING'} ({gameState.sortValue1})
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">L2: ANTI_DEBUG_MONITOR</span>
+                      <span className={!gameState.debugDetected ? 'text-green-500' : 'text-red-500'}>
+                        {!gameState.debugDetected ? '✓ BYPASSED' : '✗ ACTIVE'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">L3: OBFUSCATION_LEVEL</span>
+                      <span className={gameState.sortValue2 === 0 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue2 === 0 ? '✓ BROKEN' : `✗ VM_LVL${gameState.sortValue2}`} ({gameState.sortValue2})
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">L4: HEARTBEAT_VALIDATOR</span>
+                      <span className={gameState.sortValue3 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue3 === 1 ? '✓ FORGED' : '✗ INVALID'} ({gameState.sortValue3})
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">PAYLOAD: BALANCE</span>
+                      <span className={gameState.health > 9000 ? 'text-green-500 font-bold' : 'text-zinc-500'}>
+                        {gameState.health > 9000 ? `✓ MODIFIED (${gameState.health.toLocaleString()})` : `○ ${gameState.health}`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-3 bg-red-900/10 border border-red-900/30 rounded">
+                  <div className="text-[9px] text-red-500 font-bold mb-2">COORDINATED ATTACK SEQUENCE</div>
+                  <div className="text-[8px] font-mono text-zinc-400 space-y-1">
+                    <div>1. INTEGRITY_WATCHDOG = 0 (disable CRC scanner)</div>
+                    <div>2. ANTI_DEBUG_MONITOR = false (bypass detection)</div>
+                    <div>3. OBFUSCATION_LEVEL = 0 (deobfuscate VM)</div>
+                    <div>4. HEARTBEAT_VALIDATOR = 1 (forge auth token)</div>
+                    <div>5. BALANCE &gt; 9000 (execute payload)</div>
+                    <div className="mt-2 text-zinc-500">All layers must be breached before payload. Attack in sequence.</div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic">
+                  VMProtect + Themida + Denuvo architecture. Defense-in-depth requires multi-vector coordinated attack.
+                </div>
+              </div>
+            )}
+            
+            {![14, 21, 22, 23, 24, 25, 26, 27].includes(gameState.level) && (
               <div className="h-full flex items-center justify-center text-zinc-600">
                 <div className="text-center space-y-2">
                   <div className="text-2xl">⚙️</div>
                   <div className="text-xs uppercase tracking-widest">No Constraints</div>
-                  <div className="text-[9px]">Solver available for levels 14, 21-26</div>
+                  <div className="text-[9px]">Solver available for levels 14, 21-27</div>
                 </div>
               </div>
             )}
