@@ -399,8 +399,15 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                         }}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
-                            let parsedValue: number;
-                            if (item.type === 'pointer') {
+                            let parsedValue: number | string;
+                            if (item.type === 'string') {
+                              parsedValue = item.tempValue || '';
+                              onApplyHack(item.key, parsedValue);
+                              const updated = [...storedAddresses];
+                              updated[idx].isEditing = false;
+                              setStoredAddresses(updated);
+                              return;
+                            } else if (item.type === 'pointer') {
                               parsedValue = parseInt(item.tempValue || '0', 16);
                             } else {
                               parsedValue = parseFloat(item.tempValue || '0');
@@ -416,16 +423,21 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                     ) : (
                       <>
                         <span className="text-[11px] font-bold text-white tabular-nums">
-                          {item.type === 'pointer' 
-                            ? `0x${(gameState[item.key as keyof GameState] || '0').toString().toLowerCase()}`
-                            : getLiveValue(item.address)
+                          {item.type === 'string'
+                            ? `"${gameState[item.key as keyof GameState] || ''}"`
+                            : item.type === 'pointer' 
+                              ? `0x${(gameState[item.key as keyof GameState] || '0').toString().toLowerCase()}`
+                              : getLiveValue(item.address)
                           }
                         </span>
                         <button onClick={() => {
                           const updated = [...storedAddresses];
                           updated[idx].isEditing = true;
-                          // For pointers, display hex string for editing; for others, display decimal
-                          if (item.type === 'pointer') {
+                          // For strings, display raw string; for pointers, display hex; for others, display decimal
+                          if (item.type === 'string') {
+                            const currentVal = gameState[item.key as keyof GameState];
+                            updated[idx].tempValue = typeof currentVal === 'string' ? currentVal : '';
+                          } else if (item.type === 'pointer') {
                             const currentVal = gameState[item.key as keyof GameState];
                             updated[idx].tempValue = typeof currentVal === 'string' ? currentVal : getLiveValue(item.address).toString(16);
                           } else {
