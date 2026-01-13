@@ -192,7 +192,6 @@ const App: React.FC = () => {
   }));
 
   const currentLevel = CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0];
-  console.log('[CURRENT LEVEL] gameState.level:', gameState.level, '→ currentLevel:', currentLevel.id, currentLevel.title);
 
   const getSuggestedTool = (lvlId: number) => {
       if (lvlId <= 3) return 'scanner';
