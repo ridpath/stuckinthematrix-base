@@ -459,7 +459,29 @@ const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleLevelJump);
   }, []);
 
-  // Ascension cheat code: Type "ascension" anywhere
+  // Ascension cheat code: Type "ascension" anywhere (global listener)
+  useEffect(() => {
+    const handleGlobalCheat = (e: KeyboardEvent) => {
+      if (e.key.length === 1 && /[a-z]/i.test(e.key)) {
+        setCheatBuffer(prev => {
+          const newBuffer = (prev + e.key.toLowerCase()).slice(-9);
+          if (newBuffer === 'ascension') {
+            console.log('[CHEAT] ASCENSION triggered!');
+            setShowIntro(false);
+            setShowBriefing(false);
+            setIsBreaching(false);
+            setIsAscended(true);
+            synth.playSuccess();
+            return '';
+          }
+          return newBuffer;
+        });
+      }
+    };
+    window.addEventListener('keydown', handleGlobalCheat);
+    return () => window.removeEventListener('keydown', handleGlobalCheat);
+  }, []);
+
   useEffect(() => {
     if (isBreaching) {
        synth.playSuccess(); // Audio Feedback on Level Complete
@@ -627,23 +649,6 @@ const App: React.FC = () => {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    // Cheat code detection - process BEFORE early return so it works during gameplay
-    if (e.key.length === 1 && /[a-z]/i.test(e.key)) {
-      setCheatBuffer(prev => {
-        const newBuffer = (prev + e.key.toLowerCase()).slice(-9);
-        if (newBuffer === 'ascension') {
-          console.log('[CHEAT] ASCENSION triggered!');
-          setShowIntro(false);
-          setShowBriefing(false);
-          setIsBreaching(false);
-          setIsAscended(true);
-          synth.playSuccess();
-          return '';
-        }
-        return newBuffer;
-      });
-    }
-    
     if (showIntro || showBriefing || isBreaching || isAscended || gameState.agentInterdictionActive || gameState.isGameOver || gameState.bsodActive) return;
     
     // Init audio on first interaction if not already started
