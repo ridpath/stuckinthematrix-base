@@ -7,15 +7,19 @@ export const level37: Level = {
   description: "Return-Oriented Programming (ROP): Turing-complete code execution using existing instruction sequences. DEP/NX blocks shellcode execution, ASLR randomizes library addresses, but executable code (.text segment) remains at fixed offsets. ROP exploits this: search binary for gadgets (instruction sequences ending in RET/JMP), chain them via stack control. Each gadget performs atomic operation (POP reg, MOV [reg], reg, XOR, ADD), then RET transfers control to next gadget address from stack. Stack layout: [OVERFLOW_JUNK] [GADGET1_ADDR] [DATA1] [GADGET2_ADDR] [DATA2] [GADGET3_ADDR] → CPU executes: RET→GADGET1→process DATA1→RET→GADGET2→process DATA2→RET→GADGET3. Real scenario: Build execve('/bin/sh') syscall: Set EAX=0xb (syscall number) via 'pop eax; ret' + 0x0000000b, Set EBX=ptr to '/bin/sh' via 'pop ebx; ret' + string_addr, Trigger 'int 0x80; ret'. Result: shell spawned using only existing code. This level: Construct 3-gadget chain using available gadgets (0x080483aa, 0x080483b1, 0x08048410). Demonstrate control flow hijacking via gadget chaining. Foundation for bypassing all modern protections (NX+ASLR+PIE).",
   requiredSkill: "ROP Chaining",
   objective: (s) => {
-    const gadget1Valid = (s.baseAddress || '').toLowerCase().replace('0x', '') === '080483aa';
-    const gadget2Valid = (s.libcBase || '').toLowerCase().replace('0x', '') === '080483b1';
-    const gadget3Valid = (s.eip || '').toLowerCase().replace('0x', '') === '08048410';
+    const baseAddrStr = (s.baseAddress || '').toLowerCase().replace('0x', '').padStart(8, '0');
+    const libcBaseStr = (s.libcBase || '').toLowerCase().replace('0x', '').padStart(8, '0');
+    const eipStr = (s.eip || '').toLowerCase().replace('0x', '').padStart(8, '0');
+    
+    const gadget1Valid = baseAddrStr === '080483aa';
+    const gadget2Valid = libcBaseStr === '080483b1';
+    const gadget3Valid = eipStr === '08048410';
     const eaxValue = s.sortValue1 === 0xDEADBEEF;
     const chainLength = s.sortValue2 >= 3;
     const chainValid = s.activeROPChain.length >= 3 &&
-                      s.activeROPChain.some(addr => addr.toLowerCase().includes('080483aa')) &&
-                      s.activeROPChain.some(addr => addr.toLowerCase().includes('080483b1')) &&
-                      s.activeROPChain.some(addr => addr.toLowerCase().includes('08048410'));
+                      s.activeROPChain.some(addr => addr.toLowerCase().includes('80483aa')) &&
+                      s.activeROPChain.some(addr => addr.toLowerCase().includes('80483b1')) &&
+                      s.activeROPChain.some(addr => addr.toLowerCase().includes('8048410'));
     const ropSuccess = s.isAdmin === true;
     return gadget1Valid && gadget2Valid && gadget3Valid && eaxValue && chainLength && chainValid && ropSuccess;
   },
