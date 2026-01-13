@@ -23,7 +23,7 @@ export const level33: Level = {
     { key: 'sortValue1', label: 'BUFFER_SIZE', type: 'int', offset: 0x0 },
     { key: 'sortValue2', label: 'SHELLCODE_LENGTH', type: 'int', offset: 0x4 },
     { key: 'baseAddress', label: 'BUFFER_BASE', type: 'pointer', offset: 0x1000 },
-    { key: 'payload', label: 'SHELLCODE_PAYLOAD', type: 'string', offset: 0x1000 },
+    { key: 'payload', label: 'SHELLCODE_PAYLOAD', type: 'string', offset: 0x1004 },
     { key: 'eip', label: 'RETURN_ADDR', type: 'pointer', offset: 0x80 },
     { key: 'debugDetected', label: 'NX_DISABLED', type: 'bool', offset: 0x800 },
     { key: 'isAdmin', label: 'EXPLOIT_SUCCESS', type: 'bool', offset: 0x30 }
