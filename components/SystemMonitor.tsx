@@ -931,6 +931,622 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
         );
       }
       
+      if (gameState.level === 39) {
+        const chunkA = gameState.baseAddress || '08100000';
+        const freedA1 = gameState.libcBase || '00000000';
+        const freedA2 = gameState.eip || '00000000';
+        const fastbinSize = gameState.sortValue1 || 0;
+        const freeCount = gameState.sortValue2 || 0;
+        const heapObjs = gameState.heap || [];
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-pink-800 bg-pink-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-pink-400 mb-2 uppercase tracking-widest">Level 39: Double Free - Fastbin Corruption</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                Glibc's fastbin allocator uses singly-linked free lists (LIFO) for chunks under 512 bytes.
+                Double free vulnerability: free(A)→free(B)→free(A) creates circular freelist HEAD→A→B→A.
+                Exploitation: malloc()×3 returns overlapping allocations → Modify chunk A → Corrupts future allocations.
+              </p>
+            </div>
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">FASTBIN FREELIST - CIRCULAR CORRUPTION</div>
+                <div className="space-y-2">
+                  <div className="border-2 border-pink-500 bg-pink-900/30 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-pink-400 font-bold text-[10px]">CHUNK_A (Target)</span>
+                      <span className="text-[9px] text-zinc-500">Heap chunk</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(chunkA).toUpperCase()}</div>
+                    <div className="text-[9px] text-pink-400 mt-1">
+                      Freed twice: Creates circular freelist
+                    </div>
+                  </div>
+                  <div className={`border ${String(freedA1).toUpperCase() === String(chunkA).toUpperCase() ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(freedA1).toUpperCase() === String(chunkA).toUpperCase() ? 'text-green-400' : 'text-zinc-400'}`}>FREED_A_1 (1st free)</span>
+                      <span className="text-[9px] text-zinc-500">First liberation</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(freedA1).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 ${String(freedA1).toUpperCase() === String(chunkA).toUpperCase() ? 'text-green-400' : 'text-zinc-400'}`}>
+                      {String(freedA1).toUpperCase() === String(chunkA).toUpperCase() ? '✓ Match with CHUNK_A' : '✗ Address mismatch'}
+                    </div>
+                  </div>
+                  <div className={`border ${String(freedA2).toUpperCase() === String(chunkA).toUpperCase() && String(freedA2).toUpperCase() === String(freedA1).toUpperCase() ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(freedA2).toUpperCase() === String(chunkA).toUpperCase() && String(freedA2).toUpperCase() === String(freedA1).toUpperCase() ? 'text-green-400' : 'text-zinc-400'}`}>FREED_A_2 (2nd free)</span>
+                      <span className="text-[9px] text-zinc-500">Double free!</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(freedA2).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 font-bold ${String(freedA2).toUpperCase() === String(chunkA).toUpperCase() && String(freedA2).toUpperCase() === String(freedA1).toUpperCase() ? 'text-green-400' : 'text-red-400'}`}>
+                      {String(freedA2).toUpperCase() === String(chunkA).toUpperCase() && String(freedA2).toUpperCase() === String(freedA1).toUpperCase() ? '✓ CIRCULAR FREELIST - Exploitation ready!' : '✗ Addresses must match for corruption'}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Fastbin Exploitation Sequence:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-pink-400">free(A) → HEAD: A→NULL</div>
+                    <div className="text-orange-400">free(B) → HEAD: B→A→NULL</div>
+                    <div className="text-green-400">free(A) → HEAD: A→B→A (circular!)</div>
+                    <div className="text-zinc-400 mt-2">malloc() returns A</div>
+                    <div className="text-zinc-400">malloc() returns B</div>
+                    <div className="text-red-400 font-bold">malloc() returns A again! → Overlapping allocations</div>
+                  </div>
+                </div>
+              </div>
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-pink-400 mb-2">Fastbin Parameters</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>Size: {fastbinSize} bytes (must be 64)</div>
+                    <div>Free count: {freeCount}+ (must be ≥2)</div>
+                    <div>Heap objects: {heapObjs.length}</div>
+                    <div className="text-green-400 mt-2">{heapObjs.some(h => h.id === 'fastbin_poison' && h.active) ? '✓ fastbin_poison allocated!' : '✗ Allocate fastbin_poison object'}</div>
+                  </div>
+                </div>
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Real-World Impact</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">2007</span>: First public fastbin attacks (Malloc Maleficarum)</div>
+                    <div><span className="text-yellow-400">2014</span>: Browser exploits (heap feng shui)</div>
+                    <div><span className="text-yellow-400">2017</span>: tcache introduced (glibc 2.26)</div>
+                    <div><span className="text-yellow-400">2020</span>: Safe-Linking mitigation (glibc 2.32)</div>
+                    <div className="text-pink-400 font-bold mt-2">Legacy systems still vulnerable!</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      if (gameState.level === 40) {
+        const calcSize = gameState.sortValue1 || 0;
+        const allocSize = gameState.sortValue2 || 0;
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-orange-800 bg-orange-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-orange-400 mb-2 uppercase tracking-widest">Level 40: Integer Overflow - Arithmetic Wraparound</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                32-bit unsigned integers wrap at 2^32 (4,294,967,296). Calculation: count × element_size overflows to small value.
+                Bypasses size checks: if(size &lt; limit) passes, but actual copy uses full (wrapped) value → Heap overflow.
+              </p>
+            </div>
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">INTEGER OVERFLOW CALCULATION - MODULO 2^32</div>
+                <div className="space-y-2">
+                  <div className={`border-2 ${calcSize > 4000000000 ? 'border-orange-500 bg-orange-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${calcSize > 4000000000 ? 'text-orange-400' : 'text-zinc-400'}`}>CALC_SIZE (Intended)</span>
+                      <span className="text-[9px] text-zinc-500">Large calculation</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">{calcSize.toLocaleString()} bytes</div>
+                    <div className={`text-[9px] mt-1 ${calcSize > 4000000000 ? 'text-orange-400' : 'text-zinc-400'}`}>
+                      {calcSize > 4000000000 ? '✓ Exceeds MAX_UINT32 → Overflow!' : '✗ Must exceed 4,000,000,000'}
+                    </div>
+                  </div>
+                  <div className={`border-2 ${allocSize < 1000 && allocSize > 0 ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${allocSize < 1000 && allocSize > 0 ? 'text-green-400' : 'text-zinc-400'}`}>ALLOC_SIZE (Wrapped)</span>
+                      <span className="text-[9px] text-zinc-500">After overflow</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">{allocSize} bytes</div>
+                    <div className={`text-[9px] mt-1 font-bold ${allocSize < 1000 && allocSize > 0 ? 'text-green-400' : 'text-red-400'}`}>
+                      {allocSize < 1000 && allocSize > 0 ? '✓ WRAPPED TO SMALL VALUE - Check bypassed!' : '✗ Must wrap to <1000 bytes'}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Overflow Mathematics:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-zinc-400">32-bit MAX: 4,294,967,295 (0xFFFFFFFF)</div>
+                    <div className="text-orange-400">Calculation: {calcSize.toLocaleString()}</div>
+                    <div className="text-green-400">Wraparound: {calcSize} % 2^32 = {calcSize % 4294967296}</div>
+                    <div className="text-red-400 mt-2">Result: Allocates {allocSize} bytes, copies {calcSize} bytes!</div>
+                    <div className="text-red-500 font-bold">→ HEAP OVERFLOW</div>
+                  </div>
+                </div>
+              </div>
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-orange-400 mb-2">Exploitation Flow</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>1. Calculate size = count × element_size</div>
+                    <div>2. Overflow wraps to small value</div>
+                    <div>3. if (size &lt; limit) → PASS</div>
+                    <div>4. malloc(small_size) → Success</div>
+                    <div>5. memcpy(buf, src, original_large_size)</div>
+                    <div className="text-red-400 font-bold mt-2">→ Buffer overflow!</div>
+                  </div>
+                </div>
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Real CVEs</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">2002</span>: JPEG COM marker (gdi32.dll)</div>
+                    <div><span className="text-yellow-400">2013</span>: nginx CVE-2013-2028</div>
+                    <div><span className="text-yellow-400">2015</span>: Android Stagefright</div>
+                    <div><span className="text-yellow-400">2017</span>: Stack Clash CVE-2017-1000364</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      if (gameState.level === 41) {
+        const targetAddr = gameState.baseAddress || '00000000';
+        const writeValue = gameState.sortValue1 || 0;
+        const stackOffset = gameState.sortValue2 || 0;
+        const formatStr = gameState.payload || '';
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-purple-800 bg-purple-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-purple-400 mb-2 uppercase tracking-widest">Level 41: Format String - Arbitrary Write Primitive</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                printf(user_input) without format string → Attacker controls format specifiers.
+                %n writes bytes-printed-so-far to address on stack. Exploitation: Leak addresses with %p, write with %n, overwrite GOT.
+              </p>
+            </div>
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">FORMAT STRING ATTACK COMPONENTS</div>
+                <div className="space-y-2">
+                  <div className={`border-2 ${String(targetAddr).toLowerCase() === '08049a10' ? 'border-purple-500 bg-purple-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(targetAddr).toLowerCase() === '08049a10' ? 'text-purple-400' : 'text-zinc-400'}`}>TARGET_ADDR (Write location)</span>
+                      <span className="text-[9px] text-zinc-500">Memory address</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(targetAddr).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 ${String(targetAddr).toLowerCase() === '08049a10' ? 'text-purple-400' : 'text-zinc-400'}`}>
+                      {String(targetAddr).toLowerCase() === '08049a10' ? '✓ Target: 0x08049A10 (admin flag)' : '✗ Must be 0x08049A10'}
+                    </div>
+                  </div>
+                  <div className={`border ${writeValue >= 100 && writeValue <= 65535 ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${writeValue >= 100 && writeValue <= 65535 ? 'text-green-400' : 'text-zinc-400'}`}>WRITE_VALUE (Bytes printed)</span>
+                      <span className="text-[9px] text-zinc-500">Via padding</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">{writeValue}</div>
+                    <div className={`text-[9px] mt-1 ${writeValue >= 100 && writeValue <= 65535 ? 'text-green-400' : 'text-zinc-400'}`}>
+                      {writeValue >= 100 && writeValue <= 65535 ? `✓ Will write ${writeValue} via %${writeValue}x` : '✗ Must be 100-65535'}
+                    </div>
+                  </div>
+                  <div className={`border ${formatStr.toLowerCase().includes('%n') ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${formatStr.toLowerCase().includes('%n') ? 'text-green-400' : 'text-zinc-400'}`}>FORMAT_STR (Exploit string)</span>
+                      <span className="text-[9px] text-zinc-500">Must contain %n</span>
+                    </div>
+                    <div className="text-white font-mono text-[8px] break-all">{formatStr || 'empty'}</div>
+                    <div className={`text-[9px] mt-1 font-bold ${formatStr.toLowerCase().includes('%n') ? 'text-green-400' : 'text-red-400'}`}>
+                      {formatStr.toLowerCase().includes('%n') ? '✓ WRITE PRIMITIVE ACTIVE' : '✗ Must include %n specifier'}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Format Specifiers:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-zinc-400">%x - Read 4 bytes (leak memory)</div>
+                    <div className="text-zinc-400">%p - Read pointer (ASLR bypass)</div>
+                    <div className="text-green-400">%n - Write to address (exploitation!)</div>
+                    <div className="text-orange-400">%256x - Padding (controls write value)</div>
+                    <div className="text-purple-400 mt-2">Example: %256x%4$n → Writes 256 to 4th stack arg</div>
+                  </div>
+                </div>
+              </div>
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-purple-400 mb-2">Attack Parameters</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>Stack offset: {stackOffset} (must be 4-12)</div>
+                    <div>Target: 0x{String(targetAddr).toUpperCase()}</div>
+                    <div>Value: {writeValue}</div>
+                    <div className={stackOffset >= 4 && stackOffset <= 12 ? 'text-green-400' : 'text-red-400'}>
+                      {stackOffset >= 4 && stackOffset <= 12 ? '✓ Valid stack offset' : '✗ Offset out of range'}
+                    </div>
+                  </div>
+                </div>
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Historical Exploits</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">2001</span>: rpc.statd CVE-2001-0717</div>
+                    <div><span className="text-yellow-400">2002</span>: Apache mod_ssl</div>
+                    <div><span className="text-yellow-400">2009</span>: Adobe Reader</div>
+                    <div><span className="text-yellow-400">2020</span>: Zoom CVE-2020-6109</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      if (gameState.level === 42) {
+        const oldEsp = gameState.baseAddress || 'BFFF0000';
+        const newEsp = gameState.libcBase || '00000000';
+        const pivotGadget = gameState.eip || '00000000';
+        const ropChain = gameState.activeROPChain || [];
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-cyan-800 bg-cyan-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-cyan-400 mb-2 uppercase tracking-widest">Level 42: Stack Pivot - ESP Redirection for Large ROP Chains</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                Small buffer (16-32 bytes) insufficient for ROP chain. Solution: Pivot ESP/RSP to heap with controlled data.
+                Gadgets: XCHG EAX,ESP / MOV ESP,EAX → Redirect stack pointer → Execute unlimited ROP from heap.
+              </p>
+            </div>
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">STACK POINTER MANIPULATION - HEAP PIVOT</div>
+                <div className="space-y-2">
+                  <div className="border border-blue-500 bg-blue-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-blue-400 font-bold text-[10px]">OLD_ESP (Stack)</span>
+                      <span className="text-[9px] text-zinc-500">Original pointer</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(oldEsp).toUpperCase()}</div>
+                    <div className="text-[9px] text-blue-400 mt-1">
+                      Stack range: 0xBFFF0000+ (small buffer)
+                    </div>
+                  </div>
+                  <div className={`border-2 ${String(newEsp).toLowerCase().startsWith('005') ? 'border-cyan-500 bg-cyan-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(newEsp).toLowerCase().startsWith('005') ? 'text-cyan-400' : 'text-zinc-400'}`}>NEW_ESP (Heap)</span>
+                      <span className="text-[9px] text-zinc-500">Pivot target</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(newEsp).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 ${String(newEsp).toLowerCase().startsWith('005') ? 'text-cyan-400' : 'text-zinc-400'}`}>
+                      {String(newEsp).toLowerCase().startsWith('005') ? '✓ Heap range: Large ROP chain possible!' : '✗ Must be 0x005xxxxx (heap)'}
+                    </div>
+                  </div>
+                  <div className={`border ${String(pivotGadget).toLowerCase() === '08048350' ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(pivotGadget).toLowerCase() === '08048350' ? 'text-green-400' : 'text-zinc-400'}`}>PIVOT_GADGET</span>
+                      <span className="text-[9px] text-zinc-500">XCHG EAX,ESP</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(pivotGadget).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 ${String(pivotGadget).toLowerCase() === '08048350' ? 'text-green-400' : 'text-zinc-400'}`}>
+                      {String(pivotGadget).toLowerCase() === '08048350' ? '✓ Swaps ESP with EAX (heap address)' : '✗ Must be 0x08048350'}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">ROP Chain ({ropChain.length} gadgets):</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1 max-h-20 overflow-y-auto">
+                    {ropChain.length > 0 ? ropChain.map((gadget, i) => (
+                      <div key={i} className="text-cyan-400">[{i}] {gadget.desc || gadget.addr}</div>
+                    )) : <div className="text-zinc-500">No gadgets yet...</div>}
+                  </div>
+                </div>
+              </div>
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-cyan-400 mb-2">Pivot Sequence</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>1. Overflow buffer with pivot gadget address</div>
+                    <div>2. Return to gadget (XCHG EAX,ESP)</div>
+                    <div>3. ESP swapped with EAX (heap address)</div>
+                    <div>4. ROP chain on heap executes</div>
+                    <div className="text-cyan-400 font-bold mt-2">→ Unlimited chain length!</div>
+                  </div>
+                </div>
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Pivot Origins</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">2009</span>: Return-Oriented Rootkits</div>
+                    <div><span className="text-yellow-400">2013</span>: BROP (Blind ROP)</div>
+                    <div><span className="text-yellow-400">2015</span>: Browser exploitation (JIT)</div>
+                    <div><span className="text-yellow-400">2020</span>: Shadow Stack mitigation (CET)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      if (gameState.level === 43) {
+        const mallocHook = gameState.baseAddress || '00000000';
+        const freeHook = gameState.libcBase || '00000000';
+        const hookValue = gameState.eip || '00000000';
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-orange-800 bg-orange-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-orange-400 mb-2 uppercase tracking-widest">Level 43: RELRO Bypass - Malloc Hook Overwrite</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                FULL RELRO makes GOT read-only, blocking traditional overwrites. Bypass: glibc malloc hooks (__malloc_hook, __free_hook) remain writable for debugging.
+                Heap overflow → Overwrite hook with one_gadget → malloc() called → Jumps to shellcode → Shell.
+              </p>
+            </div>
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">GLIBC MALLOC HOOKS - DEBUGGING BACKDOOR</div>
+                <div className="space-y-2">
+                  <div className={`border-2 ${String(mallocHook).toLowerCase() === 'b7e5c768' ? 'border-orange-500 bg-orange-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(mallocHook).toLowerCase() === 'b7e5c768' ? 'text-orange-400' : 'text-zinc-400'}`}>__malloc_hook</span>
+                      <span className="text-[9px] text-zinc-500">Function pointer</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(mallocHook).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 ${String(mallocHook).toLowerCase() === 'b7e5c768' ? 'text-orange-400' : 'text-zinc-400'}`}>
+                      {String(mallocHook).toLowerCase() === 'b7e5c768' ? '✓ Typical glibc location' : '✗ Should be 0xB7E5C768'}
+                    </div>
+                  </div>
+                  <div className={`border ${String(freeHook).toLowerCase() === 'b7e5c770' ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(freeHook).toLowerCase() === 'b7e5c770' ? 'text-green-400' : 'text-zinc-400'}`}>__free_hook</span>
+                      <span className="text-[9px] text-zinc-500">Function pointer</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(freeHook).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 ${String(freeHook).toLowerCase() === 'b7e5c770' ? 'text-green-400' : 'text-zinc-400'}`}>
+                      {String(freeHook).toLowerCase() === 'b7e5c770' ? '✓ Adjacent to malloc_hook (+8 bytes)' : '✗ Should be 0xB7E5C770'}
+                    </div>
+                  </div>
+                  <div className={`border ${String(hookValue).toLowerCase() === 'deadbeef' ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(hookValue).toLowerCase() === 'deadbeef' ? 'text-green-400' : 'text-zinc-400'}`}>HOOK_VALUE</span>
+                      <span className="text-[9px] text-zinc-500">one_gadget / system()</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(hookValue).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 font-bold ${String(hookValue).toLowerCase() === 'deadbeef' ? 'text-green-400' : 'text-red-400'}`}>
+                      {String(hookValue).toLowerCase() === 'deadbeef' ? '✓ Hook overwritten → Next malloc() → Shellcode!' : '✗ Must overwrite with 0xDEADBEEF'}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Exploitation Flow:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-orange-400">1. RELRO enabled → GOT read-only</div>
+                    <div className="text-zinc-400">2. Heap overflow → Overwrite __malloc_hook</div>
+                    <div className="text-green-400">3. __malloc_hook = one_gadget address</div>
+                    <div className="text-cyan-400">4. Application calls malloc()</div>
+                    <div className="text-red-400 font-bold">5. CPU jumps to one_gadget → execve('/bin/sh')</div>
+                  </div>
+                </div>
+              </div>
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-orange-400 mb-2">one_gadget Concept</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>Single gadget executes full shell spawn:</div>
+                    <div className="font-mono text-[8px] text-green-400 mt-1">MOV RDI, [rip+offset]</div>
+                    <div className="font-mono text-[8px] text-green-400">XOR RSI, RSI</div>
+                    <div className="font-mono text-[8px] text-green-400">XOR RDX, RDX</div>
+                    <div className="font-mono text-[8px] text-green-400">CALL execve</div>
+                    <div className="text-orange-400 mt-2">Found via one_gadget tool on libc.so</div>
+                  </div>
+                </div>
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Modern Mitigations</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">glibc 2.27</span>: Safe-Linking</div>
+                    <div><span className="text-yellow-400">glibc 2.32</span>: Hooks deprecated</div>
+                    <div><span className="text-yellow-400">glibc 2.34</span>: Hooks removed (2022)</div>
+                    <div className="text-orange-400 font-bold mt-2">Legacy systems still vulnerable!</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      if (gameState.level === 44) {
+        const credStruct = gameState.baseAddress || '00000000';
+        const uid = gameState.sortValue1 || 1000;
+        const gid = gameState.sortValue2 || 1000;
+        const caps = gameState.libcBase || '00000000';
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-red-800 bg-red-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-red-400 mb-2 uppercase tracking-widest">Level 44: Kernel Exploitation - Ring 0 Privilege Escalation</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                User mode (Ring 3) restrictions vs Kernel mode (Ring 0) full privileges.
+                Exploit: Kernel vulnerability → ROP chain → Bypass SMEP/SMAP → commit_creds(prepare_kernel_cred(0)) → Root shell.
+              </p>
+            </div>
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">CREDENTIAL STRUCTURE - PRIVILEGE ESCALATION</div>
+                <div className="space-y-2">
+                  <div className={`border-2 ${String(credStruct).toUpperCase().startsWith('FFFF88') ? 'border-red-500 bg-red-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(credStruct).toUpperCase().startsWith('FFFF88') ? 'text-red-400' : 'text-zinc-400'}`}>CRED_STRUCT (task_struct→cred)</span>
+                      <span className="text-[9px] text-zinc-500">Kernel memory</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(credStruct).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 ${String(credStruct).toUpperCase().startsWith('FFFF88') ? 'text-red-400' : 'text-zinc-400'}`}>
+                      {String(credStruct).toUpperCase().startsWith('FFFF88') ? '✓ Kernel address space (0xFFFF8800+)' : '✗ Must start with 0xFFFF8800'}
+                    </div>
+                  </div>
+                  <div className={`border ${uid === 0 ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${uid === 0 ? 'text-green-400' : 'text-zinc-400'}`}>UID (User ID)</span>
+                      <span className="text-[9px] text-zinc-500">Current: {uid}</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">{uid}</div>
+                    <div className={`text-[9px] mt-1 font-bold ${uid === 0 ? 'text-green-400' : 'text-red-400'}`}>
+                      {uid === 0 ? '✓ ROOT USER - Full system access!' : `✗ Unprivileged user (UID ${uid})`}
+                    </div>
+                  </div>
+                  <div className={`border ${gid === 0 ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${gid === 0 ? 'text-green-400' : 'text-zinc-400'}`}>GID (Group ID)</span>
+                      <span className="text-[9px] text-zinc-500">Current: {gid}</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">{gid}</div>
+                    <div className={`text-[9px] mt-1 ${gid === 0 ? 'text-green-400' : 'text-zinc-400'}`}>
+                      {gid === 0 ? '✓ ROOT GROUP' : `✗ Unprivileged group (GID ${gid})`}
+                    </div>
+                  </div>
+                  <div className={`border ${String(caps).toLowerCase() === 'ffffffff' ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(caps).toLowerCase() === 'ffffffff' ? 'text-green-400' : 'text-zinc-400'}`}>CAPABILITIES</span>
+                      <span className="text-[9px] text-zinc-500">Capability mask</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(caps).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 ${String(caps).toLowerCase() === 'ffffffff' ? 'text-green-400' : 'text-zinc-400'}`}>
+                      {String(caps).toLowerCase() === 'ffffffff' ? '✓ ALL CAPABILITIES - No restrictions!' : '✗ Limited capabilities'}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Kernel Exploitation Flow:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-orange-400">1. Kernel vulnerability (UAF, overflow, race)</div>
+                    <div className="text-cyan-400">2. Leak kernel addresses (KASLR bypass)</div>
+                    <div className="text-purple-400">3. Build kernel ROP chain</div>
+                    <div className="text-yellow-400">4. Bypass SMEP/SMAP (CR4 manipulation)</div>
+                    <div className="text-green-400">5. commit_creds(prepare_kernel_cred(0))</div>
+                    <div className="text-red-400 font-bold">6. UID→0, GID→0, CAPS→ALL → ROOT!</div>
+                  </div>
+                </div>
+              </div>
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-red-400 mb-2">CPU Protection Rings</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-red-500 font-bold">Ring 0</span>: Kernel mode (target!)</div>
+                    <div><span className="text-orange-400">Ring 1-2</span>: Device drivers (rare)</div>
+                    <div><span className="text-blue-400">Ring 3</span>: User mode (current)</div>
+                    <div className="text-red-400 font-bold mt-2">Goal: Escalate Ring 3 → Ring 0</div>
+                  </div>
+                </div>
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-orange-400 mb-2">Modern Kernel Defenses</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">KASLR</span>: Randomize kernel base</div>
+                    <div><span className="text-yellow-400">SMEP</span>: Block Ring 0 exec Ring 3</div>
+                    <div><span className="text-yellow-400">SMAP</span>: Block Ring 0 access Ring 3</div>
+                    <div><span className="text-yellow-400">CET</span>: Shadow Stack (Intel)</div>
+                  </div>
+                </div>
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-green-400 mb-2">Recent Kernel CVEs</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">2022</span>: DirtyPipe CVE-2022-0847</div>
+                    <div><span className="text-yellow-400">2023</span>: eBPF CVE-2023-2163</div>
+                    <div><span className="text-yellow-400">2024</span>: Netfilter exploits</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      if (gameState.level === 45) {
+        const libcBase = gameState.libcBase || '00000000';
+        const canaryValue = gameState.sortValue1 || 0;
+        const ropLength = gameState.sortValue2 || 0;
+        const ropChain = gameState.activeROPChain || [];
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-yellow-800 bg-yellow-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-yellow-400 mb-2 uppercase tracking-widest">Level 45: Ascension - Tat Tvam Asi - The Complete Synthesis</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                The final challenge: Combine ALL Phase V techniques for complete system compromise.
+                Info leak (ASLR defeat) + Canary bypass + ROP chain + Format string + Heap exploitation + EIP hijack + Privilege escalation = ASCENSION.
+              </p>
+            </div>
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">FULL EXPLOITATION CHAIN - ALL TECHNIQUES UNIFIED</div>
+                <div className="space-y-2">
+                  <div className={`border ${libcBase !== '00000000' && libcBase.toLowerCase().startsWith('b7') ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${libcBase !== '00000000' && libcBase.toLowerCase().startsWith('b7') ? 'text-green-400' : 'text-zinc-400'}`}>[1] INFO LEAK (ASLR Defeat)</span>
+                      <span className="text-[9px] text-zinc-500">Level 35 technique</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">libc @ 0x{String(libcBase).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 ${libcBase !== '00000000' && libcBase.toLowerCase().startsWith('b7') ? 'text-green-400' : 'text-zinc-400'}`}>
+                      {libcBase !== '00000000' && libcBase.toLowerCase().startsWith('b7') ? '✓ ASLR bypassed via format string leak' : '✗ Must leak libc base address (0xB7xxxxxx)'}
+                    </div>
+                  </div>
+                  <div className={`border ${canaryValue === 0xDEADBEEF ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${canaryValue === 0xDEADBEEF ? 'text-green-400' : 'text-zinc-400'}`}>[2] CANARY BYPASS (SSP)</span>
+                      <span className="text-[9px] text-zinc-500">Level 31+36</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{canaryValue.toString(16).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 ${canaryValue === 0xDEADBEEF ? 'text-green-400' : 'text-zinc-400'}`}>
+                      {canaryValue === 0xDEADBEEF ? '✓ Stack cookie preserved → No __stack_chk_fail()' : '✗ Must preserve canary (0xDEADBEEF)'}
+                    </div>
+                  </div>
+                  <div className={`border ${ropLength >= 6 && ropChain.length >= 6 ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${ropLength >= 6 && ropChain.length >= 6 ? 'text-green-400' : 'text-zinc-400'}`}>[3] ROP CHAIN (Code Reuse)</span>
+                      <span className="text-[9px] text-zinc-500">Levels 34,37,42</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">{ropChain.length} gadgets constructed</div>
+                    <div className={`text-[9px] mt-1 ${ropLength >= 6 && ropChain.length >= 6 ? 'text-green-400' : 'text-zinc-400'}`}>
+                      {ropLength >= 6 && ropChain.length >= 6 ? '✓ Sufficient chain for complex syscalls' : '✗ Need 6+ gadgets for full chain'}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Synthesis Summary:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-green-400">[L35] Format string → Leak libc base → Defeat ASLR</div>
+                    <div className="text-green-400">[L31,36] Preserve canary → Bypass SSP</div>
+                    <div className="text-green-400">[L37,42] Build ROP chain → Syscall execution + Stack pivot</div>
+                    <div className="text-yellow-400">[L39,40] Heap corruption → Fastbin/Integer overflow</div>
+                    <div className="text-orange-400">[L41,43] Format write + Hook overwrite → Arbitrary code</div>
+                    <div className="text-red-400">[L44] Kernel exploitation → Ring 0 escalation</div>
+                    <div className="text-purple-400 font-bold mt-2">= COMPLETE SYSTEM COMPROMISE</div>
+                  </div>
+                </div>
+              </div>
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-yellow-400 mb-2">Tat Tvam Asi</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div className="italic">"Thou Art That"</div>
+                    <div className="mt-2">You are not separate from the system.</div>
+                    <div>You ARE the system examining itself.</div>
+                    <div className="text-yellow-400 font-bold mt-2">Every vulnerability is misplaced trust.</div>
+                  </div>
+                </div>
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-green-400 mb-2">The Journey (1988-2024)</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">1988</span>: Morris Worm</div>
+                    <div><span className="text-yellow-400">1996</span>: Aleph One - Stack Smashing</div>
+                    <div><span className="text-yellow-400">2001</span>: Code Red, Nimda</div>
+                    <div><span className="text-yellow-400">2007</span>: ROP emerges</div>
+                    <div><span className="text-yellow-400">2014</span>: Shellshock</div>
+                    <div><span className="text-yellow-400">2024</span>: eBPF verifier exploits</div>
+                    <div className="text-green-400 font-bold mt-2">Security is an eternal dance</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
       // DEFAULT: Generic memory map for other levels
       // Calculate visual offsets (percentages for CSS)
       // We simulate a 4GB address space

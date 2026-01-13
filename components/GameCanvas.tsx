@@ -6321,6 +6321,703 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       }
     }
 
+    if (gameState.level === 39) {
+      const heapX = 45, heapY = 25;
+      const chunkA = parseInt((gameState.baseAddress || '08100000').replace('0x', ''), 16);
+      const freedA1 = parseInt((gameState.libcBase || '00000000').replace('0x', ''), 16);
+      const freedA2 = parseInt((gameState.eip || '00000000').replace('0x', ''), 16);
+      const fastbinSize = gameState.sortValue1 || 0;
+      const freeCount = gameState.sortValue2 || 0;
+      const freePattern = gameState.payload || '';
+      const heapObjs = gameState.heap || [];
+      const doubleFreeSuccess = gameState.isAdmin === true;
+      const expectedChunk = 0x08100000;
+      const chunkAValid = chunkA === expectedChunk;
+      const freedA1Valid = freedA1 === expectedChunk;
+      const freedA2Valid = freedA2 === expectedChunk;
+      const addressMatch = chunkAValid && freedA1Valid && freedA2Valid;
+      const sizeValid = fastbinSize === 64;
+      const countValid = freeCount >= 2;
+      const patternValid = freePattern.toLowerCase().includes('a->b->a');
+      const heapValid = heapObjs.some(h => h.id === 'fastbin_poison' && h.active === true);
+      const allSuccess = addressMatch && sizeValid && countValid && patternValid && heapValid && doubleFreeSuccess;
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ec4899';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(allSuccess ? '[ DOUBLE FREE COMPLETE - FASTBIN POISONED - OVERLAPPING ALLOCATIONS ]' : '[ DOUBLE FREE - FASTBIN CORRUPTION - HEAP EXPLOITATION ]', 400, heapY - 3);
+      ctx.textAlign = 'left';
+      const boxWidth = 720, boxHeight = 270;
+      const boxX = heapX, boxY = heapY;
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(236, 72, 153, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#ec4899';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ec4899';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('DOUBLE FREE EXPLOITATION - FASTBIN METADATA CORRUPTION', boxX + 150, boxY + 15);
+      const freeListX = boxX + 20, freeListY = boxY + 40;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(freeListX, freeListY, 680, 110);
+      ctx.strokeStyle = addressMatch ? '#22c55e' : '#ec4899';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(freeListX, freeListY, 680, 110);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ec4899';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('FASTBIN FREELIST CORRUPTION SEQUENCE', freeListX + 200, freeListY + 14);
+      const seqWidth = 210;
+      let seqX = freeListX + 15;
+      const seqY = freeListY + 30;
+      const drawFreeSeq = (title: string, content: string[], status: boolean, color: string) => {
+        ctx.fillStyle = status ? `${color}33` : 'rgba(100, 116, 139, 0.1)';
+        ctx.fillRect(seqX, seqY, seqWidth, 68);
+        ctx.strokeStyle = status ? color : '#64748b';
+        ctx.lineWidth = status ? 2 : 1;
+        ctx.strokeRect(seqX, seqY, seqWidth, 68);
+        ctx.fillStyle = status ? color : '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(title, seqX + 6, seqY + 10);
+        ctx.fillStyle = status ? '#fff' : '#6b7280';
+        ctx.font = '5px monospace';
+        content.forEach((line, idx) => { ctx.fillText(line, seqX + 6, seqY + 22 + (idx * 9)); });
+        seqX += seqWidth + 10;
+      };
+      drawFreeSeq('1. FIRST FREE', [`free(A) @ 0x${chunkA.toString(16).toUpperCase()}`, `Freelist: HEAD→A→NULL`, `FD pointer: A→NULL`, `Size: ${fastbinSize} bytes`], freedA1Valid, '#3b82f6');
+      drawFreeSeq('2. INTERLEAVE', [`free(B) @ different addr`, `Freelist: HEAD→B→A→NULL`, `Bypass double-free check`, `FD pointer: B→A`], freedA1Valid, '#f59e0b');
+      drawFreeSeq('3. DOUBLE FREE', [`free(A) @ 0x${chunkA.toString(16).toUpperCase()}`, `Circular: HEAD→A→B→A...`, `${addressMatch ? 'MATCH!' : 'Mismatch'}`, `Freelist corrupted!`], addressMatch && patternValid, allSuccess ? '#22c55e' : '#ef4444');
+      const statusX = freeListX, statusY = freeListY + 120;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(statusX, statusY, 680, 100);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 680, 100);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ec4899';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('EXPLOITATION PROGRESS - FASTBIN POISONING', statusX + 180, statusY + 14);
+      const stages = [
+        { num: 1, text: `CHUNK_A = 0x${chunkA.toString(16).toUpperCase()}`, ok: chunkAValid },
+        { num: 2, text: `FREED_A_1 = 0x${freedA1.toString(16).toUpperCase()}`, ok: freedA1Valid },
+        { num: 3, text: `FREED_A_2 = 0x${freedA2.toString(16).toUpperCase()} ${addressMatch?'✓':'✗'}`, ok: freedA2Valid },
+        { num: 4, text: `FASTBIN_SIZE = ${fastbinSize} bytes`, ok: sizeValid },
+        { num: 5, text: `FREE_COUNT = ${freeCount}+`, ok: countValid },
+        { num: 6, text: `PATTERN = ${freePattern.length > 0 ? freePattern : 'empty'}`, ok: patternValid },
+        { num: 7, text: `HEAP: ${heapValid ? 'fastbin_poison allocated' : 'waiting...'}`, ok: heapValid }
+      ];
+      let stageRowY = statusY + 30;
+      stages.forEach((stage) => {
+        ctx.fillStyle = stage.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`[${stage.num}]`, statusX + 10, stageRowY);
+        ctx.fillText(stage.ok ? '✓' : '✗', statusX + 26, stageRowY);
+        ctx.fillStyle = stage.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '5px monospace';
+        ctx.fillText(stage.text, statusX + 38, stageRowY);
+        stageRowY += 10;
+      });
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ec4899';
+      ctx.font = '7px monospace';
+      const tip39 = allSuccess ? 'FASTBIN POISONING: Circular freelist created → malloc()×3 returns A,B,A (overlap) → Modify A corrupts future allocations → Arbitrary address allocation primitive'        : 'TECHNIQUE: free(A) → free(B) → free(A) → Circular freelist → Next mallocs return overlapping chunks → Heap metadata control';
+      ctx.fillText(tip39, boxX + boxWidth / 2, statusY + 90);
+      ctx.textAlign = 'left';
+    }
+
+    if (gameState.level === 40) {
+      const overflowX = 45, overflowY = 25;
+      const calcSize = gameState.sortValue1 || 0;
+      const allocSize = gameState.sortValue2 || 0;
+      const elementCount = parseInt((gameState.baseAddress || '00000000').replace('0x', ''), 16);
+      const elementSize = parseInt((gameState.libcBase || '00000000').replace('0x', ''), 16);
+      const multResult = parseInt((gameState.eip || '00000000').replace('0x', ''), 16);
+      const overflowData = gameState.payload || '';
+      const stackData = gameState.stack || [];
+      const overflowSuccess = gameState.isAdmin === true;
+      const calcValid = calcSize > 4000000000;
+      const allocValid = allocSize < 1000 && allocSize > 0;
+      const payloadValid = overflowData.toLowerCase().includes('overflow');
+      const stackValid = stackData.includes('OVERFLOW');
+      const allSuccess = calcValid && allocValid && payloadValid && stackValid && overflowSuccess;
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(allSuccess ? '[ INTEGER OVERFLOW COMPLETE - ARITHMETIC WRAPAROUND - SIZE CHECK BYPASSED ]' : '[ INTEGER OVERFLOW - 32-BIT WRAPAROUND - SECURITY BYPASS ]', 400, overflowY - 3);
+      ctx.textAlign = 'left';
+      const boxWidth = 720, boxHeight = 270;
+      const boxX = overflowX, boxY = overflowY;
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(245, 158, 11, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('INTEGER OVERFLOW - ARITHMETIC WRAPAROUND - 32-BIT BOUNDARY', boxX + 150, boxY + 15);
+      const mathX = boxX + 20, mathY = boxY + 40;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(mathX, mathY, 480, 180);
+      ctx.strokeStyle = calcValid ? '#22c55e' : '#f59e0b';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(mathX, mathY, 480, 180);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('OVERFLOW MATHEMATICS - MODULO 2^32 WRAPAROUND', mathX + 80, mathY + 14);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('CALCULATION:', mathX + 10, mathY + 35);
+      ctx.font = '6px monospace';
+      ctx.fillStyle = '#6b7280';
+      ctx.fillText(`size = count × element_size`, mathX + 10, mathY + 50);
+      ctx.fillText(`size = 0x${elementCount.toString(16)} × 0x${elementSize.toString(16)}`, mathX + 10, mathY + 65);
+      const bigNum = elementCount * elementSize;
+      const wrapped = bigNum % 4294967296;
+      ctx.fillText(`size = ${bigNum} (0x${bigNum.toString(16)})`, mathX + 10, mathY + 80);
+      ctx.fillStyle = calcValid ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(`WRAPAROUND: ${bigNum} % 2^32 = ${wrapped}`, mathX + 10, mathY + 100);
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '6px monospace';
+      ctx.fillText(`Result: ${wrapped} bytes (${wrapped < 1000 ? 'BYPASSES CHECK' : 'too large'})`, mathX + 10, mathY + 115);
+      ctx.fillText(`Allocated: ${allocSize} bytes`, mathX + 10, mathY + 130);
+      ctx.fillText(`Actual copy: ${calcSize} bytes → HEAP OVERFLOW!`, mathX + 10, mathY + 145);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText(allSuccess ? '✓ SIZE CHECK BYPASSED - OVERFLOW TRIGGERED' : '✗ Overflow conditions not met', mathX + 10, mathY + 165);
+      const statusX = mathX + 500, statusY = mathY;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(statusX, statusY, 200, 180);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 200, 180);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('STATUS', statusX + 70, statusY + 14);
+      const stages40 = [
+        { text: `CALC_SIZE`, val: `${calcSize}`, ok: calcValid },
+        { text: `ALLOC_SIZE`, val: `${allocSize}`, ok: allocValid },
+        { text: `ELEMENT_COUNT`, val: `0x${elementCount.toString(16)}`, ok: true },
+        { text: `ELEMENT_SIZE`, val: `0x${elementSize.toString(16)}`, ok: true },
+        { text: `MULT_RESULT`, val: `0x${multResult.toString(16)}`, ok: true },
+        { text: `PAYLOAD`, val: payloadValid ? 'OVERFLOW' : 'empty', ok: payloadValid },
+        { text: `STACK`, val: stackValid ? 'OVERFLOW' : 'empty', ok: stackValid }
+      ];
+      let sy = statusY + 30;
+      stages40.forEach((s) => {
+        ctx.fillStyle = s.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 5px monospace';
+        ctx.fillText(s.ok ? '✓' : '✗', statusX + 8, sy);
+        ctx.fillStyle = s.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '5px monospace';
+        ctx.fillText(`${s.text}: ${s.val}`, statusX + 18, sy);
+        sy += 20;
+      });
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = '7px monospace';
+      const tip40 = allSuccess ? 'OVERFLOW EXPLOIT: Large calculation → 32-bit wraparound → Small allocation → memcpy full size → Heap corruption → Arbitrary write primitive'        : 'TECHNIQUE: count×size overflows MAX_UINT → Wraps to small value → Bypasses size checks → Huge memcpy into small buffer → Heap overflow';
+      ctx.fillText(tip40, boxX + boxWidth / 2, boxY + boxHeight - 10);
+      ctx.textAlign = 'left';
+    }
+
+    if (gameState.level === 41) {
+      const fmtX = 45, fmtY = 25;
+      const targetAddr = parseInt((gameState.baseAddress || '00000000').replace('0x', ''), 16);
+      const writeValue = gameState.sortValue1 || 0;
+      const stackOffset = gameState.sortValue2 || 0;
+      const printfAddr = parseInt((gameState.libcBase || 'B7E49020').replace('0x', ''), 16);
+      const gotEntry = parseInt((gameState.eip || '08049000').replace('0x', ''), 16);
+      const formatStr = gameState.payload || '';
+      const heapObjs = gameState.heap || [];
+      const writeSuccess = gameState.isAdmin === true;
+      const expectedTarget = 0x08049A10;
+      const targetValid = targetAddr === expectedTarget;
+      const writeValid = writeValue >= 100 && writeValue <= 65535;
+      const offsetValid = stackOffset >= 4 && stackOffset <= 12;
+      const formatValid = formatStr.toLowerCase().includes('%n');
+      const heapValid = heapObjs.some(h => h.id === 'format_write' && h.active === true);
+      const allSuccess = targetValid && writeValid && offsetValid && formatValid && heapValid && writeSuccess;
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#8b5cf6';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(allSuccess ? '[ FORMAT STRING COMPLETE - ARBITRARY WRITE - GOT OVERWRITE ]' : '[ FORMAT STRING VULNERABILITY - PRINTF EXPLOITATION ]', 400, fmtY - 3);
+      ctx.textAlign = 'left';
+      const boxWidth = 720, boxHeight = 270;
+      const boxX = fmtX, boxY = fmtY;
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(139, 92, 246, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#8b5cf6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#8b5cf6';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('FORMAT STRING ARBITRARY WRITE - %n SPECIFIER EXPLOITATION', boxX + 140, boxY + 15);
+      const stackX = boxX + 20, stackY = boxY + 40;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(stackX, stackY, 450, 180);
+      ctx.strokeStyle = targetValid ? '#22c55e' : '#8b5cf6';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(stackX, stackY, 450, 180);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#8b5cf6';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('STACK LAYOUT - PRINTF FORMAT STRING ATTACK', stackX + 80, stackY + 14);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '6px monospace';
+      ctx.fillText('printf(user_input) - NO FORMAT STRING!', stackX + 10, stackY + 35);
+      ctx.fillText(`Stack offset ${stackOffset}: TARGET_ADDR (0x${targetAddr.toString(16).toUpperCase()})`, stackX + 10, stackY + 50);
+      ctx.fillText(`Format string: "${formatStr.length > 40 ? formatStr.substring(0, 40)+'...' : formatStr}"`, stackX + 10, stackY + 65);
+      ctx.fillStyle = '#6b7280';
+      ctx.fillText('FORMAT SPECIFIERS:', stackX + 10, stackY + 85);
+      ctx.fillText('%x - Read 4 bytes from stack (leak memory)', stackX + 10, stackY + 100);
+      ctx.fillText('%p - Read pointer from stack (ASLR bypass)', stackX + 10, stackY + 112);
+      ctx.fillText('%n - Write bytes-printed-so-far to address', stackX + 10, stackY + 124);
+      ctx.fillText('%Nx - Padding (prints N chars, controls write value)', stackX + 10, stackY + 136);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#8b5cf6';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText(`EXPLOIT: %${writeValue}x%${stackOffset}$n → Writes ${writeValue} to 0x${targetAddr.toString(16).toUpperCase()}`, stackX + 10, stackY + 155);
+      ctx.fillStyle = formatValid ? '#22c55e' : '#ef4444';
+      ctx.fillText(formatValid ? '✓ FORMAT STRING CONTAINS %n - WRITE PRIMITIVE ACTIVE' : '✗ Missing %n specifier', stackX + 10, stackY + 170);
+      const statusX = stackX + 470, statusY = stackY;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(statusX, statusY, 230, 180);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 230, 180);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#8b5cf6';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('WRITE STATUS', statusX + 70, statusY + 14);
+      const stages41 = [
+        { text: `TARGET`, val: `0x${targetAddr.toString(16).toUpperCase()}`, ok: targetValid },
+        { text: `WRITE_VALUE`, val: `${writeValue}`, ok: writeValid },
+        { text: `STACK_OFFSET`, val: `${stackOffset}`, ok: offsetValid },
+        { text: `PRINTF`, val: `0x${printfAddr.toString(16).toUpperCase().substring(0,6)}`, ok: true },
+        { text: `GOT_ENTRY`, val: `0x${gotEntry.toString(16).toUpperCase().substring(0,6)}`, ok: true },
+        { text: `FORMAT_STR`, val: formatValid ? 'Valid' : 'Invalid', ok: formatValid },
+        { text: `HEAP`, val: heapValid ? 'Allocated' : 'Waiting', ok: heapValid }
+      ];
+      let sy41 = statusY + 30;
+      stages41.forEach((s) => {
+        ctx.fillStyle = s.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 5px monospace';
+        ctx.fillText(s.ok ? '✓' : '✗', statusX + 8, sy41);
+        ctx.fillStyle = s.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '5px monospace';
+        ctx.fillText(`${s.text}: ${s.val}`, statusX + 18, sy41);
+        sy41 += 24;
+      });
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#8b5cf6';
+      ctx.font = '7px monospace';
+      const tip41 = allSuccess ? 'FORMAT STRING EXPLOIT: printf(user_input) → %n writes to memory → GOT entry overwritten → Next function call jumps to shellcode → RCE achieved'        : 'TECHNIQUE: Craft format string with target address + padding + %n → Control bytes printed → Write arbitrary value to arbitrary address → GOT overwrite';
+      ctx.fillText(tip41, boxX + boxWidth / 2, boxY + boxHeight - 10);
+      ctx.textAlign = 'left';
+    }
+
+    if (gameState.level === 42) {
+      const pivotX = 45, pivotY = 25;
+      const oldEsp = parseInt((gameState.baseAddress || 'BFFF0000').replace('0x', ''), 16);
+      const newEsp = parseInt((gameState.libcBase || '00000000').replace('0x', ''), 16);
+      const pivotGadget = parseInt((gameState.eip || '00000000').replace('0x', ''), 16);
+      const heapAddr = gameState.sortValue1 || 0;
+      const ropLength = gameState.sortValue2 || 0;
+      const ropChain = gameState.activeROPChain || [];
+      const pivotSuccess = gameState.isAdmin === true;
+      const expectedGadget = 0x08048350;
+      const oldEspValid = (oldEsp & 0xFFFF0000) === 0xBFFF0000;
+      const newEspValid = (newEsp & 0xFFF00000) === 0x00500000;
+      const gadgetValid = pivotGadget === expectedGadget;
+      const heapValid = heapAddr >= 0x00500000 && heapAddr <= 0x00600000;
+      const ropLenValid = ropLength >= 10;
+      const chainValid = ropChain.length >= 6;
+      const allSuccess = oldEspValid && newEspValid && gadgetValid && heapValid && ropLenValid && chainValid && pivotSuccess;
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#06b6d4';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(allSuccess ? '[ STACK PIVOT COMPLETE - ESP REDIRECTED - ROP CHAIN EXECUTING FROM HEAP ]' : '[ STACK PIVOTING - ESP MANIPULATION - LARGE ROP CHAINS ]', 400, pivotY - 3);
+      ctx.textAlign = 'left';
+      const boxWidth = 720, boxHeight = 270;
+      const boxX = pivotX, boxY = pivotY;
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(6, 182, 212, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#06b6d4';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#06b6d4';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('STACK PIVOTING - ESP REDIRECTION - HEAP ROP CHAIN EXECUTION', boxX + 140, boxY + 15);
+      const memX = boxX + 20, memY = boxY + 40;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(memX, memY, 480, 180);
+      ctx.strokeStyle = newEspValid ? '#22c55e' : '#06b6d4';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(memX, memY, 480, 180);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#06b6d4';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('MEMORY LAYOUT - STACK POINTER MANIPULATION', memX + 100, memY + 14);
+      const drawMemRegion = (label: string, addr: string, y: number, active: boolean) => {
+        ctx.fillStyle = active ? 'rgba(34, 197, 94, 0.2)' : 'rgba(100, 116, 139, 0.1)';
+        ctx.fillRect(memX + 10, y, 460, 30);
+        ctx.strokeStyle = active ? '#22c55e' : '#64748b';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(memX + 10, y, 460, 30);
+        ctx.fillStyle = active ? '#22c55e' : '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(label, memX + 15, y + 12);
+        ctx.fillStyle = active ? '#fff' : '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(addr, memX + 15, y + 24);
+      };
+      drawMemRegion('OLD STACK (Small buffer)', `ESP: 0x${oldEsp.toString(16).toUpperCase()} → Insufficient space for ROP chain`, memY + 35, oldEspValid && !allSuccess);
+      drawMemRegion('PIVOT GADGET', `XCHG EAX,ESP; RET @ 0x${pivotGadget.toString(16).toUpperCase()} → Swap registers`, memY + 70, gadgetValid);
+      drawMemRegion('NEW HEAP LOCATION', `ESP: 0x${newEsp.toString(16).toUpperCase()} → Large ROP chain (${ropChain.length} gadgets)`, memY + 105, newEspValid && allSuccess);
+      drawMemRegion('ROP CHAIN EXECUTION', `Chain length: ${ropLength} gadgets → Unlimited execution`, memY + 140, chainValid && allSuccess);
+      const statusX = memX + 500, statusY = memY;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(statusX, statusY, 200, 180);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 200, 180);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#06b6d4';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('PIVOT STATUS', statusX + 55, statusY + 14);
+      const stages42 = [
+        { text: `OLD_ESP`, val: `0x${oldEsp.toString(16).toUpperCase().substring(0,8)}`, ok: oldEspValid },
+        { text: `NEW_ESP`, val: `0x${newEsp.toString(16).toUpperCase().substring(0,8)}`, ok: newEspValid },
+        { text: `GADGET`, val: `0x${pivotGadget.toString(16).toUpperCase()}`, ok: gadgetValid },
+        { text: `HEAP_ADDR`, val: `${heapAddr}`, ok: heapValid },
+        { text: `ROP_LEN`, val: `${ropLength}`, ok: ropLenValid },
+        { text: `CHAIN`, val: `${ropChain.length} gadgets`, ok: chainValid },
+        { text: `PIVOT`, val: pivotSuccess ? 'SUCCESS' : 'PENDING', ok: pivotSuccess }
+      ];
+      let sy42 = statusY + 30;
+      stages42.forEach((s) => {
+        ctx.fillStyle = s.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 5px monospace';
+        ctx.fillText(s.ok ? '✓' : '✗', statusX + 8, sy42);
+        ctx.fillStyle = s.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '5px monospace';
+        ctx.fillText(`${s.text}: ${s.val}`, statusX + 18, sy42);
+        sy42 += 24;
+      });
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#06b6d4';
+      ctx.font = '7px monospace';
+      const tip42 = allSuccess ? 'PIVOT COMPLETE: Small buffer overflow → Overwrite RET with gadget → XCHG EAX,ESP → ESP=heap → Large ROP chain executes → Unlimited exploitation'        : 'TECHNIQUE: Find pivot gadget (XCHG/MOV/ADD ESP) → Overflow buffer → Redirect ESP to controlled heap → Execute arbitrary-length ROP chain';
+      ctx.fillText(tip42, boxX + boxWidth / 2, boxY + boxHeight - 10);
+      ctx.textAlign = 'left';
+    }
+
+    if (gameState.level === 43) {
+      const relroX = 45, relroY = 25;
+      const mallocHook = parseInt((gameState.baseAddress || '00000000').replace('0x', ''), 16);
+      const freeHook = parseInt((gameState.libcBase || '00000000').replace('0x', ''), 16);
+      const hookValue = parseInt((gameState.eip || '00000000').replace('0x', ''), 16);
+      const hookCount = gameState.sortValue1 || 0;
+      const overwriteSize = gameState.sortValue2 || 0;
+      const relroLevel = gameState.payload || '';
+      const heapObjs = gameState.heap || [];
+      const hookSuccess = gameState.isAdmin === true;
+      const expectedMalloc = 0xB7E5C768;
+      const expectedFree = 0xB7E5C770;
+      const expectedValue = 0xDEADBEEF;
+      const mallocValid = mallocHook === expectedMalloc;
+      const freeValid = freeHook === expectedFree;
+      const valueValid = hookValue === expectedValue;
+      const relroValid = relroLevel.toLowerCase().includes('full');
+      const countValid = hookCount >= 2;
+      const sizeValid = overwriteSize === 8;
+      const heapValid = heapObjs.some(h => h.id === 'hooked_malloc' && h.active === true);
+      const allSuccess = mallocValid && freeValid && valueValid && relroValid && countValid && sizeValid && heapValid && hookSuccess;
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f97316';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(allSuccess ? '[ RELRO BYPASS COMPLETE - MALLOC HOOK OVERWRITTEN - CODE EXECUTION ]' : '[ FULL RELRO - HOOK OVERWRITE - GOT PROTECTION BYPASS ]', 400, relroY - 3);
+      ctx.textAlign = 'left';
+      const boxWidth = 720, boxHeight = 270;
+      const boxX = relroX, boxY = relroY;
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(249, 115, 22, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#f97316';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f97316';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('RELRO BYPASS - MALLOC HOOK OVERWRITE - ONE_GADGET TECHNIQUE', boxX + 140, boxY + 15);
+      const gotX = boxX + 20, gotY = boxY + 40;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(gotX, gotY, 480, 180);
+      ctx.strokeStyle = mallocValid && freeValid ? '#22c55e' : '#f97316';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gotX, gotY, 480, 180);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f97316';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('MEMORY PROTECTION - RELRO VS HOOKS', gotX + 120, gotY + 14);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '6px monospace';
+      ctx.fillText('RELRO (Relocation Read-Only):', gotX + 10, gotY + 35);
+      ctx.fillText('  - GOT (Global Offset Table) mapped read-only', gotX + 10, gotY + 48);
+      ctx.fillText('  - Traditional GOT overwrite blocked', gotX + 10, gotY + 60);
+      ctx.fillText(`  - Protection level: ${relroLevel.toUpperCase() || 'UNKNOWN'}`, gotX + 10, gotY + 72);
+      ctx.fillStyle = relroValid ? '#f97316' : '#6b7280';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('BYPASS: glibc malloc hooks remain writable!', gotX + 10, gotY + 90);
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '6px monospace';
+      ctx.fillText(`__malloc_hook @ 0x${mallocHook.toString(16).toUpperCase()}`, gotX + 10, gotY + 105);
+      ctx.fillText(`__free_hook   @ 0x${freeHook.toString(16).toUpperCase()}`, gotX + 10, gotY + 117);
+      ctx.fillText(`Hook value:     0x${hookValue.toString(16).toUpperCase()} (one_gadget/system)`, gotX + 10, gotY + 129);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('EXPLOITATION: Heap overflow → Overwrite hook → malloc() called → Jumps to one_gadget → Shell!', gotX + 10, gotY + 150);
+      ctx.fillStyle = valueValid ? '#22c55e' : '#ef4444';
+      ctx.fillText(valueValid ? '✓ HOOK OVERWRITTEN - NEXT MALLOC TRIGGERS SHELLCODE' : '✗ Hook not overwritten', gotX + 10, gotY + 165);
+      const statusX = gotX + 500, statusY = gotY;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(statusX, statusY, 200, 180);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 200, 180);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f97316';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('HOOK STATUS', statusX + 60, statusY + 14);
+      const stages43 = [
+        { text: `MALLOC_HOOK`, val: `0x${mallocHook.toString(16).toUpperCase().substring(0,8)}`, ok: mallocValid },
+        { text: `FREE_HOOK`, val: `0x${freeHook.toString(16).toUpperCase().substring(0,8)}`, ok: freeValid },
+        { text: `HOOK_VALUE`, val: `0x${hookValue.toString(16).toUpperCase()}`, ok: valueValid },
+        { text: `RELRO`, val: relroLevel || 'NONE', ok: relroValid },
+        { text: `HOOK_COUNT`, val: `${hookCount}`, ok: countValid },
+        { text: `SIZE`, val: `${overwriteSize} bytes`, ok: sizeValid },
+        { text: `HEAP`, val: heapValid ? 'Hooked' : 'Waiting', ok: heapValid }
+      ];
+      let sy43 = statusY + 30;
+      stages43.forEach((s) => {
+        ctx.fillStyle = s.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 5px monospace';
+        ctx.fillText(s.ok ? '✓' : '✗', statusX + 8, sy43);
+        ctx.fillStyle = s.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '5px monospace';
+        ctx.fillText(`${s.text}: ${s.val}`, statusX + 18, sy43);
+        sy43 += 24;
+      });
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f97316';
+      ctx.font = '7px monospace';
+      const tip43 = allSuccess ? 'RELRO BYPASS: GOT locked → Target malloc hooks instead → Heap overflow overwrites __malloc_hook → malloc() triggered → one_gadget executes → Shell spawned'        : 'TECHNIQUE: FULL RELRO protects GOT → __malloc_hook writable for debugging → Overwrite with one_gadget → Next malloc() call → execve("/bin/sh")';
+      ctx.fillText(tip43, boxX + boxWidth / 2, boxY + boxHeight - 10);
+      ctx.textAlign = 'left';
+    }
+
+    if (gameState.level === 44) {
+      const kernelX = 45, kernelY = 25;
+      const credStruct = parseInt((gameState.baseAddress || '00000000').replace('0x', ''), 16);
+      const uid = gameState.sortValue1 || 1000;
+      const gid = gameState.sortValue2 || 1000;
+      const caps = parseInt((gameState.libcBase || '00000000').replace('0x', ''), 16);
+      const ringLevel = parseInt((gameState.eip || '00000003').replace('0x', ''), 16);
+      const rootPayload = gameState.payload || '';
+      const kernelMode = gameState.kernelMode || false;
+      const rootSuccess = gameState.isAdmin === true;
+      const expectedCred = 0xFFFF8800;
+      const credValid = (credStruct & 0xFFFF0000) === expectedCred;
+      const uidRoot = uid === 0;
+      const gidRoot = gid === 0;
+      const capsAll = caps === 0xFFFFFFFF;
+      const ring0 = ringLevel === 0;
+      const payloadValid = rootPayload.toLowerCase().includes('root');
+      const allSuccess = credValid && uidRoot && gidRoot && capsAll && ring0 && payloadValid && kernelMode && rootSuccess;
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(allSuccess ? '[ RING 0 ACHIEVED - KERNEL MODE - ROOT CREDENTIALS - SYSTEM COMPROMISED ]' : '[ KERNEL EXPLOITATION - PRIVILEGE ESCALATION - RING 0 ACCESS ]', 400, kernelY - 3);
+      ctx.textAlign = 'left';
+      const boxWidth = 720, boxHeight = 270;
+      const boxX = kernelX, boxY = kernelY;
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('KERNEL EXPLOITATION - RING 0 PRIVILEGE ESCALATION - CRED STRUCTURE MANIPULATION', boxX + 90, boxY + 15);
+      const ringX = boxX + 20, ringY = boxY + 40;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(ringX, ringY, 480, 180);
+      ctx.strokeStyle = ring0 ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(ringX, ringY, 480, 180);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('CPU PROTECTION RINGS - PRIVILEGE LEVELS', ringX + 110, ringY + 14);
+      const drawRing = (level: number, label: string, desc: string, y: number, active: boolean) => {
+        ctx.fillStyle = active ? 'rgba(239, 68, 68, 0.3)' : 'rgba(100, 116, 139, 0.1)';
+        ctx.fillRect(ringX + 10, y, 460, 22);
+        ctx.strokeStyle = active ? '#ef4444' : '#64748b';
+        ctx.lineWidth = active ? 2 : 1;
+        ctx.strokeRect(ringX + 10, y, 460, 22);
+        ctx.fillStyle = active ? '#ef4444' : '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(`RING ${level}: ${label}`, ringX + 15, y + 10);
+        ctx.fillStyle = active ? '#fff' : '#6b7280';
+        ctx.font = '5px monospace';
+        ctx.fillText(desc, ringX + 15, y + 18);
+      };
+      drawRing(0, 'KERNEL MODE', 'Full privileges, all instructions, direct hardware access, CURRENT RING!', ringY + 35, ring0 && allSuccess);
+      drawRing(1, 'DEVICE DRIVERS', 'Limited privileges (rarely used in modern OS)', ringY + 60, false);
+      drawRing(2, 'DEVICE DRIVERS', 'Limited privileges (rarely used in modern OS)', ringY + 85, false);
+      drawRing(3, 'USER MODE', 'Restricted: No hardware access, memory isolation, syscall interface only', ringY + 110, ringLevel === 3 && !allSuccess);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '6px monospace';
+      ctx.fillText('EXPLOITATION TECHNIQUE:', ringX + 10, ringY + 140);
+      ctx.fillText(`task_struct->cred @ 0x${credStruct.toString(16).toUpperCase()} (kernel memory)`, ringX + 10, ringY + 152);
+      ctx.fillText(`commit_creds(prepare_kernel_cred(0)) → UID=${uid}, GID=${gid}, CAPS=0x${caps.toString(16).toUpperCase()}`, ringX + 10, ringY + 164);
+      const statusX = ringX + 500, statusY = ringY;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(statusX, statusY, 200, 180);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 200, 180);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('ROOT STATUS', statusX + 60, statusY + 14);
+      const stages44 = [
+        { text: `CRED_STRUCT`, val: `0x${credStruct.toString(16).toUpperCase().substring(0,8)}`, ok: credValid },
+        { text: `UID`, val: `${uid}`, ok: uidRoot },
+        { text: `GID`, val: `${gid}`, ok: gidRoot },
+        { text: `CAPS`, val: `0x${caps.toString(16).toUpperCase()}`, ok: capsAll },
+        { text: `RING_LEVEL`, val: `${ringLevel}`, ok: ring0 },
+        { text: `PAYLOAD`, val: payloadValid ? 'ROOT' : 'empty', ok: payloadValid },
+        { text: `KERNEL_MODE`, val: kernelMode ? 'TRUE' : 'FALSE', ok: kernelMode }
+      ];
+      let sy44 = statusY + 30;
+      stages44.forEach((s) => {
+        ctx.fillStyle = s.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 5px monospace';
+        ctx.fillText(s.ok ? '✓' : '✗', statusX + 8, sy44);
+        ctx.fillStyle = s.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '5px monospace';
+        ctx.fillText(`${s.text}: ${s.val}`, statusX + 18, sy44);
+        sy44 += 24;
+      });
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = '7px monospace';
+      const tip44 = allSuccess ? 'KERNEL ROOT: Vulnerability exploited → Kernel ROP chain → SMEP/SMAP bypassed → commit_creds(prepare_kernel_cred(0)) → UID=0, GID=0, ALL CAPS → Root shell'        : 'TECHNIQUE: Kernel bug → Leak addresses (KASLR defeat) → Build ROP chain → Bypass SMEP/SMAP → Manipulate task_struct→cred → Root privileges → Return to userspace';
+      ctx.fillText(tip44, boxX + boxWidth / 2, boxY + boxHeight - 10);
+      ctx.textAlign = 'left';
+    }
+
+    if (gameState.level === 45) {
+      const ascX = 45, ascY = 25;
+      const libcBase = gameState.libcBase || '00000000';
+      const canaryValue = gameState.sortValue1 || 0;
+      const ropLength = gameState.sortValue2 || 0;
+      const eipControl = (gameState.eip || '00000000').toLowerCase().replace('0x', '');
+      const stackAddr = parseInt((gameState.baseAddress || 'BFFF0000').replace('0x', ''), 16);
+      const exploitPayload = gameState.payload || '';
+      const ropChain = gameState.activeROPChain || [];
+      const ascension = gameState.isAdmin === true;
+      const libcLeaked = libcBase !== '00000000' && libcBase.toLowerCase().startsWith('b7');
+      const canaryBypassed = canaryValue === 0xDEADBEEF;
+      const ropBuilt = ropLength >= 6 && ropChain.length >= 6;
+      const eipHijacked = eipControl === 'deadbeef';
+      const fullExploit = exploitPayload.toLowerCase().includes('leak') && exploitPayload.toLowerCase().includes('canary') && exploitPayload.toLowerCase().includes('rop');
+      const allSuccess = libcLeaked && canaryBypassed && ropBuilt && eipHijacked && fullExploit && ascension;
+      ctx.fillStyle = allSuccess ? '#fbbf24' : '#a78bfa';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(allSuccess ? '[ ॐ ASCENSION COMPLETE ॐ - ALL TECHNIQUES UNIFIED - TAT TVAM ASI - THOU ART THAT ॐ ]' : '[ FINAL SYNTHESIS - FULL EXPLOITATION CHAIN - COMBINE ALL TECHNIQUES ]', 400, ascY - 3);
+      ctx.textAlign = 'left';
+      const boxWidth = 720, boxHeight = 270;
+      const boxX = ascX, boxY = ascY;
+      ctx.fillStyle = allSuccess ? 'rgba(251, 191, 36, 0.15)' : 'rgba(167, 139, 250, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.strokeStyle = allSuccess ? '#fbbf24' : '#a78bfa';
+      ctx.lineWidth = allSuccess ? 3 : 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#fbbf24' : '#a78bfa';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('ASCENSION: THE COMPLETE SYNTHESIS - LEVELS 1-44 UNIFIED - NON-DUAL AWARENESS', boxX + 90, boxY + 15);
+      const chainX = boxX + 20, chainY = boxY + 40;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(chainX, chainY, 680, 180);
+      ctx.strokeStyle = allSuccess ? '#fbbf24' : '#a78bfa';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(chainX, chainY, 680, 180);
+      ctx.fillStyle = allSuccess ? '#fbbf24' : '#a78bfa';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('EXPLOITATION CHAIN - ALL TECHNIQUES COMBINED', chainX + 190, chainY + 14);
+      const techWidth = 105;
+      let techX = chainX + 15;
+      const techY = chainY + 30;
+      const drawTech = (num: string, title: string, detail: string, status: boolean) => {
+        ctx.fillStyle = status ? 'rgba(34, 197, 94, 0.2)' : 'rgba(100, 116, 139, 0.1)';
+        ctx.fillRect(techX, techY, techWidth, 50);
+        ctx.strokeStyle = status ? '#22c55e' : '#64748b';
+        ctx.lineWidth = status ? 2 : 1;
+        ctx.strokeRect(techX, techY, techWidth, 50);
+        ctx.fillStyle = status ? '#22c55e' : '#94a3b8';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(num, techX + 5, techY + 10);
+        ctx.font = 'bold 5px monospace';
+        ctx.fillText(title, techX + 5, techY + 20);
+        ctx.fillStyle = status ? '#fff' : '#6b7280';
+        ctx.font = '4px monospace';
+        ctx.fillText(detail, techX + 5, techY + 30);
+        ctx.fillText(status ? '✓ COMPLETE' : '✗ PENDING', techX + 5, techY + 42);
+        techX += techWidth + 5;
+      };
+      drawTech('[1]', 'INFO LEAK', `ASLR defeat`, libcLeaked);
+      drawTech('[2]', 'CANARY', `Bypass SSP`, canaryBypassed);
+      drawTech('[3]', 'ROP CHAIN', `${ropChain.length} gadgets`, ropBuilt);
+      drawTech('[4]', 'FORMAT STR', `Arb write`, fullExploit);
+      drawTech('[5]', 'HEAP FENG', `UAF/DblFree`, fullExploit);
+      drawTech('[6]', 'EIP HIJACK', `Control flow`, eipHijacked);
+      techX = chainX + 15;
+      const tech2Y = techY + 55;
+      drawTech('[7]', 'PIVOT', `Stack→Heap`, ropBuilt);
+      drawTech('[8]', 'RELRO BYP', `Hook ovrwrt`, fullExploit);
+      drawTech('[9]', 'KERNEL', `Ring 0 esc`, fullExploit);
+      drawTech('[10]', 'PRIV ESC', `Root shell`, ascension);
+      drawTech('[11]', 'SYNTHESIS', `All unified`, allSuccess);
+      drawTech('[12]', 'ASCENSION', `Tat Tvam Asi`, allSuccess);
+      const infoY = chainY + 130;
+      ctx.fillStyle = allSuccess ? '#fbbf24' : '#6b7280';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('EXPLOIT PAYLOAD STRUCTURE:', chainX + 10, infoY);
+      ctx.fillStyle = allSuccess ? '#fff' : '#6b7280';
+      ctx.font = '5px monospace';
+      ctx.fillText(`[LEAK: ${libcLeaked ? `libc@0x${libcBase}` : 'PENDING'}] + [CANARY: ${canaryBypassed ? '0xDEADBEEF PRESERVED' : 'PENDING'}] + [ROP: ${ropBuilt ? `${ropChain.length} GADGETS` : 'PENDING'}] + [EIP: ${eipHijacked ? '0xDEADBEEF' : 'PENDING'}]`, chainX + 10, infoY + 12);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 6px monospace';
+      if (allSuccess) {
+        ctx.fillText('COMPLETE CHAIN: Format string leak → ASLR defeated → Canary preserved → ROP constructed → Heap corrupted → EIP hijacked → Stack pivoted → Hooks overwritten → Kernel pwned → ROOT SHELL', chainX + 10, infoY + 28);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText('॥ TAT TVAM ASI ॥ - YOU ARE THE EXPLOIT. THE SYSTEM IS YOU. THERE IS NO SEPARATION. ॥', chainX + 20, infoY + 45);
+      } else {
+        ctx.fillText('Combine all techniques: Info leak (defeat ASLR) → Canary bypass (preserve cookies) → ROP chain (syscalls) → Heap exploitation → Control hijack → Privilege escalation → Ascension', chainX + 10, infoY + 25);
+      }
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#fbbf24' : '#a78bfa';
+      ctx.font = allSuccess ? 'bold 8px monospace' : '7px monospace';
+      const tip45 = allSuccess ? '🔓 THE JOURNEY COMPLETE: 45 Levels mastered (1988-2024) → Morris Worm to eBPF exploits → Every vulnerability is misplaced trust → Security is eternal dance → You are the hacker examining itself 🔓'        : 'FINAL CHALLENGE: Synthesize all learned techniques → Demonstrate complete mastery → Info leak + Canary bypass + ROP + Heap + EIP control + Privilege escalation = ASCENSION';
+      ctx.fillText(tip45, boxX + boxWidth / 2, boxY + boxHeight - 8);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';
