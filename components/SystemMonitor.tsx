@@ -296,6 +296,147 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
         );
       }
       
+      // LEVEL 33: Shellcode Injection - Show executable stack with RWX permissions
+      if (gameState.level === 33) {
+        const bufferSize = gameState.sortValue1 || 0;
+        const shellcodeLen = gameState.sortValue2 || 0;
+        const bufferBase = gameState.baseAddress || '00000000';
+        const shellcodePayload = gameState.payload || '';
+        const retAddr = gameState.eip || '00000000';
+        
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-yellow-800 bg-yellow-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-yellow-400 mb-2 uppercase tracking-widest">Level 33: Shellcode Injection - Executable Stack (NX DISABLED)</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                DEP/NX protection is DISABLED. Stack memory has RWX (Read-Write-Execute) permissions, allowing arbitrary code execution.
+                Inject shellcode into buffer, redirect EIP to buffer base, CPU executes your opcodes. This is pre-2004 exploitation.
+              </p>
+            </div>
+            
+            <div className="flex-1 flex gap-4">
+              {/* Stack Frame Visualization */}
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">MEMORY LAYOUT - EXECUTABLE STACK (RWX)</div>
+                
+                <div className="space-y-2">
+                  {/* Return Address - Points to shellcode */}
+                  <div className={`border-2 ${retAddr.toLowerCase() === bufferBase.toLowerCase() && bufferBase !== '00000000' ? 'border-green-500 bg-green-900/30' : 'border-yellow-500 bg-yellow-900/30'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${retAddr.toLowerCase() === bufferBase.toLowerCase() && bufferBase !== '00000000' ? 'text-green-400' : 'text-yellow-400'}`}>SAVED_RET_ADDR (EIP) 🎯</span>
+                      <span className="text-[9px] text-zinc-500">Stack offset +76 (0x4C)</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{retAddr.toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 font-bold ${retAddr.toLowerCase() === bufferBase.toLowerCase() && bufferBase !== '00000000' ? 'text-green-400' : 'text-yellow-400'}`}>
+                      {retAddr.toLowerCase() === bufferBase.toLowerCase() && bufferBase !== '00000000' ? '✓ REDIRECTED TO SHELLCODE - CPU WILL EXECUTE BUFFER!' : `Target: 0x${bufferBase.toUpperCase()} (BUFFER_BASE)`}
+                    </div>
+                  </div>
+                  
+                  {/* Shellcode Buffer - RWX permissions */}
+                  <div className={`border-2 border-yellow-500 bg-yellow-900/20 p-3 rounded relative`}>
+                    <div className="absolute top-1 right-1 bg-yellow-500 text-black text-[6px] font-bold px-2 py-0.5 rounded">
+                      RWX EXEC
+                    </div>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-yellow-400 font-bold text-[10px]">SHELLCODE_BUFFER (NX DISABLED) ⚠️</span>
+                      <span className="text-[9px] text-zinc-500">Base: 0x{bufferBase.toUpperCase()}</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">
+                      {shellcodePayload || '(empty buffer)'}
+                    </div>
+                    <div className="text-[9px] text-yellow-400 mt-1 font-bold">
+                      {bufferSize === 128 && shellcodePayload.includes('SHELLCODE') ? '✓ SHELLCODE INJECTED - READY TO EXECUTE' : `${bufferSize} bytes allocated - Writable AND Executable`}
+                    </div>
+                    <div className="text-[8px] text-zinc-500 mt-1">
+                      Real shellcode: \\x31\\xc0\\x50\\x68//sh\\x68/bin\\x89\\xe3... (execve /bin/sh)
+                    </div>
+                  </div>
+                  
+                  {/* Stack Permissions Info */}
+                  <div className="border border-zinc-600 bg-zinc-800/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-zinc-400 font-bold text-[10px]">STACK PERMISSIONS</span>
+                      <span className="text-[9px] text-zinc-500">mmap(..., PROT_READ|PROT_WRITE|PROT_EXEC)</span>
+                    </div>
+                    <div className="text-white font-mono text-xs flex gap-3">
+                      <span className="text-green-500">✓ Read</span>
+                      <span className="text-green-500">✓ Write</span>
+                      <span className="text-yellow-500">✓ Execute (NX BIT = 0)</span>
+                    </div>
+                    <div className="text-[9px] text-zinc-400 mt-1">
+                      CPU page table: NX bit CLEARED - Stack pages marked executable
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Execution Flow:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-zinc-400">1. Buffer allocated: mmap(128, RWX) → 0x{bufferBase.toUpperCase()}</div>
+                    <div className="text-zinc-400">2. Shellcode injected: strcpy(buffer, "{shellcodePayload || 'SHELLCODE'}")</div>
+                    <div className="text-zinc-400">3. RET overwritten: *(EIP+76) = 0x{bufferBase.toUpperCase()}</div>
+                    <div className="text-yellow-400">4. Function returns: RET → POP EIP</div>
+                    <div className="text-green-500">5. CPU fetches: JMP [0x{bufferBase.toUpperCase()}] ← YOUR CODE!</div>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Exploitation Info */}
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-yellow-400 mb-2">Attack Sequence</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>1. Set BUFFER_SIZE = 128 (sortValue1)</div>
+                    <div>2. Set SHELLCODE_LENGTH = 9 (sortValue2)</div>
+                    <div>3. Read BUFFER_BASE from Memory Scanner</div>
+                    <div>4. Inject SHELLCODE_PAYLOAD = "SHELLCODE"</div>
+                    <div>5. <span className="text-yellow-400 font-bold">Set RETURN_ADDR = BUFFER_BASE</span></div>
+                    <div>6. Function returns → Shellcode executes</div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Why NX Exists (2004+)</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div className="font-mono bg-black p-2 rounded text-[8px] text-red-500">
+                      <div>// Without NX (this level):</div>
+                      <div className="text-yellow-500">CPU: "Stack has code? OK, execute!"</div>
+                      <div className="text-green-500">Attacker: *spawns shell* GG EZ</div>
+                      <div className="mt-2 text-blue-500">// With NX (modern systems):</div>
+                      <div className="text-red-400">CPU: "Execute stack? SIGSEGV!"</div>
+                      <div className="text-zinc-500">Attacker: *uses ROP instead*</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-green-400 mb-2">Real-World Worms</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">Code Red (2001)</span>: IIS overflow, 3723-byte shellcode</div>
+                    <div><span className="text-yellow-400">Slammer (2003)</span>: MS-SQL, 376 bytes, 75K hosts in 10min</div>
+                    <div><span className="text-yellow-400">Conficker (2008)</span>: Last major shellcode worm pre-DEP</div>
+                    <div className="text-green-400 font-bold mt-2">All exploited executable stacks</div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-purple-400 mb-2">Current Status</h4>
+                  <div className="text-[9px] font-mono text-zinc-400 space-y-1">
+                    <div>Buffer: {bufferSize === 128 ? '✓' : '✗'} {bufferSize} bytes RWX</div>
+                    <div>Payload: {shellcodePayload.includes('SHELLCODE') ? '✓' : '✗'} {shellcodePayload || '(empty)'}</div>
+                    <div>Length: {shellcodeLen === 9 ? '✓' : '✗'} {shellcodeLen} bytes</div>
+                    <div>RET: {retAddr.toLowerCase() === bufferBase.toLowerCase() && bufferBase !== '00000000' ? '✓' : '✗'} 0x{retAddr.toUpperCase()}</div>
+                    <div className={`font-bold mt-2 ${bufferSize === 128 && shellcodeLen === 9 && shellcodePayload.includes('SHELLCODE') && retAddr.toLowerCase() === bufferBase.toLowerCase() ? 'text-green-400' : 'text-red-400'}`}>
+                      {bufferSize === 128 && shellcodeLen === 9 && shellcodePayload.includes('SHELLCODE') && retAddr.toLowerCase() === bufferBase.toLowerCase() ? 'READY TO EXECUTE' : 'INCOMPLETE'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
       // DEFAULT: Generic memory map for other levels
       // Calculate visual offsets (percentages for CSS)
       // We simulate a 4GB address space
@@ -1278,12 +1419,84 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
               </div>
             )}
             
-            {![14, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32].includes(gameState.level) && (
+            {gameState.level === 33 && (
+              <div className="space-y-3">
+                <div className="p-3 bg-yellow-900/20 border-2 border-yellow-600/50 rounded">
+                  <h5 className="text-xs font-bold text-yellow-400 mb-2 text-center">SHELLCODE INJECTION: EXECUTABLE STACK</h5>
+                  <div className="text-[8px] text-yellow-300 text-center mb-2">NX DISABLED - Seven-Stage Arbitrary Code Execution</div>
+                </div>
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-yellow-400 mb-3">Shellcode Execution Analysis</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[1] BUFFER_SIZE</span>
+                      <span className={gameState.sortValue1 === 128 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue1 || 0} bytes {gameState.sortValue1 === 128 ? '✓' : '✗ Need 128'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[2] SHELLCODE_LENGTH</span>
+                      <span className={gameState.sortValue2 === 9 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue2 || 0} bytes {gameState.sortValue2 === 9 ? '✓' : '✗ Need 9'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[3] BUFFER_BASE</span>
+                      <span className="text-yellow-400">
+                        0x{(gameState.baseAddress || '00000000').toUpperCase()} (ASLR randomized)
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[4] SHELLCODE_PAYLOAD</span>
+                      <span className={(gameState.payload || '').includes('SHELLCODE') ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        {(gameState.payload || '').includes('SHELLCODE') ? '"SHELLCODE" ✓ INJECTED' : '✗ Missing'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[5] RETURN_ADDR</span>
+                      <span className={gameState.eip?.toLowerCase() === gameState.baseAddress?.toLowerCase() ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        0x{(gameState.eip || '00000000').toUpperCase()} {gameState.eip?.toLowerCase() === gameState.baseAddress?.toLowerCase() ? '✓ → BASE' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[6] NX_DISABLED</span>
+                      <span className={!gameState.debugDetected ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        {gameState.debugDetected ? 'FALSE (NX ON)' : 'TRUE (STACK EXEC)'} {!gameState.debugDetected ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">[7] EXPLOIT_SUCCESS</span>
+                      <span className={gameState.isAdmin ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        {gameState.isAdmin ? 'TRUE ✓ EXECUTING' : 'FALSE ✗'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-3 bg-yellow-900/10 border border-yellow-900/30 rounded">
+                  <div className="text-[9px] text-yellow-500 font-bold mb-2">SHELLCODE INJECTION SEQUENCE</div>
+                  <div className="text-[8px] font-mono text-zinc-400 space-y-1">
+                    <div>[1] Set BUFFER_SIZE = 128 (sortValue1, RWX stack allocation)</div>
+                    <div>[2] Set SHELLCODE_LENGTH = 9 (sortValue2, byte count for "SHELLCODE")</div>
+                    <div>[3] Read BUFFER_BASE from Memory Scanner (baseAddress, randomized by ASLR)</div>
+                    <div>[4] Inject SHELLCODE_PAYLOAD = "SHELLCODE" (payload field, simulates opcodes)</div>
+                    <div>[5] Set RETURN_ADDR = BUFFER_BASE value (eip hex string, redirect to shellcode)</div>
+                    <div>[6] Verify NX_DISABLED = false (debugDetected, confirms executable stack)</div>
+                    <div>[7] Trigger EXPLOIT_SUCCESS = true (isAdmin, shellcode executing)</div>
+                    <div className="mt-2 text-yellow-400 font-bold">Real shellcode: \\x31\\xc0\\x50\\x68//sh\\x68/bin\\x89\\xe3... (25 bytes execve)</div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic text-center">
+                  Arbitrary Code Execution - Code Red (2001) → Slammer (2003) → Modern DEP/NX Defenses
+                </div>
+              </div>
+            )}
+            
+            {![14, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33].includes(gameState.level) && (
               <div className="h-full flex items-center justify-center text-zinc-600">
                 <div className="text-center space-y-2">
                   <div className="text-2xl">⚙️</div>
                   <div className="text-xs uppercase tracking-widest">No Constraints</div>
-                  <div className="text-[9px]">Solver available for levels 14, 21-32</div>
+                  <div className="text-[9px]">Solver available for levels 14, 21-33</div>
                 </div>
               </div>
             )}

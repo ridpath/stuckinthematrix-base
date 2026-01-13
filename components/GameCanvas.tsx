@@ -5187,6 +5187,194 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    // LEVEL 33: SHELLCODE INJECTION - EXECUTABLE STACK VISUALIZATION
+    if (gameState.level === 33) {
+      const stackX = 45, stackY = 25;
+      
+      const bufferSize = gameState.sortValue1 || 0;
+      const shellcodeLen = gameState.sortValue2 || 0;
+      const bufferBase = gameState.baseAddress || '00000000';
+      const shellcodePayload = gameState.payload || '';
+      const retAddr = gameState.eip || '00000000';
+      const nxDisabled = gameState.debugDetected === false;
+      const exploitSuccess = gameState.isAdmin === true;
+      
+      const bufferOk = bufferSize === 128;
+      const lengthOk = shellcodeLen === 9;
+      const payloadOk = shellcodePayload.includes('SHELLCODE');
+      const retOk = retAddr.toLowerCase() === bufferBase.toLowerCase() && bufferBase !== '00000000';
+      const allSuccess = bufferOk && lengthOk && payloadOk && retOk && nxDisabled && exploitSuccess;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#eab308';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ SHELLCODE EXECUTING - ARBITRARY CODE EXECUTION ACHIEVED ]' : '[ NX DISABLED - STACK IS EXECUTABLE - INJECT SHELLCODE ]',
+        400,
+        stackY - 3
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 720, boxHeight = 280;
+      const boxX = stackX, boxY = stackY;
+      
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(234, 179, 8, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#eab308';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#eab308';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('SHELLCODE INJECTION - DEP/NX DISABLED - EXECUTABLE STACK (RWX)', boxX + 130, boxY + 15);
+      
+      const stackMapX = boxX + 20;
+      const stackMapY = boxY + 40;
+      const slotWidth = 200;
+      const slotHeight = 45;
+      const slotGap = 4;
+      
+      const drawMemorySlot = (x: number, y: number, label: string, offset: string, value: string, size: string, status: boolean, isCritical: boolean, isExecutable: boolean = false) => {
+        ctx.fillStyle = isCritical 
+          ? (status ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)')
+          : isExecutable
+            ? 'rgba(234, 179, 8, 0.2)'
+            : (status ? 'rgba(34, 197, 94, 0.15)' : 'rgba(234, 179, 8, 0.1)');
+        ctx.fillRect(x, y, slotWidth, slotHeight);
+        ctx.strokeStyle = isCritical
+          ? (status ? '#22c55e' : '#ef4444')
+          : isExecutable
+            ? '#eab308'
+            : (status ? '#22c55e' : '#eab308');
+        ctx.lineWidth = isCritical || isExecutable ? 2 : 1;
+        ctx.strokeRect(x, y, slotWidth, slotHeight);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(label, x + 6, y + 11);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(`${offset} | Size: ${size}`, x + 6, y + 21);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        const displayValue = value.length > 28 ? value.substring(0, 28) + '...' : value;
+        ctx.fillText(`${displayValue}`, x + 6, y + 33);
+        
+        ctx.fillStyle = status ? '#22c55e' : (isCritical ? '#ef4444' : '#6b7280');
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(status ? '✓ VALID' : '✗ INVALID', x + slotWidth - 45, y + 11);
+        
+        if (isExecutable) {
+          ctx.fillStyle = '#eab308';
+          ctx.font = 'bold 6px monospace';
+          ctx.fillText('EXEC', x + slotWidth - 30, y + 40);
+        }
+      };
+      
+      drawMemorySlot(stackMapX, stackMapY, 'SAVED_RET_ADDR (EIP Target)', 'Offset +76 (0x4C)', retOk ? `0x${retAddr.toUpperCase()}` : `0x${retAddr}`, '4 bytes', retOk, true);
+      drawMemorySlot(stackMapX, stackMapY + slotHeight + slotGap, 'SHELLCODE_BUFFER (RWX)', `Base: 0x${bufferBase.toUpperCase()}`, payloadOk ? `"${shellcodePayload}"` : '(empty)', `${bufferSize} bytes`, bufferOk && payloadOk, false, true);
+      drawMemorySlot(stackMapX, stackMapY + (slotHeight + slotGap) * 2, 'BUFFER_ALLOCATION', 'Stack frame start', `${bufferSize} bytes`, `${bufferSize}B`, bufferOk, false);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('⬆ HIGH ADDR', stackMapX + slotWidth + 10, stackMapY + 15);
+      ctx.fillText('⬇ LOW ADDR', stackMapX + slotWidth + 10, stackMapY + (slotHeight + slotGap) * 2 + 30);
+      ctx.fillText('(STACK GROWS ⬇)', stackMapX + slotWidth + 10, stackMapY + (slotHeight + slotGap) * 2 + 40);
+      
+      const calcX = stackMapX + 250;
+      const calcY = stackMapY;
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(calcX, calcY, 240, 175);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(calcX, calcY, 240, 175);
+      
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('SHELLCODE EXECUTION PANEL', calcX + 30, calcY + 14);
+      
+      const stages = [
+        { num: 1, text: 'BUFFER_SIZE = 128', val: bufferSize, expected: 128, ok: bufferOk },
+        { num: 2, text: 'SHELLCODE_LENGTH = 9', val: shellcodeLen, expected: 9, ok: lengthOk },
+        { num: 3, text: 'PAYLOAD = "SHELLCODE"', val: payloadOk ? 'PRESENT' : 'MISSING', expected: 'PRESENT', ok: payloadOk },
+        { num: 4, text: `BASE = 0x${bufferBase.toUpperCase().substring(0,8)}`, val: bufferBase !== '00000000' ? 'ASLR' : 'NULL', expected: 'ASLR', ok: bufferBase !== '00000000' },
+        { num: 5, text: 'RET = BUFFER_BASE', val: retOk ? 'MATCH' : 'MISMATCH', expected: 'MATCH', ok: retOk },
+        { num: 6, text: 'NX_DISABLED check', val: nxDisabled ? 'TRUE' : 'FALSE', expected: 'TRUE', ok: nxDisabled },
+        { num: 7, text: 'EXPLOIT_SUCCESS', val: exploitSuccess ? 'TRUE' : 'FALSE', expected: 'TRUE', ok: exploitSuccess }
+      ];
+      
+      let calcStageY = calcY + 28;
+      stages.forEach((stage) => {
+        ctx.fillStyle = stage.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`[${stage.num}]`, calcX + 8, calcStageY);
+        ctx.fillText(stage.ok ? '✓' : '✗', calcX + 25, calcStageY);
+        
+        ctx.fillStyle = stage.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(stage.text, calcX + 38, calcStageY);
+        
+        calcStageY += 20;
+      });
+      
+      const formulaY = calcY + 165;
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('Execute: RET pops BUFFER_BASE → JMP shellcode', calcX + 8, formulaY);
+      
+      const execStatusX = stackMapX;
+      const execStatusY = stackMapY + (slotHeight + slotGap) * 3 + 15;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(execStatusX, execStatusY, 680, 52);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : (nxDisabled ? '#eab308' : '#ef4444');
+      ctx.lineWidth = 1;
+      ctx.strokeRect(execStatusX, execStatusY, 680, 52);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('EXECUTION STATUS - NX/DEP PROTECTION', execStatusX + 10, execStatusY + 15);
+      
+      const statusLine = `Buffer: ${bufferOk ? '✓ 128 bytes RWX' : '✗ Invalid'}  |  Payload: ${payloadOk ? '✓ SHELLCODE injected' : '✗ Missing'}  |  Length: ${lengthOk ? '✓ 9 bytes' : '✗ Invalid'}  |  RET→BASE: ${retOk ? '✓ REDIRECTED' : '✗ Not set'}`;
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '6px monospace';
+      ctx.fillText(statusLine, execStatusX + 10, execStatusY + 30);
+      
+      if (allSuccess) {
+        ctx.fillStyle = '#22c55e';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('SHELLCODE EXECUTING - CPU FETCHING OPCODES FROM STACK - ARBITRARY CODE EXECUTION - SYSTEM COMPROMISED', execStatusX + 30, execStatusY + 44);
+      } else if (nxDisabled) {
+        ctx.fillStyle = '#eab308';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('⚠ NX DISABLED - Stack is EXECUTABLE - Ready for shellcode injection - Set BUFFER_BASE as RET target', execStatusX + 40, execStatusY + 44);
+      } else {
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '6px monospace';
+        const nextTarget = !bufferOk ? 'Set BUFFER_SIZE=128' :
+                          !lengthOk ? 'Set SHELLCODE_LENGTH=9' :
+                          !payloadOk ? 'Inject SHELLCODE_PAYLOAD="SHELLCODE"' :
+                          !retOk ? `Set RETURN_ADDR=${bufferBase} (match BUFFER_BASE)` : 'Verify stages';
+        ctx.fillText(`NEXT STAGE: ${nextTarget}`, execStatusX + 10, execStatusY + 44);
+      }
+      
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#eab308';
+      ctx.font = '7px monospace';
+      const stackTip = allSuccess
+        ? 'SHELLCODE INJECTION: Buffer allocated RWX (128 bytes) → Payload injected ("SHELLCODE") → RET overwritten (BUFFER_BASE) → CPU returns → Fetches from stack → Executes your opcodes → Shell spawned / System owned'
+        : 'NX DISABLED = Stack Executable: Allocate RWX buffer (128 bytes) → Inject shellcode payload (real: \\x31\\xc0\\x50\\x68//sh..., simulated: "SHELLCODE") → Read BUFFER_BASE from Memory Scanner → Set RET to BUFFER_BASE → Function returns → CPU executes your code';
+      ctx.fillText(stackTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

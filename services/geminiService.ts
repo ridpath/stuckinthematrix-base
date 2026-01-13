@@ -135,6 +135,11 @@ const getOfflineHint = (userPrompt: string, levelId: number, mode: string, attem
       "Five-stage exploitation: Set BUFFER_SIZE=72 (sortValue1), PAYLOAD_LENGTH=76 (sortValue2, reaches offset +76 where RET lives), SAVED_EBP can be any value (health, junk OK), RETURN_ADDR=080491a2 (eip hex string, CPU pops this into EIP on function return).",
       "When vulnerable_function() executes RET instruction: CPU reads 4 bytes from [ESP] (your overwritten address 0x080491A2), pops into EIP register, execution jumps to win(). Use Memory Scanner to set exact values. OVERFLOW_VALID and EXPLOIT_SUCCESS auto-set when correct."
     ],
+    33: [
+      "Shellcode injection with NX DISABLED. Stack has RWX (Read-Write-Execute) permissions. Allocate 128-byte buffer (sortValue1), inject 'SHELLCODE' string (payload) simulating x86 opcodes, set length=9 (sortValue2). Read BUFFER_BASE from baseAddress (ASLR randomized each run), then set RETURN_ADDR (eip) to match BUFFER_BASE hex value.",
+      "Seven-stage arbitrary code execution: Buffer size + shellcode length + read base address + inject payload + redirect RET to buffer + verify NX disabled + execute. When function returns, CPU pops your buffer address into EIP, jumps to stack, executes your 'opcodes'. Real shellcode: \\x31\\xc0\\x50\\x68//sh\\x68/bin (25 bytes spawn shell).",
+      "Pre-2004 exploitation before DEP/NX mandatory. Stack marked executable (mmap PROT_EXEC). Modern systems enforce NX - this level simulates embedded/IoT devices or kernel space where NX still absent. Code Red (2001), Slammer (2003) used this technique. Use Memory Scanner: read baseAddress value, set all 7 variables, watch EXPLOIT_SUCCESS=true when shellcode ready."
+    ],
     37: [
       "The chain of returns is your ladder to Ring 0.",
       "ROP: Return Oriented Programming. Chain gadgets (existing code snippets) to build exploit.",
