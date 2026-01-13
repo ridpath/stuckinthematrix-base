@@ -437,6 +437,500 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
         );
       }
       
+      // LEVEL 35: Info Leak - Show format string vuln + address calculation
+      if (gameState.level === 35) {
+        const leakedAddr = gameState.baseAddress || 'B7E49020';
+        const printfOffset = gameState.sortValue1 || 0;
+        const libcBase = gameState.libcBase || '00000000';
+        const systemAddr = gameState.sortValue2 || 0;
+        const binshAddr = gameState.eip || '00000000';
+        
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-orange-800 bg-orange-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-orange-400 mb-2 uppercase tracking-widest">Level 35: Info Leak - Format String Memory Disclosure</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                ASLR randomizes libc.so base address (0xB7E00000 → 0xB7D5F000 → random per-process).
+                Format string vulnerability (printf(user_input)) leaks stack memory containing libc pointers.
+                Calculate base address, then derive all function addresses using constant offsets.
+              </p>
+            </div>
+            
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">LIBC.SO MEMORY MAP (ASLR RANDOMIZED)</div>
+                
+                <div className="space-y-2">
+                  <div className="border-2 border-orange-500 bg-orange-900/30 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-orange-400 font-bold text-[10px]">LEAKED ADDRESS (printf)</span>
+                      <span className="text-[9px] text-zinc-500">Stack leak via %p</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(leakedAddr).toUpperCase()}</div>
+                    <div className="text-[9px] text-orange-400 mt-1">
+                      Format string: "%p.%p.%p.%p" → Leaked from stack
+                    </div>
+                  </div>
+                  
+                  <div className="border border-blue-500 bg-blue-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-blue-400 font-bold text-[10px]">LIBC_BASE (calculated)</span>
+                      <span className="text-[9px] text-zinc-500">BASE = LEAKED - OFFSET</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(libcBase).toUpperCase()}</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">
+                      Calculation: 0x{String(leakedAddr).toUpperCase()} - 0x{printfOffset.toString(16).toUpperCase()} = 0x{String(libcBase).toUpperCase()}
+                    </div>
+                  </div>
+                  
+                  <div className={`border ${systemAddr === 3085173136 ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${systemAddr === 3085173136 ? 'text-green-400' : 'text-zinc-400'}`}>system() function</span>
+                      <span className="text-[9px] text-zinc-500">BASE + 0x40190</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">{systemAddr} (0x{systemAddr.toString(16).toUpperCase()})</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">
+                      Target for ret2libc attack (Level 34)
+                    </div>
+                  </div>
+                  
+                  <div className={`border ${String(binshAddr).toLowerCase().includes('b7f60a24') ? 'border-green-500 bg-green-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(binshAddr).toLowerCase().includes('b7f60a24') ? 'text-green-400' : 'text-zinc-400'}`}>/bin/sh string</span>
+                      <span className="text-[9px] text-zinc-500">BASE + 0x160A24</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(binshAddr).toUpperCase()}</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">
+                      Argument for system() call
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Memory Layout (Constant Offsets):</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-zinc-400">libc.so @ 0x{String(libcBase).toUpperCase()} (BASE, randomized)</div>
+                    <div className="text-zinc-400">  ├─ printf()  @ BASE + 0x49020</div>
+                    <div className="text-zinc-400">  ├─ system()  @ BASE + 0x40190</div>
+                    <div className="text-zinc-400">  └─ "/bin/sh" @ BASE + 0x160A24</div>
+                    <div className="text-orange-400 mt-2">Offsets NEVER change → Leak one, find all!</div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-orange-400 mb-2">Attack Sequence</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>1. Read LEAKED_ADDR (printf actual address)</div>
+                    <div>2. Set PRINTF_OFFSET = 299040 (0x49020)</div>
+                    <div>3. Calculate LIBC_BASE = LEAKED - OFFSET</div>
+                    <div>4. Calculate SYSTEM_ADDR = BASE + 0x40190</div>
+                    <div>5. Calculate BINSH_ADDR = BASE + 0x160A24</div>
+                    <div>6. <span className="text-orange-400 font-bold">ASLR defeated via info leak!</span></div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Format String Vuln</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div className="font-mono bg-black p-2 rounded text-[8px] text-red-500">
+                      <div>void log_error(char *msg) &#123;</div>
+                      <div className="text-orange-500">    printf(msg);  // NO FORMAT!</div>
+                      <div>&#125;</div>
+                      <div className="mt-2 text-green-500">// Attacker input:</div>
+                      <div className="text-green-400">"%p.%p.%p.%p" → Leaks stack!</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-blue-400 mb-2">ASLR Entropy</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">32-bit</span>: 16 bits (65K possibilities)</div>
+                    <div><span className="text-yellow-400">64-bit</span>: 28 bits (268M possibilities)</div>
+                    <div className="text-orange-400 font-bold mt-2">Info leak bypasses ALL entropy</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      // LEVEL 36: Stack Canary - Show canary placement + bypass
+      if (gameState.level === 36) {
+        const canaryValue = gameState.sortValue1 || 0;
+        const savedCanary = gameState.sortValue2 || 0;
+        const canaryOffset = gameState.sortValue3 || 0;
+        const payload = gameState.payload || '';
+        
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-red-800 bg-red-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-red-400 mb-2 uppercase tracking-widest">Level 36: Stack Canary Bypass - StackGuard Protection</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                GCC -fstack-protector inserts random canary value between local variables and control data.
+                Function epilogue checks canary integrity → Corruption triggers __stack_chk_fail() → Abort.
+                Bypass: Leak canary value (format string), preserve in overflow payload.
+              </p>
+            </div>
+            
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">STACK FRAME WITH CANARY PROTECTION</div>
+                
+                <div className="space-y-2">
+                  <div className="border border-yellow-500 bg-yellow-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-yellow-400 font-bold text-[10px]">LOCAL_BUFFER[64]</span>
+                      <span className="text-[9px] text-zinc-500">EBP-68 to EBP-5</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">
+                      {payload.length > 0 ? `"${payload.substring(0, 32)}${payload.length > 32 ? '...' : ''}" (${payload.length} bytes)` : 'Empty buffer'}
+                    </div>
+                    <div className="text-[9px] text-yellow-400 mt-1">
+                      Overflow source - gets(), strcpy() vulnerable
+                    </div>
+                  </div>
+                  
+                  <div className={`border-2 ${canaryValue === 0xDEADBEEF && savedCanary === 0xDEADBEEF ? 'border-green-500 bg-green-900/30' : 'border-red-500 bg-red-900/30'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${canaryValue === 0xDEADBEEF && savedCanary === 0xDEADBEEF ? 'text-green-400' : 'text-red-400'}`}>STACK_CANARY (4 bytes) 🔒</span>
+                      <span className="text-[9px] text-zinc-500">EBP-4 (offset +{canaryOffset})</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">
+                      Original: 0x{canaryValue.toString(16).toUpperCase().padStart(8, '0')} | Preserved: 0x{savedCanary.toString(16).toUpperCase().padStart(8, '0')}
+                    </div>
+                    <div className={`text-[9px] mt-1 font-bold ${canaryValue === savedCanary && canaryValue === 0xDEADBEEF ? 'text-green-400' : 'text-red-400'}`}>
+                      {canaryValue === savedCanary && canaryValue === 0xDEADBEEF ? '✓ PRESERVED - Exploit succeeds!' : '✗ MISMATCH - __stack_chk_fail() triggered!'}
+                    </div>
+                  </div>
+                  
+                  <div className="border border-purple-500 bg-purple-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-purple-400 font-bold text-[10px]">SAVED_EBP (4 bytes)</span>
+                      <span className="text-[9px] text-zinc-500">EBP+0</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0xBFFFDC00 (can be overwritten)</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">Frame pointer - junk OK</div>
+                  </div>
+                  
+                  <div className="border border-blue-500 bg-blue-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-blue-400 font-bold text-[10px]">SAVED_RET_ADDR (4 bytes)</span>
+                      <span className="text-[9px] text-zinc-500">EBP+4</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{String(gameState.eip || '00000000').toUpperCase()}</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">Hijack target - only reached if canary valid</div>
+                  </div>
+                </div>
+                
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Exploit Payload Structure:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-zinc-400">['A' × 64 bytes] <span className="text-yellow-500">← Fill buffer to canary</span></div>
+                    <div className="text-red-400">[0xDEADBEEF]    <span className="text-green-500">← PRESERVE CANARY (leaked via %p)</span></div>
+                    <div className="text-zinc-400">['BBBB']        <span className="text-zinc-500">← Overwrite saved EBP (junk OK)</span></div>
+                    <div className="text-blue-400">[target_addr]  <span className="text-green-500">← Overwrite RET (code execution)</span></div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Canary Validation</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div className="font-mono bg-black p-2 rounded text-[8px] text-green-500">
+                      <div>// Function prologue</div>
+                      <div>MOV EAX, [__stack_chk_guard]</div>
+                      <div>MOV [EBP-4], EAX  ; Store canary</div>
+                      <div className="mt-2 text-orange-500">// Function epilogue</div>
+                      <div>MOV EAX, [EBP-4]   ; Load canary</div>
+                      <div>XOR EAX, [__stack_chk_guard]</div>
+                      <div>JZ valid_return    ; Match? OK</div>
+                      <div className="text-red-500">CALL __stack_chk_fail ; ABORT!</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-green-400 mb-2">Bypass Technique</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>1. Leak canary via format string (%p)</div>
+                    <div>2. Read leaked value (0xDEADBEEF)</div>
+                    <div>3. Craft 64-byte buffer overflow</div>
+                    <div>4. <span className="text-green-400 font-bold">Preserve canary at byte 64</span></div>
+                    <div>5. Overwrite RET at byte 72</div>
+                    <div>6. Canary check passes → RET executes!</div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-purple-400 mb-2">Canary Types</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">Terminator</span>: 0x00000aff (NULL, CR, LF)</div>
+                    <div><span className="text-yellow-400">Random</span>: 0xDEADBEEF (this level)</div>
+                    <div><span className="text-yellow-400">XOR</span>: canary ⊕ ret ⊕ ebp</div>
+                    <div className="text-green-400 font-bold mt-2">All bypassable with info leak</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      // LEVEL 37: ROP Chain - Show gadget database + stack layout
+      if (gameState.level === 37) {
+        const gadget1 = gameState.baseAddress || '00000000';
+        const gadget2 = gameState.libcBase || '00000000';
+        const gadget3 = gameState.eip || '00000000';
+        const eaxValue = gameState.sortValue1 || 0;
+        const chainLength = gameState.sortValue2 || 0;
+        const ropChain = gameState.activeROPChain || [];
+        
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-blue-800 bg-blue-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-blue-400 mb-2 uppercase tracking-widest">Level 37: ROP Chain - Return-Oriented Programming</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                NX+ASLR enabled → Shellcode injection impossible, hardcoded addresses fail.
+                ROP chains existing code gadgets (instruction sequences ending in RET) to build arbitrary operations.
+                Stack becomes instruction stream controlling execution flow through gadget addresses.
+              </p>
+            </div>
+            
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">GADGET DATABASE & ROP CHAIN LAYOUT</div>
+                
+                <div className="space-y-2">
+                  <div className={`border ${String(gadget1).toLowerCase().includes('80483aa') ? 'border-green-500 bg-green-900/30' : 'border-blue-500 bg-blue-900/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(gadget1).toLowerCase().includes('80483aa') ? 'text-green-400' : 'text-blue-400'}`}>GADGET 1: pop eax; ret</span>
+                      <span className="text-[9px] text-zinc-500">0x080483aa</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">Opcodes: 58 c3</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">
+                      Loads immediate value into EAX register
+                    </div>
+                  </div>
+                  
+                  <div className={`border ${String(gadget2).toLowerCase().includes('80483b1') ? 'border-green-500 bg-green-900/30' : 'border-blue-500 bg-blue-900/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(gadget2).toLowerCase().includes('80483b1') ? 'text-green-400' : 'text-blue-400'}`}>GADGET 2: pop ebx; ret</span>
+                      <span className="text-[9px] text-zinc-500">0x080483b1</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">Opcodes: 5b c3</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">
+                      Loads immediate value into EBX register
+                    </div>
+                  </div>
+                  
+                  <div className={`border ${String(gadget3).toLowerCase().includes('8048410') ? 'border-green-500 bg-green-900/30' : 'border-blue-500 bg-blue-900/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(gadget3).toLowerCase().includes('8048410') ? 'text-green-400' : 'text-blue-400'}`}>GADGET 3: mov [ebx], eax; ret</span>
+                      <span className="text-[9px] text-zinc-500">0x08048410</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">Opcodes: 89 03 c3</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">
+                      Writes EAX value to memory pointed by EBX
+                    </div>
+                  </div>
+                  
+                  <div className="border border-yellow-500 bg-yellow-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-yellow-400 font-bold text-[10px]">ROP CHAIN STATUS</span>
+                      <span className="text-[9px] text-zinc-500">Length: {ropChain.length} / {chainLength}</span>
+                    </div>
+                    <div className="text-white font-mono text-[8px]">
+                      {ropChain.length > 0 ? ropChain.map((addr, i) => <div key={i}>→ {addr}</div>) : 'No gadgets in chain'}
+                    </div>
+                    <div className="text-[9px] text-yellow-400 mt-1">
+                      {chainLength >= 3 && ropChain.length >= 3 ? '✓ Chain complete!' : 'Build chain: Add 3+ gadgets'}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Stack Layout After Overflow:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-zinc-400">['A' × 64]        <span className="text-yellow-500">← Buffer overflow junk</span></div>
+                    <div className="text-blue-400">[0x080483aa]     <span className="text-green-500">← G1: pop eax; ret</span></div>
+                    <div className="text-zinc-400">[0xDEADBEEF]     <span className="text-orange-500">← Data for EAX (immediate)</span></div>
+                    <div className="text-blue-400">[0x080483b1]     <span className="text-green-500">← G2: pop ebx; ret</span></div>
+                    <div className="text-zinc-400">[target_addr]    <span className="text-orange-500">← Data for EBX</span></div>
+                    <div className="text-blue-400">[0x08048410]     <span className="text-green-500">← G3: mov [ebx],eax; ret</span></div>
+                    <div className="text-green-400 mt-2">Result: Write 0xDEADBEEF to [target_addr]</div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-blue-400 mb-2">ROP Execution Flow</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div className="font-mono bg-black p-2 rounded text-[8px] text-green-500">
+                      <div>1. Buffer overflow → RET corrupted</div>
+                      <div>2. RET → POP 0x080483aa into EIP</div>
+                      <div>3. Execute: POP EAX (loads 0xDEADBEEF)</div>
+                      <div>4. RET → POP 0x080483b1 into EIP</div>
+                      <div>5. Execute: POP EBX (loads target_addr)</div>
+                      <div>6. RET → POP 0x08048410 into EIP</div>
+                      <div>7. Execute: MOV [EBX], EAX</div>
+                      <div className="text-yellow-500 mt-2">→ Arbitrary write achieved!</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-green-400 mb-2">Real execve() ROP Chain</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>pop eax; ret → 0x0B (execve syscall#)</div>
+                    <div>pop ebx; ret → "/bin/sh" address</div>
+                    <div>pop ecx; ret → 0 (argv)</div>
+                    <div>pop edx; ret → 0 (envp)</div>
+                    <div>int 0x80; ret → Trigger syscall</div>
+                    <div className="text-green-400 font-bold mt-2">Result: Root shell spawned!</div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-purple-400 mb-2">Gadget Discovery</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>Tool: ROPgadget, ropper, rp++</div>
+                    <div>Search: Bytes ending in C3 (RET)</div>
+                    <div>Density: 10,000+ gadgets in libc.so</div>
+                    <div className="text-purple-400 font-bold mt-2">Turing-complete exploitation!</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      // LEVEL 38: Use-After-Free - Show heap timeline + vtable hijacking
+      if (gameState.level === 38) {
+        const freedObj = gameState.baseAddress || 'B7F00000';
+        const newObj = gameState.libcBase || '00000000';
+        const vtablePtr = gameState.eip || '00000000';
+        const objectSize = gameState.sortValue1 || 0;
+        const heapObjs = gameState.heap || [];
+        
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-purple-800 bg-purple-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-purple-400 mb-2 uppercase tracking-widest">Level 38: Use-After-Free - Heap Temporal Corruption</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                C++ object freed (delete ptr) → Memory returned to heap → Dangling pointer remains.
+                Heap allocator reuses freed address for new object → Old pointer accesses new object's data.
+                Hijack vtable pointer at offset 0 → Virtual function calls jump to attacker-controlled address.
+              </p>
+            </div>
+            
+            <div className="flex-1 flex gap-4">
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">HEAP MEMORY TIMELINE - OBJECT LIFECYCLE</div>
+                
+                <div className="space-y-2">
+                  <div className="border border-green-500 bg-green-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-green-400 font-bold text-[10px]">1. ALLOCATION</span>
+                      <span className="text-[9px] text-zinc-500">new Player()</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">Address: 0x{String(freedObj).toUpperCase()}</div>
+                    <div className="text-[9px] text-green-400 mt-1">
+                      Object created: {objectSize} bytes, vtable → 0x08048000
+                    </div>
+                  </div>
+                  
+                  <div className="border border-orange-500 bg-orange-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-orange-400 font-bold text-[10px]">2. FREE</span>
+                      <span className="text-[9px] text-zinc-500">delete ptr</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">Dangling ptr: 0x{String(freedObj).toUpperCase()}</div>
+                    <div className="text-[9px] text-orange-400 mt-1">
+                      Memory released to heap, pointer NOT nulled!
+                    </div>
+                  </div>
+                  
+                  <div className={`border-2 ${String(newObj).toUpperCase() === String(freedObj).toUpperCase() && newObj !== '00000000' ? 'border-purple-500 bg-purple-900/30' : 'border-zinc-600 bg-zinc-800/20'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${String(newObj).toUpperCase() === String(freedObj).toUpperCase() && newObj !== '00000000' ? 'text-purple-400' : 'text-zinc-400'}`}>3. REUSE (Heap Feng Shui)</span>
+                      <span className="text-[9px] text-zinc-500">new FakeObject()</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">New address: 0x{String(newObj).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 font-bold ${String(newObj).toUpperCase() === String(freedObj).toUpperCase() && newObj !== '00000000' ? 'text-purple-400' : 'text-red-400'}`}>
+                      {String(newObj).toUpperCase() === String(freedObj).toUpperCase() && newObj !== '00000000' ? '✓ SAME ADDRESS - Type confusion achieved!' : '✗ Different address - Reuse failed'}
+                    </div>
+                  </div>
+                  
+                  <div className="border border-red-500 bg-red-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-red-400 font-bold text-[10px]">4. EXPLOIT (Vtable Hijack)</span>
+                      <span className="text-[9px] text-zinc-500">{'ptr_A->render()'}</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">Vtable: 0x{String(vtablePtr).toUpperCase()}</div>
+                    <div className="text-[9px] text-red-400 mt-1">
+                      Old pointer calls method → CPU reads hijacked vtable!
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">C++ Object Memory Layout:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-zinc-400">Object @ 0x{String(newObj).toUpperCase()}:</div>
+                    <div className="text-purple-400">  [+0x00] vtable_ptr → 0x{String(vtablePtr).toUpperCase()}</div>
+                    <div className="text-zinc-400">  [+0x04] member data...</div>
+                    <div className="text-orange-400 mt-2">Virtual call: MOV EAX, [this] → CALL [EAX]</div>
+                    <div className="text-red-500">Result: Jump to 0x{String(vtablePtr).toUpperCase()}!</div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-purple-400 mb-2">Heap Objects</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    {heapObjs.map((obj, i) => (
+                      <div key={i} className={`font-mono bg-black p-2 rounded text-[8px] ${obj.active ? 'text-green-500' : 'text-red-500'}`}>
+                        <div>{obj.id}: {obj.size} bytes</div>
+                        <div>Status: {obj.active ? 'ACTIVE' : 'FREED'}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Real-World UAF</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div><span className="text-yellow-400">2010</span>: IE Aurora (CVE-2010-0249)</div>
+                    <div><span className="text-yellow-400">2015</span>: Flash ByteArray (CVE-2015-5119)</div>
+                    <div><span className="text-yellow-400">2017</span>: Chrome V8 (CVE-2017-5070)</div>
+                    <div><span className="text-yellow-400">2021</span>: Linux Netfilter (CVE-2021-22555)</div>
+                    <div className="text-red-400 font-bold mt-2">Vtable hijack → Code execution!</div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-green-400 mb-2">Mitigation</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>AddressSanitizer (ASAN) - runtime detection</div>
+                    <div>PartitionAlloc - isolate object types</div>
+                    <div>Rust/Go - memory-safe languages</div>
+                    <div className="text-green-400 font-bold mt-2">Best: Avoid manual memory mgmt</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
       // DEFAULT: Generic memory map for other levels
       // Calculate visual offsets (percentages for CSS)
       // We simulate a 4GB address space
