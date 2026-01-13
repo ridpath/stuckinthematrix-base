@@ -127,6 +127,9 @@ export interface GameState {
   isAdmin: boolean;
   isNopEnabled: boolean;
   inventory: string[];
+  sortValue1: number;
+  sortValue2: number;
+  sortValue3: number;
   enemies: Enemy[];
   platforms: Platform[];
   hazards: Hazard[];
@@ -196,4 +199,15 @@ export interface GameState {
   bsodActive: boolean; // Blue Screen Prank
   ghostMode: boolean; // Fourth wall break
   damageTakenTotal: number; // To track 0 damage runs
+
+  // --- LEARNING VALIDATION ---
+  attemptHistory: {
+    scannedAddresses: string[];
+    modifiedKeys: string[];
+    incorrectAttempts: number;
+    hintsUsed: number;
+  };
+  levelStartTime: number;
+  levelSolveTime: number;
+  perfectRun: boolean;
 }

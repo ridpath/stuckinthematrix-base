@@ -45,7 +45,13 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
         currentLevel.memoryLayout.forEach(m => {
             if (m.offset >= 0 && m.offset < 256) {
                offsets.push(m.offset);
-               if (m.type === 'string' || m.type === 'pointer' || m.type === 'int') {
+               if (m.type === 'string') {
+                  // Highlight the entire string length based on current value
+                  const strValue = m.key === 'inventory' ? gameState.inventory[0] : '';
+                  for(let k=1; k < Math.max(strValue.length, 7); k++) {
+                     offsets.push(m.offset + k);
+                  }
+               } else if (m.type === 'pointer' || m.type === 'int') {
                   for(let k=1; k<4; k++) offsets.push(m.offset + k);
                }
             }
@@ -70,6 +76,7 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
       
       if (memoryBank === 'main') {
           // Inject ACTUAL Game State values
+          if (i === 0x08) byteValue = gameState.isNopEnabled ? "01" : "00"; 
           if (i === 0x10) byteValue = Math.floor(gameState.health).toString(16).padStart(2, '0');
           if (i === 0x30) byteValue = gameState.isAdmin ? "01" : "00"; 
           // Inject Fake Pointers for immersion
@@ -132,7 +139,11 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
           pointerInfo = "-> Heap (PlayerEntity)";
       }
 
-      return { int8, int16, int32, floatVal, pointerInfo, hex: hexData[selectedByteIndex] };
+      // ASCII character interpretation
+      const asciiChar = (b0 >= 32 && b0 <= 126) ? String.fromCharCode(b0) : '';
+      const isPrintable = b0 >= 32 && b0 <= 126;
+
+      return { int8, int16, int32, floatVal, pointerInfo, hex: hexData[selectedByteIndex], asciiChar, isPrintable };
   };
 
   const inspector = getInspectorData();
@@ -144,10 +155,10 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
   const baseDisplay = memoryBank === 'main' ? SYSTEM_BASE_ADDR : "0x900000";
 
   return (
-    <div className="flex h-full bg-[#0a0a0a] border border-zinc-800 rounded-lg overflow-hidden font-mono text-[10px]">
+    <div className="flex h-full bg-gradient-to-b from-[#0a0a0a] to-[#150510] border border-magenta-900/30 rounded-lg overflow-hidden font-mono text-[10px] shadow-[0_0_50px_rgba(255,0,255,0.15)]">
       {/* LEFT: HEX DUMP */}
       <div className="flex-1 flex flex-col min-w-0">
-          <div className="p-2 bg-zinc-900 flex justify-between items-center border-b border-zinc-800">
+          <div className="p-2 bg-gradient-to-r from-zinc-900/80 via-magenta-900/30 to-zinc-900/80 flex justify-between items-center border-b border-magenta-800/50 backdrop-blur-sm">
             <div className="flex items-center gap-2">
                 <span className="font-bold text-zinc-400">HEX_EDITOR_V1</span>
                 {gameState.isArchiveOpen && (
@@ -200,13 +211,66 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
                               const newVal = prompt("Write Hex:", byte);
                               if (newVal) {
                                 if (memoryBank === 'main') {
+                                    if (globalIndex === 0x08) onApplyHack('isNopEnabled', newVal === "01");
                                     if (globalIndex === 0x10) onApplyHack('health', parseInt(newVal, 16));
                                     if (globalIndex === 0x30) onApplyHack('isAdmin', newVal === "01");
-                                    if (globalIndex >= 100) {
-                                        const s = prompt("Overwrite inventory string directly? (y/n)");
-                                        if (s === 'y') {
-                                        const newStr = prompt("New Item Name:");
-                                        onApplyHack('inventory', newStr);
+                                    if (globalIndex === 0x60) onApplyHack('doorLocked', newVal !== "00");
+                                    if (globalIndex === 0xA0) {
+                                        const value = prompt("Enter new integer value for MEM_BLOCK_A:", gameState.sortValue1.toString());
+                                        if (value !== null) onApplyHack('sortValue1', parseInt(value));
+                                    }
+                                    if (globalIndex === 0xA4) {
+                                        const value = prompt("Enter new integer value for MEM_BLOCK_B:", gameState.sortValue2.toString());
+                                        if (value !== null) onApplyHack('sortValue2', parseInt(value));
+                                    }
+                                    if (globalIndex === 0xA8) {
+                                        const value = prompt("Enter new integer value for MEM_BLOCK_C:", gameState.sortValue3.toString());
+                                        if (value !== null) onApplyHack('sortValue3', parseInt(value));
+                                    }
+                                    if (globalIndex === 0x100) {
+                                        const value = prompt("Enter new ESP value (hex address, e.g., 0x00000400):", gameState.esp);
+                                        if (value !== null) {
+                                            // Remove 0x prefix if present and validate hex
+                                            const cleanValue = value.replace(/^0x/i, '');
+                                            if (/^[0-9A-F]+$/i.test(cleanValue)) {
+                                                onApplyHack('esp', '0x' + cleanValue.toUpperCase().padStart(8, '0'));
+                                            } else {
+                                                alert("Invalid hex address format. Use format: 0x00000400");
+                                            }
+                                        }
+                                    }
+                                    if (globalIndex >= 100 && globalIndex < 120) {
+                                        // String editing at offset 100 (inventory/USER_ID_STR)
+                                        const currentStr = gameState.inventory[0] || "Empty";
+                                        const charIndex = globalIndex - 100;
+                                        
+                                        // Ask if they want byte-by-byte or full string edit
+                                        const mode = prompt("Edit mode:\n[1] Edit this single byte (hex)\n[2] Overwrite entire string\n\nEnter 1 or 2:");
+                                        
+                                        if (mode === '1') {
+                                            // Byte-by-byte editing (educational)
+                                            const hexByte = newVal.toUpperCase();
+                                            if (/^[0-9A-F]{1,2}$/i.test(hexByte)) {
+                                                const asciiCode = parseInt(hexByte, 16);
+                                                const char = String.fromCharCode(asciiCode);
+                                                
+                                                // Rebuild string with modified character
+                                                let newStr = currentStr.split('');
+                                                if (charIndex < newStr.length) {
+                                                    newStr[charIndex] = char;
+                                                } else {
+                                                    // Extending string
+                                                    while (newStr.length < charIndex) newStr.push(' ');
+                                                    newStr.push(char);
+                                                }
+                                                onApplyHack('inventory', [newStr.join('').trimEnd()]);
+                                            }
+                                        } else if (mode === '2') {
+                                            // Full string overwrite (quick mode)
+                                            const newStr = prompt("New string value:", currentStr);
+                                            if (newStr !== null && newStr.length > 0) {
+                                                onApplyHack('inventory', [newStr]);
+                                            }
                                         }
                                     }
                                 } else {
@@ -246,7 +310,19 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
           <div className="p-2 border-b border-zinc-800 font-bold text-zinc-400 uppercase tracking-wider text-[9px]">Data Inspector</div>
           
           {inspector ? (
-              <div className="p-4 space-y-4">
+              <div className="p-4 space-y-3">
+                  <div>
+                      <label className="text-[8px] text-zinc-500 uppercase font-bold block mb-1">ASCII Character</label>
+                      <div className="font-mono font-bold text-lg" style={{color: inspector.isPrintable ? '#06b6d4' : '#71717a'}}>
+                        {inspector.isPrintable ? `'${inspector.asciiChar}' (0x${inspector.hex})` : 'NON-PRINTABLE'}
+                      </div>
+                  </div>
+                  <div>
+                      <label className="text-[8px] text-zinc-500 uppercase font-bold block mb-1">Boolean</label>
+                      <div className="font-mono text-xs font-bold" style={{color: inspector.int8 === 0 ? '#ef4444' : inspector.int8 === 1 ? '#22c55e' : '#fbbf24'}}>
+                        {inspector.int8 === 0 ? 'FALSE (0x00)' : inspector.int8 === 1 ? 'TRUE (0x01)' : `UNDEF (0x${inspector.hex})`}
+                      </div>
+                  </div>
                   <div>
                       <label className="text-[8px] text-zinc-500 uppercase font-bold block mb-1">8-bit (Byte)</label>
                       <div className="text-green-400 font-mono text-xs">{inspector.int8}</div>
@@ -272,10 +348,48 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
                           <div className="text-zinc-600 text-[9px] italic">Not a valid pointer</div>
                       )}
                   </div>
+                  
+                  {gameState.level === 5 && (
+                      <div className="border-t border-zinc-800 pt-2 mt-2">
+                          <label className="text-[8px] text-cyan-500 uppercase font-bold block mb-2">ASCII Quick Ref</label>
+                          <div className="space-y-1 text-[9px] font-mono">
+                              <div className="grid grid-cols-2 gap-1">
+                                  <span className="text-zinc-400">T = 0x54</span>
+                                  <span className="text-zinc-400">R = 0x52</span>
+                                  <span className="text-zinc-400">I = 0x49</span>
+                                  <span className="text-zinc-400">N = 0x4E</span>
+                                  <span className="text-zinc-400">Y = 0x59</span>
+                                  <span className="text-zinc-400">G = 0x47</span>
+                              </div>
+                              <div className="text-[8px] text-zinc-600 mt-2 italic">
+                                  Change "GUEST" → "TRINITY" at offset 100
+                              </div>
+                          </div>
+                      </div>
+                  )}
               </div>
           ) : (
               <div className="p-4 text-center text-zinc-600 italic mt-10">
                   Select a byte to inspect data types.
+                  
+                  {gameState.level === 5 && (
+                      <div className="border-t border-zinc-800 pt-3 mt-6">
+                          <label className="text-[8px] text-cyan-500 uppercase font-bold block mb-2">ASCII Quick Ref</label>
+                          <div className="space-y-1 text-[9px] font-mono text-left">
+                              <div className="grid grid-cols-2 gap-1">
+                                  <span className="text-zinc-400">T = 0x54</span>
+                                  <span className="text-zinc-400">R = 0x52</span>
+                                  <span className="text-zinc-400">I = 0x49</span>
+                                  <span className="text-zinc-400">N = 0x4E</span>
+                                  <span className="text-zinc-400">Y = 0x59</span>
+                                  <span className="text-zinc-400">G = 0x47</span>
+                              </div>
+                              <div className="text-[8px] text-zinc-600 mt-2 italic">
+                                  Change "GUEST" → "TRINITY" at offset 100
+                              </div>
+                          </div>
+                      </div>
+                  )}
               </div>
           )}
       </div>

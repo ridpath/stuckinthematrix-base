@@ -23,29 +23,64 @@ const Fuzzer: React.FC<FuzzerProps> = ({ gameState, onApplyHack }) => {
         let newLog = [...gameState.fuzzer.log];
         let newCoverage = gameState.fuzzer.coverage;
 
-        // Simulate logic
-        if (Math.random() > 0.95) {
-            // Found "interesting" path
-            newCoverage = Math.min(100, newCoverage + (Math.random() * 2));
-        }
-
-        if (Math.random() > (0.99 - (gameState.fuzzer.mutationRate * 0.05))) {
-            // Found crash
-            newCrashes++;
-            const crashType = activeStrategy === 'format' ? 'SIGSEGV (Format String)' : (activeStrategy === 'havoc' ? 'SIGILL (Illegal Instruction)' : 'SIGSEGV (Read AV)');
-            newLog.unshift(`[CRASH] Input #${gameState.fuzzer.casesTested + mutations} -> ${crashType}`);
+        // Level 25-specific buffer overflow fuzzing
+        if (gameState.level === 25) {
+            // Simulate finding buffer overflow crashes
+            if (Math.random() > 0.92) {
+                newCoverage = Math.min(100, newCoverage + (Math.random() * 3));
+            }
+            
+            if (Math.random() > (0.96 - (gameState.fuzzer.mutationRate * 0.08))) {
+                newCrashes++;
+                const offset = 16 + Math.floor(Math.random() * 20); // 16-36 bytes
+                const eipValue = ['0x41414141', '0x42424242', '0x43434343', '0x44444444'][Math.floor(Math.random() * 4)];
+                newLog.unshift(`[CRASH #${newCrashes}] SIGSEGV @ ProcessInput+0x1B`);
+                newLog.unshift(`[ANALYSIS] Buffer overflow detected. Offset: ${offset} bytes`);
+                newLog.unshift(`[REGISTERS] EIP=${eipValue}, ESP=0xBFFFD000, EBP=${eipValue.replace('41', '42')}`);
+                
+                if (offset >= 24) {
+                    newLog.unshift(`[SUCCESS] Return address overwritten! EIP control achieved.`);
+                    newLog.unshift(`[EXPLOIT] Offset ${offset} writes to RET. Canary @ +16, EBP @ +20, RET @ +24`);
+                } else if (offset >= 20) {
+                    newLog.unshift(`[PARTIAL] EBP overwritten. Need +4 more bytes to reach RET.`);
+                } else if (offset > 16) {
+                    newLog.unshift(`[WARNING] Stack canary corrupted @ offset ${offset}. __stack_chk_fail triggered.`);
+                }
+            } else {
+                if (Math.random() > 0.7) {
+                    const patterns = [
+                        'Aa0Aa1Aa2Aa3Aa4Aa5Aa6Aa7...',
+                        'AAAABBBBCCCCDDDDEEEE...',
+                        '\\x41\\x41\\x41\\x41...',
+                        '\\x90\\x90\\x90\\xCC...'
+                    ];
+                    const pattern = patterns[Math.floor(Math.random() * patterns.length)];
+                    const len = 8 + Math.floor(Math.random() * 40);
+                    newLog.unshift(`[TEST] Sending ${len}-byte payload: ${pattern}`);
+                }
+            }
         } else {
-            // Normal logs
-            if (Math.random() > 0.8) {
-                const sampleInput = activeStrategy === 'bitflip' 
-                    ? `0x${Math.floor(Math.random()*0xFFFFFFFF).toString(16)}` 
-                    : (activeStrategy === 'format' ? '%n%n%n%s' : 'AAAA...A');
-                newLog.unshift(`[TEST] Mutating... ${sampleInput}`);
+            // Generic fuzzing for other levels
+            if (Math.random() > 0.95) {
+                newCoverage = Math.min(100, newCoverage + (Math.random() * 2));
+            }
+
+            if (Math.random() > (0.99 - (gameState.fuzzer.mutationRate * 0.05))) {
+                newCrashes++;
+                const crashType = activeStrategy === 'format' ? 'SIGSEGV (Format String)' : (activeStrategy === 'havoc' ? 'SIGILL (Illegal Instruction)' : 'SIGSEGV (Read AV)');
+                newLog.unshift(`[CRASH] Input #${gameState.fuzzer.casesTested + mutations} -> ${crashType}`);
+            } else {
+                if (Math.random() > 0.8) {
+                    const sampleInput = activeStrategy === 'bitflip' 
+                        ? `0x${Math.floor(Math.random()*0xFFFFFFFF).toString(16)}` 
+                        : (activeStrategy === 'format' ? '%n%n%n%s' : 'AAAA...A');
+                    newLog.unshift(`[TEST] Mutating... ${sampleInput}`);
+                }
             }
         }
 
         // Keep log short
-        if (newLog.length > 20) newLog = newLog.slice(0, 20);
+        if (newLog.length > 25) newLog = newLog.slice(0, 25);
 
         onApplyHack('fuzzer', {
             ...gameState.fuzzer,
@@ -58,7 +93,7 @@ const Fuzzer: React.FC<FuzzerProps> = ({ gameState, onApplyHack }) => {
     }, 100 / speed);
 
     return () => clearInterval(interval);
-  }, [gameState.fuzzer, activeStrategy, speed, onApplyHack]);
+  }, [gameState.fuzzer, activeStrategy, speed, onApplyHack, gameState.level]);
 
   // Visualizer (State Space)
   useEffect(() => {

@@ -36,3 +36,12 @@ Thumbs.db
 *.sav
 *.cache
 *.bak
+
+# Documentation files (excluded from commits)
+README.md
+LEVEL_GUIDE.md
+QUICK_START.md
+testing-checklist.md
+*.md
+docs/
+documentation/

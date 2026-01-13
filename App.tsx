@@ -15,12 +15,15 @@ import ArchiveWindow from './components/ArchiveWindow';
 import AgentInterdiction from './components/AgentInterdiction'; 
 import PhreakingLab from './components/PhreakingLab';
 import Fuzzer from './components/Fuzzer';
-import IRCClient from './components/IRCClient'; // NEW IMPORT
+import IRCClient from './components/IRCClient';
+import BSODScreen from './components/BSODScreen';
+import AscensionScreen from './components/AscensionScreen';
 import { GameState } from './types';
 import { CURRICULUM } from './levels';
 import { SIDE_QUESTS } from './sideQuests';
 import { CODEX_ENTRIES } from './constants';
 import { synth } from './utils/audioSynth';
+import { FeedbackSystem } from './utils/feedbackSystem';
 
 
 // Alert Component for Immersion
@@ -115,6 +118,9 @@ const App: React.FC = () => {
     isAdmin: false,
     isNopEnabled: false,
     inventory: ['Empty'],
+    sortValue1: 0,
+    sortValue2: 0,
+    sortValue3: 0,
     enemies: [],
     platforms: CURRICULUM[0].platforms || [],
     hazards: CURRICULUM[0].hazards || [],
@@ -173,14 +179,24 @@ const App: React.FC = () => {
         mutationRate: 0.1,
         strategy: 'bitflip',
         log: ['[FUZZ] Chaos Engine Initialized...']
-    }
+    },
+    // Learning Validation State
+    attemptHistory: {
+        scannedAddresses: [],
+        modifiedKeys: [],
+        incorrectAttempts: 0,
+        hintsUsed: 0
+    },
+    levelStartTime: Date.now(),
+    levelSolveTime: 0,
+    perfectRun: true
   }));
 
   const currentLevel = CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0];
 
   const getSuggestedTool = (lvlId: number) => {
       if (lvlId <= 3) return 'scanner';
-      if (lvlId <= 5) return 'hex';
+      if (lvlId <= 7) return 'hex';
       if (lvlId <= 8) return 'scanner'; 
       if (lvlId <= 15) return 'monitor'; 
       if (lvlId <= 20) return 'asm'; 
@@ -278,6 +294,30 @@ const App: React.FC = () => {
       return () => clearInterval(timer);
   }, [gameState.isArchiveOpen, gameState.agentInterdictionActive]);
 
+  // Contextual Hint System - Progressive hints based on time stuck
+  useEffect(() => {
+      if (showIntro || showBriefing || isBreaching || isAscended || gameState.agentInterdictionActive || gameState.isGameOver) return;
+      
+      const hintTimer = setInterval(() => {
+          const timeStuck = Date.now() - gameState.levelStartTime;
+          const hint = FeedbackSystem.getProgressiveHint(gameState.level, timeStuck, gameState);
+          
+          if (hint) {
+              addNotification(`HINT: ${hint}`, 'info');
+              setGameState(prev => ({
+                  ...prev,
+                  attemptHistory: {
+                      ...prev.attemptHistory,
+                      hintsUsed: prev.attemptHistory.hintsUsed + 1
+                  },
+                  perfectRun: false
+              }));
+          }
+      }, 60000); // Check every minute
+      
+      return () => clearInterval(hintTimer);
+  }, [gameState.level, gameState.levelStartTime, showIntro, showBriefing, isBreaching, isAscended, gameState.agentInterdictionActive, gameState.isGameOver]);
+
 
   useEffect(() => {
     // Audio: Update background hum based on clarity (Level)
@@ -336,7 +376,23 @@ const App: React.FC = () => {
           }
         });
 
-        if (currentLevel.objective(prev) && prev.playerX > 700) {
+        const objectiveMet = currentLevel.objective(prev);
+        if (objectiveMet) {
+          console.log('[OBJECTIVE] ✓ Met for level', prev.level, '| playerX:', prev.playerX, '| Need X > 700');
+        } else if (prev.level === 45 && prev.gameTick % 60 === 0) {
+          console.log('[OBJECTIVE DEBUG] Level 45 checks:', {
+            libcBase: prev.libcBase,
+            sortValue1: prev.sortValue1,
+            sortValue2: prev.sortValue2,
+            eip: prev.eip,
+            payload: prev.payload,
+            activeROPChain: prev.activeROPChain?.length || 0,
+            isAdmin: prev.isAdmin
+          });
+        }
+        
+        if (objectiveMet && prev.playerX > 700) {
+           console.log('[LEVEL COMPLETE] Triggering breach sequence for level', prev.level);
            // GHOST MODE CHECK: Level 45 done with 0 damage
            if (prev.level === 45) {
              if (prev.damageTakenTotal === 0) {
@@ -356,6 +412,88 @@ const App: React.FC = () => {
     return () => clearInterval(timer);
   }, [gameState.level, currentLevel, showIntro, showBriefing, isBreaching, isAscended, gameState.agentInterdictionActive, gameState.isGameOver, gameState.bsodActive]);
 
+  // Cheat code tracker
+  const [cheatBuffer, setCheatBuffer] = useState('');
+
+  useEffect(() => {
+    const handleLevelJump = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key === 'L') {
+        e.preventDefault();
+        const levelInput = prompt('Jump to level (1-45):');
+        if (levelInput) {
+          const targetLevel = parseInt(levelInput, 10);
+          if (targetLevel >= 1 && targetLevel <= 45) {
+            const targetLvl = CURRICULUM.find(l => l.id === targetLevel);
+            if (targetLvl) {
+              setShowIntro(false);
+              setShowBriefing(false);
+              setIsBreaching(false);
+              const newBase = (0x400000 + Math.floor(Math.random() * 0xFFFFF)).toString(16).toLowerCase();
+              setGameState(prev => ({
+                ...prev,
+                level: targetLevel,
+                sortValue1: 0,
+                sortValue2: 0,
+                sortValue3: 0,
+                doorLocked: true,
+                mutexLocked: true,
+                isAdmin: false,
+                score: 0,
+                ...targetLvl.initialState,
+                health: targetLvl.initialState?.health ?? 100,
+                playerX: 50,
+                playerY: 200,
+                baseAddress: targetLvl.initialState?.baseAddress ?? newBase,
+                platforms: targetLvl.platforms || [],
+                hazards: targetLvl.hazards || [],
+                attemptHistory: {
+                  scannedAddresses: [],
+                  modifiedKeys: [],
+                  incorrectAttempts: 0,
+                  hintsUsed: 0
+                },
+                levelStartTime: Date.now(),
+                levelSolveTime: 0,
+                perfectRun: true,
+                isGameOver: false,
+                bsodActive: false,
+                agentInterdictionActive: false
+              }));
+              console.log(`[LEVEL JUMP] Jumped to level ${targetLevel}: ${targetLvl.title}`);
+            }
+          }
+        }
+      }
+    };
+    window.addEventListener('keydown', handleLevelJump);
+    return () => window.removeEventListener('keydown', handleLevelJump);
+  }, []);
+
+  // Ascension cheat code: Type "ascension" anywhere (global listener)
+  useEffect(() => {
+    const handleGlobalCheat = (e: KeyboardEvent) => {
+      if (e.key.length === 1 && /[a-z]/i.test(e.key)) {
+        setCheatBuffer(prev => {
+          const newBuffer = (prev + e.key.toLowerCase()).slice(-9);
+          console.log('[CHEAT] Buffer:', newBuffer);
+          if (newBuffer === 'ascension') {
+            console.log('[CHEAT] ✓✓✓ ASCENSION TRIGGERED! ✓✓✓');
+            setShowIntro(false);
+            setShowBriefing(false);
+            setIsBreaching(false);
+            setIsAscended(true);
+            synth.playSuccess();
+            return '';
+          }
+          return newBuffer;
+        });
+      }
+    };
+    window.addEventListener('keydown', handleGlobalCheat);
+    console.log('[CHEAT] Ascension listener registered');
+    return () => window.removeEventListener('keydown', handleGlobalCheat);
+  }, []);
+
   useEffect(() => {
     if (isBreaching) {
        synth.playSuccess(); // Audio Feedback on Level Complete
@@ -363,18 +501,43 @@ const App: React.FC = () => {
           setGameState(prev => {
             const nextLvlId = prev.level + 1;
             const nextLvl = CURRICULUM.find(l => l.id === nextLvlId);
-            if (!nextLvl) return { ...prev, isGameOver: true };
+            console.log('[LEVEL ADVANCE] Current level:', prev.level, '→ Next level:', nextLvlId);
+            console.log('[LEVEL ADVANCE] Found next level:', nextLvl?.id, nextLvl?.title);
+            if (!nextLvl) {
+              console.error('[LEVEL ADVANCE] No level found with id:', nextLvlId);
+              return { ...prev, isGameOver: true };
+            }
             
-            const newBase = (0x400000 + Math.floor(Math.random() * 0xFFFFF)).toString(16).toUpperCase();
+            const newBase = (0x400000 + Math.floor(Math.random() * 0xFFFFF)).toString(16).toLowerCase();
             return {
               ...prev,
-              ...nextLvl.initialState,
               level: nextLvlId,
+              // Reset level-specific variables that might persist
+              sortValue1: 0,
+              sortValue2: 0,
+              sortValue3: 0,
+              doorLocked: true,
+              mutexLocked: true,
+              isAdmin: false,
+              score: 0, // Reset XOR_KEY and other score-based challenges
+              // Apply new level's initial state
+              ...nextLvl.initialState,
+              health: nextLvl.initialState?.health ?? 100,
               playerX: 50,
               playerY: 200,
-              baseAddress: newBase,
+              baseAddress: nextLvl.initialState?.baseAddress ?? newBase,
               platforms: nextLvl.platforms || [],
-              hazards: nextLvl.hazards || []
+              hazards: nextLvl.hazards || [],
+              // Reset learning validation for new level
+              attemptHistory: {
+                  scannedAddresses: [],
+                  modifiedKeys: [],
+                  incorrectAttempts: 0,
+                  hintsUsed: 0
+              },
+              levelStartTime: Date.now(),
+              levelSolveTime: 0,
+              perfectRun: true
             };
           });
           setIsBreaching(false);
@@ -385,17 +548,80 @@ const App: React.FC = () => {
   }, [isBreaching]);
 
   const handleHack = (key: string, value: any) => {
-      synth.playScan(1200); // High pitch blip on modification
-      setGameState(prev => ({ ...prev, [key]: value }));
-      
-      // Generate Notification
-      let valDisplay = value.toString();
-      if (typeof value === 'object') valDisplay = "[DATA_STRUCT]";
-      if (valDisplay.length > 20) valDisplay = valDisplay.substring(0, 20) + "...";
-      // Avoid notification spam for rapid fuzzer updates
-      if (key !== 'fuzzer' && key !== 'bsodActive') {
-          addNotification(`PATCH APPLIED: ${key.toUpperCase()} -> ${valDisplay}`, 'success');
-      }
+      setGameState(prev => {
+          const oldValue = prev[key as keyof GameState];
+          
+          // Track attempt
+          const updatedAttempts = {
+              ...prev.attemptHistory,
+              modifiedKeys: [...prev.attemptHistory.modifiedKeys, key]
+          };
+          
+          // Validate modification for main game keys (not meta keys like fuzzer, chatHistory, etc.)
+          const gameplayKeys = ['health', 'playerX', 'playerY', 'ammo', 'score', 'isAdmin', 'isNopEnabled', 
+                                'inventory', 'doorLocked', 'mutexLocked', 'heap', 'stack', 'esp', 'eip',
+                                'baseAddress', 'multiStageStatus', 'scriptRunning', 'payload', 'activeROPChain',
+                                'luaScript', 'xorKey', 'canaryValue', 'libcBase', 'kernelMode', 'relroLevel',
+                                'integrityCheckTimer', 'debugDetected', 'jumpTableCorrupted', 'serialInput'];
+          
+          // Also validate archive memory modifications
+          if (key === 'archiveMemory') {
+              // Skip validation for archive memory (side quests have separate validation)
+              synth.playScan(1200);
+              let valDisplay = "[ARCHIVE_DATA]";
+              addNotification(`ARCHIVE PATCH: ${valDisplay}`, 'success');
+              return { ...prev, [key]: value, attemptHistory: updatedAttempts };
+          }
+          
+          if (gameplayKeys.includes(key)) {
+              const validationResult = FeedbackSystem.validateModification(key, oldValue, value, prev.level, prev);
+              
+              // REALISM: Always apply the modification (like real memory hacking)
+              // Validation only determines feedback and whether objective is met
+              const newState = { ...prev, [key]: value };
+              const levelCompleted = currentLevel.objective(newState);
+              
+              if (validationResult.success) {
+                  synth.playSuccess();
+                  addNotification(validationResult.feedback, 'success');
+                  
+                  const solveTime = levelCompleted ? Date.now() - prev.levelStartTime : 0;
+                  
+                  return { 
+                      ...newState, 
+                      attemptHistory: updatedAttempts,
+                      levelSolveTime: levelCompleted ? solveTime : prev.levelSolveTime,
+                      perfectRun: prev.perfectRun && validationResult.correctApproach === true
+                  };
+              } else {
+                  // Still apply the modification, but give different feedback
+                  synth.playScan(800);
+                  
+                  // Only show warning if it's clearly wrong approach, otherwise just neutral feedback
+                  const feedbackType = validationResult.feedback.includes('INVALID') ? 'warn' : 'info';
+                  if (feedbackType === 'warn') {
+                      addNotification(validationResult.feedback, 'warn');
+                  }
+                  
+                  const failedAttempts = {
+                      ...updatedAttempts,
+                      incorrectAttempts: updatedAttempts.incorrectAttempts + 1
+                  };
+                  
+                  return { ...newState, attemptHistory: failedAttempts, perfectRun: false };
+              }
+          }
+          
+          // For non-gameplay keys (UI state, tools, etc.), apply without validation
+          synth.playScan(1200);
+          let valDisplay = value.toString();
+          if (typeof value === 'object') valDisplay = "[DATA_STRUCT]";
+          if (valDisplay.length > 20) valDisplay = valDisplay.substring(0, 20) + "...";
+          if (key !== 'fuzzer' && key !== 'bsodActive' && key !== 'chatHistory') {
+              addNotification(`PATCH APPLIED: ${key.toUpperCase()} -> ${valDisplay}`, 'info');
+          }
+          return { ...prev, [key]: value };
+      });
   };
 
   const handleAdvanceArchive = () => {
@@ -410,14 +636,26 @@ const App: React.FC = () => {
     });
   };
 
+  const handleScan = (addresses: string[]) => {
+      setGameState(prev => ({
+          ...prev,
+          attemptHistory: {
+              ...prev.attemptHistory,
+              scannedAddresses: [...new Set([...prev.attemptHistory.scannedAddresses, ...addresses])]
+          }
+      }));
+  };
+
   const handleRestartLevel = () => {
       setGameState(prev => ({
           ...prev,
-          health: 100,
+          ...currentLevel.initialState,
+          health: (currentLevel.initialState?.health !== undefined && currentLevel.initialState.health > 0) ? currentLevel.initialState.health : 100,
           playerX: 50,
+          playerY: 200,
           isGameOver: false,
-          bsodActive: false, // Clear BSOD
-          ...currentLevel.initialState
+          bsodActive: false,
+          levelStartTime: Date.now()
       }));
       synth.init();
   };
@@ -441,13 +679,14 @@ const App: React.FC = () => {
       
       const hitWall = prev.hazards.find(h => 
           h.type === 'firewall' &&
+          (prev.level === 4 ? !prev.isAdmin : prev.level === 7 ? prev.doorLocked : true) &&
           nextX < h.x + h.width && nextX + 18 > h.x &&
           nextY < h.y + h.height && nextY + 18 > h.y
       );
 
       if (!hitWall) {
-          playerX = nextX;
-          playerY = nextY;
+          playerX = Math.max(0, Math.min(800, nextX)); // Clamp X to canvas bounds
+          playerY = Math.max(0, Math.min(400, nextY)); // Clamp Y to canvas bounds
       } else {
           synth.playGlitch(); 
       }
@@ -491,18 +730,18 @@ const App: React.FC = () => {
       <IRCClient gameState={gameState} />
 
       {/* BSOD PRANK (Infinite Loop / Heap Overflow) */}
-      {gameState.bsodActive && <BSOD onRestart={handleRestartLevel} />}
+      {gameState.bsodActive && <BSODScreen onReboot={handleRestartLevel} />}
 
       {/* GAME OVER (Death) */}
-      {gameState.isGameOver && !gameState.bsodActive && <BSOD onRestart={handleRestartLevel} />}
+      {gameState.isGameOver && !gameState.bsodActive && <BSODScreen onReboot={handleRestartLevel} />}
 
-      {showIntro && <MorpheusIntro onStart={() => {
+      {showIntro && !isAscended && <MorpheusIntro onStart={() => {
           synth.init();
           synth.playSuccess();
           setShowIntro(false);
       }} />}
       
-      {showBriefing && !showIntro && !isBreaching && !gameState.agentInterdictionActive && !gameState.isGameOver && !gameState.bsodActive && (
+      {showBriefing && !showIntro && !isBreaching && !isAscended && !gameState.agentInterdictionActive && !gameState.isGameOver && !gameState.bsodActive && (
         <MissionBriefing level={currentLevel} onAccept={() => {
             synth.playScan(600);
             setShowBriefing(false);
@@ -608,32 +847,55 @@ const App: React.FC = () => {
       )}
 
       {isBreaching && (
-        <div className="fixed inset-0 z-[100] bg-black/95 flex flex-col items-center justify-center animate-pulse">
-           <div className="text-5xl font-black text-green-500 italic glitch-text tracking-[0.2em] mb-8">BREACH_SUCCESS</div>
-           <div className="bg-green-900/20 border-2 border-green-500 px-8 py-4 rounded relative overflow-hidden">
-               <div className="absolute top-0 left-0 w-full h-full bg-green-500/10 animate-scan"></div>
-               <div className="text-[10px] text-green-400 font-bold uppercase mb-2 text-center">Capture The Flag</div>
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-black">
+           {/* Glitch transition background */}
+           <div className="absolute inset-0 bg-gradient-to-b from-cyan-950 via-black to-magenta-950 animate-pulse opacity-50"></div>
+           
+           {/* Animated scanlines */}
+           <div className="absolute inset-0 bg-[linear-gradient(0deg,transparent_48%,rgba(0,255,255,0.1)_50%,transparent_52%)] bg-[length:100%_4px] animate-scan pointer-events-none"></div>
+           
+           {/* Chromatic aberration effect */}
+           <div className="relative z-10">
+             <div className="text-5xl font-black text-cyan-500 italic tracking-[0.2em] mb-8 absolute blur-sm" style={{transform: 'translate(-2px, 0)'}}>BREACH_SUCCESS</div>
+             <div className="text-5xl font-black text-magenta-500 italic tracking-[0.2em] mb-8 absolute blur-sm" style={{transform: 'translate(2px, 0)'}}>BREACH_SUCCESS</div>
+             <div className="text-5xl font-black text-white italic glitch-text tracking-[0.2em] mb-8 relative">BREACH_SUCCESS</div>
+           </div>
+           
+           <div className="bg-gradient-to-r from-cyan-900/20 via-green-900/20 to-magenta-900/20 border-2 border-cyan-500 px-8 py-4 rounded relative overflow-hidden z-10 shadow-[0_0_50px_rgba(0,255,255,0.5)]">
+               <div className="absolute top-0 left-0 w-full h-full bg-cyan-500/10 animate-scan"></div>
+               <div className="text-[10px] text-cyan-400 font-bold uppercase mb-2 text-center tracking-widest">Capture The Flag</div>
                <div className="text-xl font-mono text-white tracking-widest">{currentFlag}</div>
            </div>
-           <div className="text-[10px] text-zinc-600 uppercase mt-8">Establishing Link to Node {gameState.level + 1}...</div>
+           
+           {/* Matrix code rain effect */}
+           <div className="text-[10px] text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 via-green-500 to-magenta-500 uppercase mt-8 font-black tracking-widest animate-pulse">
+             Establishing Link to Node {gameState.level + 1}...
+           </div>
+           
+           {/* Particle burst effect */}
+           <div className="absolute inset-0 pointer-events-none">
+             {[...Array(20)].map((_, i) => (
+               <div
+                 key={i}
+                 className="absolute w-1 h-1 rounded-full animate-ping"
+                 style={{
+                   left: `${50 + Math.cos(i * 0.314) * 40}%`,
+                   top: `${50 + Math.sin(i * 0.314) * 40}%`,
+                   backgroundColor: i % 3 === 0 ? '#00ffff' : i % 3 === 1 ? '#ff00ff' : '#ffff00',
+                   animationDelay: `${i * 0.1}s`,
+                   animationDuration: '2s'
+                 }}
+               />
+             ))}
+           </div>
         </div>
       )}
 
       {isAscended && (
-        <div className="fixed inset-0 z-[120] bg-white flex flex-col items-center justify-center text-black font-serif transition-opacity duration-[2000ms]">
-           <div className="max-w-3xl text-center space-y-12 p-12 animate-fade-in-up relative">
-              <div className="space-y-6 z-10 relative">
-                  <p className="text-2xl italic leading-loose text-zinc-800 font-light">"The code you see is made of the same stuff as the mind that sees it."</p>
-                  <p className="text-4xl font-bold tracking-[0.2em] uppercase text-zinc-900">The machine has stopped.<br/><span className="text-green-600 block mt-4">You remain.</span></p>
-                  {gameState.ghostMode && (
-                      <p className="text-xs font-mono text-red-500 mt-8 animate-pulse">
-                          &lt;SYSTEM&gt; ENTITY DETACHED FROM DOM. AWAITING GARBAGE COLLECTION. &lt;/SYSTEM&gt;
-                      </p>
-                  )}
-              </div>
-              <button onClick={() => window.location.reload()} className="mt-16 px-12 py-4 border border-zinc-900 text-xs uppercase tracking-widest hover:bg-black hover:text-white transition-all duration-500">Re-enter the Dream</button>
-           </div>
-        </div>
+        <AscensionScreen 
+          gameState={gameState} 
+          onRestart={() => window.location.reload()} 
+        />
       )}
 
       <header className="h-14 border-b border-zinc-900 bg-[#080808] px-8 flex items-center justify-between z-10 relative">
@@ -673,7 +935,18 @@ const App: React.FC = () => {
         <ContextualSidebar gameState={gameState} currentLevel={currentLevel} />
 
         <section className="flex-1 flex flex-col gap-4 min-w-0">
-          <div className="h-[300px] shrink-0 border border-zinc-900 rounded-xl overflow-hidden shadow-2xl relative">
+          <div className="h-[500px] shrink-0 border border-zinc-900 rounded-xl overflow-hidden shadow-2xl relative">
+             <div className="absolute top-2 left-2 z-20 flex flex-col gap-1">
+                 <div className="bg-black/80 backdrop-blur px-2 py-1 rounded border border-zinc-800 text-[9px] font-mono">
+                    <span className="text-red-400 font-bold">HP:</span> <span className="text-white">{gameState.health}</span>
+                 </div>
+                 <div className="bg-black/80 backdrop-blur px-2 py-1 rounded border border-zinc-800 text-[9px] font-mono">
+                    <span className="text-yellow-400 font-bold">AMMO:</span> <span className="text-white">{gameState.ammo}</span>
+                 </div>
+                 <div className="bg-black/80 backdrop-blur px-2 py-1 rounded border border-zinc-800 text-[9px] font-mono">
+                    <span className="text-cyan-400 font-bold">X:</span> <span className="text-white">{Math.floor(gameState.playerX)}</span>
+                 </div>
+             </div>
              <div className="absolute top-2 right-2 z-20 flex gap-2">
                  <div className="bg-black/60 backdrop-blur px-2 py-1 rounded border border-zinc-800 text-[8px] text-zinc-400">
                     CAM_01 [LIVE]
@@ -682,7 +955,7 @@ const App: React.FC = () => {
              <GameCanvas gameState={gameState} onTick={() => {}} />
           </div>
           <div className="flex-1 min-h-0 bg-[#080808] border border-zinc-900 rounded-xl overflow-hidden relative shadow-2xl flex flex-col">
-            {gameState.activeTool === 'scanner' && <MemoryScanner gameState={gameState} onApplyHack={handleHack} />}
+            {gameState.activeTool === 'scanner' && <MemoryScanner gameState={gameState} onApplyHack={handleHack} onScan={handleScan} />}
             {gameState.activeTool === 'hex' && <HexEditor gameState={gameState} onApplyHack={handleHack} />}
             {gameState.activeTool === 'monitor' && <SystemMonitor gameState={gameState} onUpdateTab={(t) => handleHack('monitorTab', t)} />}
             {gameState.activeTool === 'tutor' && <AITutor gameState={gameState} challenges={CURRICULUM} onApplyHack={handleHack} />}
@@ -703,6 +976,14 @@ const App: React.FC = () => {
                 <SubliminalText text="CPU_LOAD: 12%" altText="THOUGHT_NOISE: 12%" />
              </span>
              <span className="text-zinc-500">SESSION_ID: {gameState.baseAddress.substring(0,6)}</span>
+             {gameState.level === 45 && (
+               <button 
+                 onClick={() => setIsAscended(true)} 
+                 className="text-[8px] bg-purple-900/40 border border-purple-600 px-2 py-0.5 hover:bg-purple-800/60"
+               >
+                 DEBUG_ASCEND
+               </button>
+             )}
          </div>
          <div className="flex items-center gap-2">
              <span className="w-1.5 h-1.5 bg-green-700 rounded-full animate-pulse"></span>
