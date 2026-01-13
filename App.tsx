@@ -468,6 +468,10 @@ const App: React.FC = () => {
           const newBuffer = (prev + e.key.toLowerCase()).slice(-9); // Keep last 9 chars
           if (newBuffer === 'ascension') {
             console.log('[CHEAT] ASCENSION triggered!');
+            // Clear all overlays before showing ascension
+            setShowIntro(false);
+            setShowBriefing(false);
+            setIsBreaching(false);
             setIsAscended(true);
             synth.playSuccess();
             return '';
