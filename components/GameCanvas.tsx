@@ -4307,6 +4307,323 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    if (gameState.level === 29) {
+      const autoX = 50, autoY = 30;
+      
+      const scanPattern = gameState.sortValue1 || 0;
+      const matchCount = gameState.sortValue2 || 0;
+      const patchSequence = gameState.sortValue3 || 0;
+      const watchdogBypassed = gameState.debugDetected === false;
+      const automationComplete = gameState.isAdmin === true;
+      
+      const patternValid = scanPattern === 0xDEADBEEF;
+      const matchesOk = matchCount >= 5;
+      const patchesOk = patchSequence >= 10;
+      const allSuccess = patternValid && matchesOk && patchesOk && watchdogBypassed && automationComplete;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ AUTOMATION PIPELINE COMPLETE - SCRIPT EXECUTION SUCCESSFUL ]' : '[ MANUAL EXPLOITATION MODE - SCRIPTED AUTOMATION REQUIRED ]',
+        400,
+        autoY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 710, boxHeight = 285;
+      const boxX = autoX, boxY = autoY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('AUTOMATED EXPLOITATION PIPELINE - SCRIPTED MEMORY MANIPULATION', boxX + 8, boxY + 13);
+      
+      // Script execution flow visualization
+      const flowX = boxX + 25;
+      const flowY = boxY + 45;
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('SCRIPT EXECUTION FLOW', flowX, flowY - 10);
+      
+      // Stage boxes
+      const stageWidth = 120;
+      const stageHeight = 60;
+      const stageGap = 15;
+      
+      const drawStage = (x: number, y: number, num: number, title: string, desc: string, status: boolean, value: string) => {
+        ctx.fillStyle = status ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.08)';
+        ctx.fillRect(x, y, stageWidth, stageHeight);
+        ctx.strokeStyle = status ? '#22c55e' : '#ef4444';
+        ctx.lineWidth = status ? 2 : 1;
+        ctx.strokeRect(x, y, stageWidth, stageHeight);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(`STAGE ${num}`, x + 6, y + 12);
+        ctx.fillText(status ? '✓' : '✗', x + stageWidth - 15, y + 12);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(title, x + 6, y + 24);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(desc, x + 6, y + 36);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#94a3b8';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(value, x + 6, y + 50);
+      };
+      
+      // Stage 1: Pattern Scan
+      drawStage(
+        flowX, flowY,
+        1, 'PATTERN SCAN',
+        'AOB: 0xDEADBEEF',
+        patternValid,
+        patternValid ? 'PATTERN FOUND' : `SCANNING: 0x${scanPattern.toString(16).toUpperCase()}`
+      );
+      
+      // Arrow
+      if (patternValid) {
+        ctx.strokeStyle = '#22c55e';
+        ctx.fillStyle = '#22c55e';
+      } else {
+        ctx.strokeStyle = '#374151';
+        ctx.fillStyle = '#374151';
+      }
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(flowX + stageWidth, flowY + stageHeight / 2);
+      ctx.lineTo(flowX + stageWidth + stageGap, flowY + stageHeight / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(flowX + stageWidth + stageGap, flowY + stageHeight / 2);
+      ctx.lineTo(flowX + stageWidth + stageGap - 5, flowY + stageHeight / 2 - 3);
+      ctx.lineTo(flowX + stageWidth + stageGap - 5, flowY + stageHeight / 2 + 3);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Stage 2: Match Validation
+      drawStage(
+        flowX + stageWidth + stageGap, flowY,
+        2, 'MATCH VALIDATION',
+        'Require: ≥5 matches',
+        matchesOk,
+        `MATCHES: ${matchCount}/5`
+      );
+      
+      // Arrow
+      if (matchesOk) {
+        ctx.strokeStyle = '#22c55e';
+        ctx.fillStyle = '#22c55e';
+      } else {
+        ctx.strokeStyle = '#374151';
+        ctx.fillStyle = '#374151';
+      }
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(flowX + (stageWidth + stageGap) * 2, flowY + stageHeight / 2);
+      ctx.lineTo(flowX + (stageWidth + stageGap) * 2 + stageGap, flowY + stageHeight / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(flowX + (stageWidth + stageGap) * 2 + stageGap, flowY + stageHeight / 2);
+      ctx.lineTo(flowX + (stageWidth + stageGap) * 2 + stageGap - 5, flowY + stageHeight / 2 - 3);
+      ctx.lineTo(flowX + (stageWidth + stageGap) * 2 + stageGap - 5, flowY + stageHeight / 2 + 3);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Stage 3: Batch Patching
+      drawStage(
+        flowX + (stageWidth + stageGap) * 2, flowY,
+        3, 'BATCH PATCHING',
+        'Apply: ≥10 patches',
+        patchesOk,
+        `PATCHES: ${patchSequence}/10`
+      );
+      
+      // Second row
+      const row2Y = flowY + stageHeight + 20;
+      
+      // Stage 4: Watchdog Bypass
+      drawStage(
+        flowX + 60, row2Y,
+        4, 'WATCHDOG BYPASS',
+        'Disable auto-restore',
+        watchdogBypassed,
+        watchdogBypassed ? 'WATCHDOG OFF' : 'WATCHDOG ACTIVE'
+      );
+      
+      // Arrow down from stage 3
+      if (patchesOk) {
+        ctx.strokeStyle = '#22c55e';
+        ctx.fillStyle = '#22c55e';
+      } else {
+        ctx.strokeStyle = '#374151';
+        ctx.fillStyle = '#374151';
+      }
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(flowX + (stageWidth + stageGap) * 2 + stageWidth / 2, flowY + stageHeight);
+      ctx.lineTo(flowX + (stageWidth + stageGap) * 2 + stageWidth / 2, row2Y - 10);
+      ctx.lineTo(flowX + 60 + stageWidth / 2, row2Y - 10);
+      ctx.lineTo(flowX + 60 + stageWidth / 2, row2Y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(flowX + 60 + stageWidth / 2, row2Y);
+      ctx.lineTo(flowX + 60 + stageWidth / 2 - 3, row2Y - 5);
+      ctx.lineTo(flowX + 60 + stageWidth / 2 + 3, row2Y - 5);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Arrow
+      if (watchdogBypassed) {
+        ctx.strokeStyle = '#22c55e';
+        ctx.fillStyle = '#22c55e';
+      } else {
+        ctx.strokeStyle = '#374151';
+        ctx.fillStyle = '#374151';
+      }
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(flowX + 60 + stageWidth, row2Y + stageHeight / 2);
+      ctx.lineTo(flowX + 60 + stageWidth + stageGap, row2Y + stageHeight / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(flowX + 60 + stageWidth + stageGap, row2Y + stageHeight / 2);
+      ctx.lineTo(flowX + 60 + stageWidth + stageGap - 5, row2Y + stageHeight / 2 - 3);
+      ctx.lineTo(flowX + 60 + stageWidth + stageGap - 5, row2Y + stageHeight / 2 + 3);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Stage 5: Automation Complete
+      drawStage(
+        flowX + 60 + stageWidth + stageGap, row2Y,
+        5, 'AUTOMATION DONE',
+        'Script finished',
+        automationComplete,
+        automationComplete ? 'EXECUTION OK' : 'WAITING...'
+      );
+      
+      // Script code panel
+      const codeX = boxX + 470;
+      const codeY = boxY + 40;
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(codeX, codeY, 220, 195);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(codeX, codeY, 220, 195);
+      
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('LUA SCRIPT EXAMPLE', codeX + 10, codeY + 15);
+      
+      const scriptLines = [
+        '-- Stage 1: Pattern scan',
+        'pattern = 0xDEADBEEF',
+        'matches = AOBScan(pattern)',
+        '',
+        '-- Stage 2: Validate',
+        'if #matches >= 5 then',
+        '  -- Stage 3: Patch',
+        '  for i=1,10 do',
+        '    addr = matches[i]',
+        '    write(addr, 0x90)',
+        '  end',
+        '',
+        '  -- Stage 4: Bypass',
+        '  disableWatchdog()',
+        '',
+        '  -- Stage 5: Done',
+        '  return true',
+        'end'
+      ];
+      
+      let codeLineY = codeY + 28;
+      scriptLines.forEach((line) => {
+        const isComment = line.startsWith('--');
+        const isKeyword = line.includes('if ') || line.includes('for ') || line.includes('return');
+        const isStage = line.includes('Stage');
+        
+        if (isComment && isStage) {
+          ctx.fillStyle = '#3b82f6';
+          ctx.font = 'bold 6px monospace';
+        } else if (isComment) {
+          ctx.fillStyle = '#6b7280';
+          ctx.font = '6px monospace';
+        } else if (isKeyword) {
+          ctx.fillStyle = '#c084fc';
+          ctx.font = 'bold 6px monospace';
+        } else {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '6px monospace';
+        }
+        
+        ctx.fillText(line, codeX + 8, codeLineY);
+        codeLineY += 10;
+      });
+      
+      // Status panel
+      const statusX = boxX + 25;
+      const statusY = boxY + 245;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(statusX, statusY, 665, 30);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 665, 30);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('AUTOMATION STATUS:', statusX + 10, statusY + 12);
+      
+      ctx.fillStyle = patternValid ? '#22c55e' : '#ef4444';
+      ctx.fillText(`PATTERN: ${patternValid ? '✓ OK' : '✗ INVALID'}`, statusX + 110, statusY + 12);
+      
+      ctx.fillStyle = matchesOk ? '#22c55e' : '#ef4444';
+      ctx.fillText(`MATCHES: ${matchesOk ? '✓ OK' : '✗ LOW'}`, statusX + 220, statusY + 12);
+      
+      ctx.fillStyle = patchesOk ? '#22c55e' : '#ef4444';
+      ctx.fillText(`PATCHES: ${patchesOk ? '✓ OK' : '✗ LOW'}`, statusX + 330, statusY + 12);
+      
+      ctx.fillStyle = watchdogBypassed ? '#22c55e' : '#ef4444';
+      ctx.fillText(`WATCHDOG: ${watchdogBypassed ? '✓ OFF' : '✗ ACTIVE'}`, statusX + 440, statusY + 12);
+      
+      ctx.fillStyle = automationComplete ? '#22c55e' : '#ef4444';
+      ctx.fillText(`AUTO: ${automationComplete ? '✓ DONE' : '✗ WAIT'}`, statusX + 560, statusY + 12);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '6px monospace';
+      const statusMsg = allSuccess
+        ? 'Cheat Engine automation complete → Pattern scanned → Matches validated → Patches applied → Watchdog bypassed → Script finished'
+        : `Next: ${!patternValid ? 'Set SCAN_PATTERN=3735928559 (0xDEADBEEF)' : !matchesOk ? 'Set MATCH_COUNT≥5' : !patchesOk ? 'Set PATCH_SEQUENCE≥10' : !watchdogBypassed ? 'Set WATCHDOG_BYPASSED=false' : 'Set AUTOMATION_COMPLETE=true'}`;
+      ctx.fillText(statusMsg, statusX + 10, statusY + 24);
+      
+      // Bottom tip
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = '7px monospace';
+      const autoTip = allSuccess
+        ? 'Scripted automation successful → Cheat Engine Lua/Frida/GDB Python → Manual exploitation obsolete → The script is the exploit'
+        : 'Manual hacking inefficient → Automate via scripting → Set SCAN_PATTERN(3735928559) → MATCH_COUNT(≥5) → PATCH_SEQUENCE(≥10) → WATCHDOG_BYPASSED(false) → AUTO_COMPLETE(true)';
+      ctx.fillText(autoTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

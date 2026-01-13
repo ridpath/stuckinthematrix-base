@@ -780,12 +780,66 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
               </div>
             )}
             
-            {![14, 21, 22, 23, 24, 25, 26, 27, 28].includes(gameState.level) && (
+            {gameState.level === 29 && (
+              <div className="space-y-3">
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">Automated Exploitation Pipeline</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">SCAN_PATTERN (AOB)</span>
+                      <span className={gameState.sortValue1 === 0xDEADBEEF ? 'text-green-500' : 'text-red-500'}>
+                        0x{(gameState.sortValue1 || 0).toString(16).toUpperCase()} {gameState.sortValue1 === 0xDEADBEEF ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">MATCH_COUNT</span>
+                      <span className={gameState.sortValue2 >= 5 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue2 || 0} / 5 {gameState.sortValue2 >= 5 ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">PATCH_SEQUENCE</span>
+                      <span className={gameState.sortValue3 >= 10 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue3 || 0} / 10 {gameState.sortValue3 >= 10 ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">WATCHDOG_BYPASSED</span>
+                      <span className={!gameState.debugDetected ? 'text-green-500' : 'text-red-500'}>
+                        {!gameState.debugDetected ? 'FALSE (OFF)' : 'TRUE (ACTIVE)'} {!gameState.debugDetected ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">AUTOMATION_COMPLETE</span>
+                      <span className={gameState.isAdmin ? 'text-green-500 font-bold' : 'text-zinc-500'}>
+                        {gameState.isAdmin ? 'TRUE ✓' : 'FALSE ○'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-3 bg-purple-900/10 border border-purple-900/30 rounded">
+                  <div className="text-[9px] text-purple-500 font-bold mb-2">SCRIPTED AUTOMATION SEQUENCE</div>
+                  <div className="text-[8px] font-mono text-zinc-400 space-y-1">
+                    <div>1. Set SCAN_PATTERN = 3735928559 (0xDEADBEEF)</div>
+                    <div>2. Set MATCH_COUNT ≥ 5 (pattern matches found)</div>
+                    <div>3. Set PATCH_SEQUENCE ≥ 10 (patches applied)</div>
+                    <div>4. Set WATCHDOG_BYPASSED = false (disable restore)</div>
+                    <div>5. AUTOMATION_COMPLETE auto-sets to true</div>
+                    <div className="mt-2 text-zinc-500">Cheat Engine Lua / Frida / GDB Python automation</div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic">
+                  Pattern scan → Match validation → Batch patching → Watchdog bypass → Script execution complete
+                </div>
+              </div>
+            )}
+            
+            {![14, 21, 22, 23, 24, 25, 26, 27, 28, 29].includes(gameState.level) && (
               <div className="h-full flex items-center justify-center text-zinc-600">
                 <div className="text-center space-y-2">
                   <div className="text-2xl">⚙️</div>
                   <div className="text-xs uppercase tracking-widest">No Constraints</div>
-                  <div className="text-[9px]">Solver available for levels 14, 21-28</div>
+                  <div className="text-[9px]">Solver available for levels 14, 21-29</div>
                 </div>
               </div>
             )}

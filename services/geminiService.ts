@@ -115,6 +115,11 @@ const getOfflineHint = (userPrompt: string, levelId: number, mode: string, attem
       "ASLR randomizes the base address. But offset from base is constant. Base + Offset = Target.",
       "Address randomization: Leak the base, calculate the rest."
     ],
+    29: [
+      "The script is the exploit. The exploit is the script. You are merely the orchestrator.",
+      "Manual memory editing is meditation. Scripted automation is enlightenment. Why click when code can click for you?",
+      "Cheat Engine Lua, Frida JavaScript, GDB Python - the modern hacker automates. Pattern scan, validate matches, batch patch, bypass watchdog."
+    ],
     31: [
       "The cup overflows. The overflow becomes the exploit.",
       "Buffer has fixed size. Write beyond the size. Overflow corrupts adjacent memory.",
