@@ -405,10 +405,10 @@ const App: React.FC = () => {
     const handleLevelJump = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.shiftKey && e.key === 'L') {
         e.preventDefault();
-        const levelInput = prompt('Jump to level (1-33):');
+        const levelInput = prompt('Jump to level (1-45):');
         if (levelInput) {
           const targetLevel = parseInt(levelInput, 10);
-          if (targetLevel >= 1 && targetLevel <= 33) {
+          if (targetLevel >= 1 && targetLevel <= 45) {
             const targetLvl = CURRICULUM.find(l => l.id === targetLevel);
             if (targetLvl) {
               setShowIntro(false);
