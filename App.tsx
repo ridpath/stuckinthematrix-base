@@ -461,30 +461,6 @@ const App: React.FC = () => {
 
   // Ascension cheat code: Type "ascension" anywhere
   useEffect(() => {
-    const handleCheatCode = (e: KeyboardEvent) => {
-      // Only track letter keys
-      if (e.key.length === 1 && /[a-z]/i.test(e.key)) {
-        setCheatBuffer(prev => {
-          const newBuffer = (prev + e.key.toLowerCase()).slice(-9); // Keep last 9 chars
-          if (newBuffer === 'ascension') {
-            console.log('[CHEAT] ASCENSION triggered!');
-            // Clear all overlays before showing ascension
-            setShowIntro(false);
-            setShowBriefing(false);
-            setIsBreaching(false);
-            setIsAscended(true);
-            synth.playSuccess();
-            return '';
-          }
-          return newBuffer;
-        });
-      }
-    };
-    window.addEventListener('keydown', handleCheatCode);
-    return () => window.removeEventListener('keydown', handleCheatCode);
-  }, []);
-
-  useEffect(() => {
     if (isBreaching) {
        synth.playSuccess(); // Audio Feedback on Level Complete
        const t = setTimeout(() => {
@@ -651,6 +627,23 @@ const App: React.FC = () => {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Cheat code detection - process BEFORE early return so it works during gameplay
+    if (e.key.length === 1 && /[a-z]/i.test(e.key)) {
+      setCheatBuffer(prev => {
+        const newBuffer = (prev + e.key.toLowerCase()).slice(-9);
+        if (newBuffer === 'ascension') {
+          console.log('[CHEAT] ASCENSION triggered!');
+          setShowIntro(false);
+          setShowBriefing(false);
+          setIsBreaching(false);
+          setIsAscended(true);
+          synth.playSuccess();
+          return '';
+        }
+        return newBuffer;
+      });
+    }
+    
     if (showIntro || showBriefing || isBreaching || isAscended || gameState.agentInterdictionActive || gameState.isGameOver || gameState.bsodActive) return;
     
     // Init audio on first interaction if not already started
