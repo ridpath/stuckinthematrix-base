@@ -211,6 +211,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
     const showAll = scanType === 'exact' && !hasValue && !isNextScan;
 
     setTimeout(() => {
+      try {
       // Realistic scan pool: Only scan addresses that actually exist in virtualMemoryMap
       // This prevents scanning random noise addresses that can't be modified
       const allMappedAddresses = Object.keys(virtualMemoryMap);
@@ -228,11 +229,21 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       
       let debugCounter = 0;
       const results = pool.filter(addr => {
+        try {
         const target = virtualMemoryMap[addr];
         if (!target) return false;
         
         const currentVal = getLiveValue(addr);
         const prevVal = prevValuesRef.current[addr] ?? currentVal;
+        
+        // Skip string types for numeric scans
+        if (typeof currentVal === 'string') {
+          return false;
+        }
+        
+        // Ensure numeric values
+        const currentNum = typeof currentVal === 'number' ? currentVal : 0;
+        const prevNum = typeof prevVal === 'number' ? prevVal : 0;
         
         // Map target.type to valueType for comparison
         const targetType = target.type === 'float' ? 'float' : (target.type === 'bool' ? 'bool' : '4byte');
@@ -256,12 +267,12 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         
         // Debug playerX specifically on Level 2
         if (target.key === 'playerX' && gameState.level === 2) {
-          console.log('[SCAN DEBUG] Found playerX at address:', addr, 'Value:', currentVal, 'Looking for:', valToFind, 'Match:', Math.abs(currentVal - valToFind) < 0.1);
+          console.log('[SCAN DEBUG] Found playerX at address:', addr, 'Value:', currentNum, 'Looking for:', valToFind, 'Match:', Math.abs(currentNum - valToFind) < 0.1);
         }
         
         // Debug first few matches
         if (debugCounter < 5 && valueType === 'float') {
-          console.log(`[SCAN DEBUG] Float target: ${target.key} at ${addr}, value: ${currentVal}, match: ${Math.abs(currentVal - valToFind) < 0.1}`);
+          console.log(`[SCAN DEBUG] Float target: ${target.key} at ${addr}, value: ${currentNum}, match: ${Math.abs(currentNum - valToFind) < 0.1}`);
           debugCounter++;
         }
 
@@ -269,11 +280,15 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
           case 'exact': 
             // Skip if no value provided (NaN check)
             if (!hasValue || isNaN(valToFind)) return false;
-            return Math.abs(currentVal - valToFind) < 0.1;
-          case 'increased': return currentVal > prevVal;
-          case 'decreased': return currentVal < prevVal;
-          case 'changed': return currentVal !== prevVal;
+            return Math.abs(currentNum - valToFind) < 0.1;
+          case 'increased': return currentNum > prevNum;
+          case 'decreased': return currentNum < prevNum;
+          case 'changed': return currentNum !== prevNum;
           default: return false;
+        }
+        } catch (error) {
+          console.error('[SCAN] Error scanning address:', addr, error);
+          return false;
         }
       });
 
@@ -283,6 +298,11 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       setIsScanning(false);
       
       // Track scan attempt
+      } catch (error) {
+        console.error('[SCAN] Critical error during scan:', error);
+        setIsScanning(false);
+        alert('Scan error - check console (F12)');
+      }
       if (onScan) {
           onScan(results);
       }
