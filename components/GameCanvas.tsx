@@ -6113,6 +6113,214 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       }
     }
 
+    if (gameState.level === 38) {
+      try {
+      const uafX = 45, uafY = 25;
+      
+      const freedObj = parseInt((gameState.baseAddress || 'B7F00000').replace('0x', ''), 16);
+      const newObj = parseInt((gameState.libcBase || '00000000').replace('0x', ''), 16);
+      const vtablePtr = parseInt((gameState.eip || '00000000').replace('0x', ''), 16);
+      const objectSize = gameState.sortValue1 || 0;
+      const reuseCount = gameState.sortValue2 || 0;
+      const fakeVtable = gameState.payload || '';
+      const heapObjs = gameState.heap || [];
+      const uafSuccess = gameState.isAdmin === true;
+      
+      const expectedFreedObj = 0xB7F00000;
+      const expectedVtable = 0xDEADBEEF;
+      const expectedSize = 64;
+      
+      const freedObjValid = freedObj === expectedFreedObj;
+      const newObjValid = newObj === expectedFreedObj;
+      const addressMatch = freedObjValid && newObjValid;
+      const vtableHijacked = vtablePtr === expectedVtable;
+      const sizeValid = objectSize === expectedSize;
+      const reuseValid = reuseCount >= 1;
+      const fakeVtableValid = fakeVtable.toLowerCase().includes('deadbeef');
+      const heapValid = heapObjs.some(h => h.id === 'fake_vtable' && h.active === true);
+      const allSuccess = addressMatch && vtableHijacked && sizeValid && reuseValid && fakeVtableValid && heapValid && uafSuccess;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#a855f7';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ UAF EXPLOIT COMPLETE - VTABLE HIJACKED - CODE EXECUTION ACHIEVED ]' : '[ USE-AFTER-FREE - HEAP REUSE - VTABLE HIJACKING ]',
+        400,
+        uafY - 3
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 720, boxHeight = 280;
+      const boxX = uafX, boxY = uafY;
+      
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(168, 85, 247, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#a855f7';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#a855f7';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('USE-AFTER-FREE - HEAP REUSE - VTABLE HIJACKING - TEMPORAL MEMORY CORRUPTION', boxX + 90, boxY + 15);
+      
+      const timelineX = boxX + 20;
+      const timelineY = boxY + 40;
+      const timelineWidth = 680;
+      const timelineHeight = 80;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(timelineX, timelineY, timelineWidth, timelineHeight);
+      ctx.strokeStyle = addressMatch ? '#22c55e' : '#a855f7';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(timelineX, timelineY, timelineWidth, timelineHeight);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#a855f7';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('HEAP MEMORY TIMELINE - OBJECT LIFECYCLE', timelineX + 200, timelineY + 14);
+      
+      const stageWidth = 210;
+      let stageX = timelineX + 15;
+      const stageY = timelineY + 30;
+      
+      const drawTimelineStage = (title: string, content: string[], status: boolean, color: string) => {
+        ctx.fillStyle = status ? `${color}33` : 'rgba(100, 116, 139, 0.1)';
+        ctx.fillRect(stageX, stageY, stageWidth, 42);
+        ctx.strokeStyle = status ? color : '#64748b';
+        ctx.lineWidth = status ? 2 : 1;
+        ctx.strokeRect(stageX, stageY, stageWidth, 42);
+        
+        ctx.fillStyle = status ? color : '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(title, stageX + 6, stageY + 10);
+        
+        ctx.fillStyle = status ? '#fff' : '#6b7280';
+        ctx.font = '5px monospace';
+        content.forEach((line, idx) => {
+          ctx.fillText(line, stageX + 6, stageY + 22 + (idx * 8));
+        });
+        
+        stageX += stageWidth + 10;
+      };
+      
+      drawTimelineStage('1. ALLOCATION', [`new Player()`, `Addr: 0x${freedObj.toString(16).toUpperCase()}`, `Size: ${objectSize} bytes`, `vtable → 0x08048000`], freedObjValid, '#3b82f6');
+      drawTimelineStage('2. FREE', [`delete ptr`, `Memory released`, `Dangling ptr: 0x${freedObj.toString(16).toUpperCase()}`, `Heap: Available`], freedObjValid, '#f59e0b');
+      drawTimelineStage('3. REUSE', [`new FakeObject()`, `Addr: 0x${newObj.toString(16).toUpperCase()}`, `${addressMatch ? 'SAME ADDRESS!' : 'Different addr'}`, `vtable → 0x${vtablePtr.toString(16).toUpperCase()}`], addressMatch && vtableHijacked, allSuccess ? '#22c55e' : '#ef4444');
+      
+      const vtableX = boxX + 20;
+      const vtableY = timelineY + timelineHeight + 15;
+      const vtableWidth = 320;
+      const vtableHeight = 120;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(vtableX, vtableY, vtableWidth, vtableHeight);
+      ctx.strokeStyle = vtableHijacked ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(vtableX, vtableY, vtableWidth, vtableHeight);
+      
+      ctx.fillStyle = vtableHijacked ? '#22c55e' : '#a855f7';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('VTABLE STRUCTURE - FUNCTION DISPATCH', vtableX + 30, vtableY + 14);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '6px monospace';
+      ctx.fillText(`Object @ 0x${newObj.toString(16).toUpperCase().padStart(8, '0')}:`, vtableX + 10, vtableY + 30);
+      ctx.fillText(`  [+0x00] vtable_ptr → 0x${vtablePtr.toString(16).toUpperCase().padStart(8, '0')}`, vtableX + 10, vtableY + 42);
+      ctx.fillText(`  [+0x04] data...`, vtableX + 10, vtableY + 54);
+      
+      ctx.fillStyle = vtableHijacked ? '#22c55e' : '#6b7280';
+      ctx.font = '6px monospace';
+      ctx.fillText(`Vtable @ 0x${vtablePtr.toString(16).toUpperCase().padStart(8, '0')}:`, vtableX + 10, vtableY + 72);
+      ctx.fillText(`  [+0x00] render() → ${vtableHijacked ? 'SHELLCODE!' : 'Normal func'}`, vtableX + 10, vtableY + 84);
+      ctx.fillText(`  [+0x04] update() → ${vtableHijacked ? 'SHELLCODE!' : 'Normal func'}`, vtableX + 10, vtableY + 96);
+      ctx.fillText(`  [+0x08] destroy() → ${vtableHijacked ? 'SHELLCODE!' : 'Normal func'}`, vtableX + 10, vtableY + 108);
+      
+      const statusX = vtableX + vtableWidth + 20;
+      const statusY = vtableY;
+      const statusWidth = 340;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(statusX, statusY, statusWidth, vtableHeight);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, statusWidth, vtableHeight);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#a855f7';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('UAF EXPLOITATION PROGRESS', statusX + 80, statusY + 14);
+      
+      const stages = [
+        { num: 1, text: `FREED_OBJ = 0x${freedObj.toString(16).toUpperCase()}`, ok: freedObjValid },
+        { num: 2, text: `NEW_OBJ = 0x${newObj.toString(16).toUpperCase()} ${addressMatch?'✓MATCH':'✗'}`, ok: newObjValid },
+        { num: 3, text: `VTABLE_PTR = 0x${vtablePtr.toString(16).toUpperCase()}`, ok: vtableHijacked },
+        { num: 4, text: `OBJECT_SIZE = ${objectSize} bytes`, ok: sizeValid },
+        { num: 5, text: `REUSE_COUNT = ${reuseCount}`, ok: reuseValid },
+        { num: 6, text: `FAKE_VTABLE = ${fakeVtable.length > 0 ? fakeVtable.substring(0, 12)+'...' : 'empty'}`, ok: fakeVtableValid },
+        { num: 7, text: `HEAP: ${heapValid ? 'fake_vtable allocated' : 'waiting...'}`, ok: heapValid }
+      ];
+      
+      let stageRowY = statusY + 30;
+      stages.forEach((stage) => {
+        ctx.fillStyle = stage.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 5px monospace';
+        ctx.fillText(`[${stage.num}]`, statusX + 8, stageRowY);
+        ctx.fillText(stage.ok ? '✓' : '✗', statusX + 22, stageRowY);
+        
+        ctx.fillStyle = stage.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '5px monospace';
+        ctx.fillText(stage.text, statusX + 32, stageRowY);
+        
+        stageRowY += 12;
+      });
+      
+      const infoX = boxX + 20;
+      const infoY = vtableY + vtableHeight + 10;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(infoX, infoY, 680, 24);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : (heapValid ? '#f59e0b' : '#6b7280');
+      ctx.lineWidth = 1;
+      ctx.strokeRect(infoX, infoY, 680, 24);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#a855f7';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('HEAP FENG SHUI - MEMORY REUSE TECHNIQUE', infoX + 10, infoY + 11);
+      
+      if (allSuccess) {
+        ctx.fillStyle = '#22c55e';
+        ctx.font = '5px monospace';
+        ctx.fillText('SUCCESS: Freed object reused → Fake vtable allocated → Old pointer calls method → CPU jumps to hijacked vtable → Code execution!', infoX + 10, infoY + 20);
+      } else {
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '5px monospace';
+        const nextStep = !freedObjValid ? 'Read FREED_OBJ (0xB7F00000)' :
+                        !newObjValid ? 'Allocate NEW_OBJ at same address (0xB7F00000)' :
+                        !vtableHijacked ? 'Set VTABLE_PTR (0xDEADBEEF)' :
+                        !sizeValid ? 'Set OBJECT_SIZE (64)' :
+                        !reuseValid ? 'Set REUSE_COUNT (1)' :
+                        !fakeVtableValid ? 'Craft FAKE_VTABLE payload (include DEADBEEF)' :
+                        !heapValid ? 'Allocate heap object "fake_vtable" (SystemMonitor > Heap View)' : 'Complete!';
+        ctx.fillText(`NEXT: ${nextStep}`, infoX + 10, infoY + 20);
+      }
+      
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#a855f7';
+      ctx.font = '7px monospace';
+      const uafTip = allSuccess
+        ? 'UAF COMPLETE: Temporal memory corruption → Dangling pointer + Heap reuse → Type confusion → Vtable hijacked → Arbitrary code execution → Modern browsers still vulnerable to UAF'
+        : 'UAF TECHNIQUE: Free object (dangling ptr) → Allocate at same address (heap feng shui) → Old pointer accesses new object (type confusion) → Fake vtable hijack → Code execution';
+      ctx.fillText(uafTip, boxX + boxWidth / 2, infoY + 36);
+      ctx.textAlign = 'left';
+      } catch (error) {
+        console.error('[GameCanvas] Level 38 render error:', error);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '12px monospace';
+        ctx.fillText('RENDER ERROR - Check console (F12)', 100, 100);
+      }
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';
