@@ -5189,13 +5189,14 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
 
     // LEVEL 33: SHELLCODE INJECTION - EXECUTABLE STACK VISUALIZATION
     if (gameState.level === 33) {
+      try {
       const stackX = 45, stackY = 25;
       
       const bufferSize = gameState.sortValue1 || 0;
       const shellcodeLen = gameState.sortValue2 || 0;
-      const bufferBase = gameState.baseAddress || '00000000';
-      const shellcodePayload = gameState.payload || '';
-      const retAddr = gameState.eip || '00000000';
+      const bufferBase = String(gameState.baseAddress || '00000000');
+      const shellcodePayload = String(gameState.payload || '');
+      const retAddr = String(gameState.eip || '00000000');
       const nxDisabled = gameState.debugDetected === false;
       const exploitSuccess = gameState.isAdmin === true;
       
@@ -5375,6 +5376,12 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         : 'NX DISABLED = Stack Executable: Allocate RWX buffer (128 bytes) → Inject shellcode payload (real: \\x31\\xc0\\x50\\x68//sh..., simulated: "SHELLCODE") → Read BUFFER_BASE from Memory Scanner → Set RET to BUFFER_BASE → Function returns → CPU executes your code';
       ctx.fillText(stackTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
       ctx.textAlign = 'left';
+      } catch (error) {
+        console.error('[GameCanvas] Level 33 render error:', error);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '12px monospace';
+        ctx.fillText('RENDER ERROR - Check console (F12)', 100, 100);
+      }
     }
 
     // HUD (Draggable Window Style)

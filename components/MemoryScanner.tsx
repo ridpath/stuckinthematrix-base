@@ -116,7 +116,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
     return mem;
   }, [currentLevel, gameState.baseAddress, gameState.isArchiveOpen, currentSideQuest]);
 
-  const getLiveValue = (addr: string) => {
+  const getLiveValue = (addr: string): number | string => {
     const target = virtualMemoryMap[addr] as any;
     if (target) {
       // Decoy value (read-only noise)
@@ -140,15 +140,16 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          const val = gameState[target.key as keyof GameState];
          if (typeof val === 'boolean') return val ? 1 : 0;
          if (typeof val === 'string') {
+           if (target.type === 'string') {
+             return val;
+           }
            if (target.type === 'pointer' || target.key === 'baseAddress' || target.key === 'esp' || target.key === 'eip' || target.key === 'pointerChainBase') {
              return parseInt(val, 16) || 0;
            }
-           console.warn(`[MemoryScanner] String value for non-pointer key: ${target.key}, returning 0`);
-           return 0;
+           return val || '';
          }
          if (typeof val === 'number') return val;
          if (typeof val === 'undefined') {
-           console.warn(`[MemoryScanner] Undefined value for key: ${target.key}, returning 0`);
            return 0;
          }
          return val as number;
