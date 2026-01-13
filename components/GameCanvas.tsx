@@ -5563,6 +5563,185 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       }
     }
 
+    if (gameState.level === 35) {
+      try {
+      const leakX = 45, leakY = 25;
+      
+      const leakedAddr = parseInt((gameState.baseAddress || 'B7E49020').replace('0x', ''), 16);
+      const printfOffset = gameState.sortValue1 || 0;
+      const libcBase = parseInt((gameState.libcBase || '00000000').replace('0x', ''), 16);
+      const systemAddr = gameState.sortValue2 || 0;
+      const binshAddr = parseInt((gameState.eip || '00000000').replace('0x', ''), 16);
+      const aslrEnabled = gameState.debugDetected === true;
+      const leakSuccess = gameState.isAdmin === true;
+      
+      const expectedPrintfOffset = 0x49020;
+      const expectedLibcBase = 0xB7E00000;
+      const expectedSystemAddr = expectedLibcBase + 0x40190;
+      const expectedBinshAddr = expectedLibcBase + 0x160A24;
+      
+      const leakedOk = leakedAddr === 0xB7E49020;
+      const printfOffsetOk = printfOffset === expectedPrintfOffset;
+      const libcBaseOk = libcBase === expectedLibcBase;
+      const systemOk = systemAddr === expectedSystemAddr;
+      const binshOk = binshAddr === expectedBinshAddr;
+      const allSuccess = leakedOk && printfOffsetOk && libcBaseOk && systemOk && binshOk && aslrEnabled && leakSuccess;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ ASLR BYPASSED - INFO LEAK SUCCESSFUL - LIBC BASE CALCULATED ]' : '[ ASLR ENABLED - FORMAT STRING LEAK DETECTED - CALCULATE BASE ADDRESS ]',
+        400,
+        leakY - 3
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 720, boxHeight = 280;
+      const boxX = leakX, boxY = leakY;
+      
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(245, 158, 11, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('ASLR BYPASS - FORMAT STRING INFO LEAK - ADDRESS CALCULATION', boxX + 140, boxY + 15);
+      
+      const formatX = boxX + 20;
+      const formatY = boxY + 40;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(formatX, formatY, 320, 140);
+      ctx.strokeStyle = leakedOk ? '#22c55e' : '#f59e0b';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(formatX, formatY, 320, 140);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('FORMAT STRING VULNERABILITY - MEMORY LEAK', formatX + 25, formatY + 14);
+      
+      ctx.fillStyle = '#ef4444';
+      ctx.font = '7px monospace';
+      ctx.fillText('VULNERABLE CODE:', formatX + 10, formatY + 32);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('void log_msg(char* input) {', formatX + 10, formatY + 44);
+      ctx.fillText('    printf(input);  // NO FORMAT SPECIFIER!', formatX + 10, formatY + 56);
+      ctx.fillText('}', formatX + 10, formatY + 68);
+      
+      ctx.fillStyle = '#3b82f6';
+      ctx.font = '7px monospace';
+      ctx.fillText('EXPLOIT PAYLOAD:', formatX + 10, formatY + 86);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('"%p.%p.%p.%p.%p.%p" → Leak stack pointers', formatX + 10, formatY + 98);
+      
+      ctx.fillStyle = leakedOk ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('LEAKED OUTPUT:', formatX + 10, formatY + 116);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(`0xbffff7a8.0x08048520.0x${leakedAddr.toString(16).toUpperCase()}.0xbffff7c4`, formatX + 10, formatY + 128);
+      
+      const calcX = formatX + 330;
+      const calcY = formatY;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(calcX, calcY, 340, 220);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(calcX, calcY, 340, 220);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('ADDRESS CALCULATION ENGINE', calcX + 70, calcY + 14);
+      
+      const stages = [
+        { num: 1, text: `LEAKED_ADDR = 0x${leakedAddr.toString(16).toUpperCase()}`, ok: leakedOk },
+        { num: 2, text: `PRINTF_OFFSET = 0x${printfOffset.toString(16).toUpperCase()} (${printfOffset})`, ok: printfOffsetOk },
+        { num: 3, text: `LIBC_BASE = LEAKED - OFFSET`, calc: `0x${leakedAddr.toString(16).toUpperCase()} - 0x${printfOffset.toString(16).toUpperCase()} = 0x${libcBase.toString(16).toUpperCase()}`, ok: libcBaseOk },
+        { num: 4, text: `SYSTEM() = BASE + 0x40190`, calc: `0x${libcBase.toString(16).toUpperCase()} + 0x40190 = ${systemAddr}`, ok: systemOk },
+        { num: 5, text: `/bin/sh = BASE + 0x160A24`, calc: `0x${libcBase.toString(16).toUpperCase()} + 0x160A24 = 0x${binshAddr.toString(16).toUpperCase()}`, ok: binshOk },
+        { num: 6, text: `ASLR=${aslrEnabled ? 'ON' : 'OFF'} SUCCESS=${leakSuccess ? 'YES' : 'NO'}`, ok: leakSuccess }
+      ];
+      
+      let stageY = calcY + 35;
+      stages.forEach((stage) => {
+        ctx.fillStyle = stage.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`[${stage.num}]`, calcX + 8, stageY);
+        ctx.fillText(stage.ok ? '✓' : '✗', calcX + 25, stageY);
+        
+        ctx.fillStyle = stage.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(stage.text, calcX + 38, stageY);
+        
+        if (stage.calc) {
+          ctx.fillStyle = '#3b82f6';
+          ctx.font = '5px monospace';
+          ctx.fillText(stage.calc, calcX + 45, stageY + 10);
+          stageY += 20;
+        } else {
+          stageY += 32;
+        }
+      });
+      
+      const memMapX = boxX + 20;
+      const memMapY = formatY + 150;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(memMapX, memMapY, 680, 56);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : (libcBaseOk ? '#f59e0b' : '#6b7280');
+      ctx.lineWidth = 1;
+      ctx.strokeRect(memMapX, memMapY, 680, 56);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('LIBC.SO MEMORY MAP - ASLR RANDOMIZED (RELATIVE OFFSETS CONSTANT)', memMapX + 10, memMapY + 15);
+      
+      const memLayout = `[BASE=0x${libcBase.toString(16).toUpperCase()}] → [printf@+0x49020] → [system@+0x40190] → [/bin/sh@+0x160A24] → [Randomized per-process]`;
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '6px monospace';
+      ctx.fillText(memLayout, memMapX + 10, memMapY + 30);
+      
+      if (allSuccess) {
+        ctx.fillStyle = '#22c55e';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('LEAK SUCCESS: Base calculated → system() and /bin/sh located → Ready for ret2libc chain (Level 34)', memMapX + 15, memMapY + 46);
+      } else if (libcBaseOk) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('Base calculated - Continue: Calculate system() and /bin/sh addresses using known offsets', memMapX + 40, memMapY + 46);
+      } else {
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        const nextTarget = !printfOffsetOk ? 'Set PRINTF_OFFSET (299040 decimal / 0x49020 hex)' :
+                          !libcBaseOk ? 'Calculate LIBC_BASE (LEAKED_ADDR - PRINTF_OFFSET = 0xB7E00000)' :
+                          !systemOk ? 'Calculate SYSTEM_ADDR (LIBC_BASE + 0x40190 = 3085173136 decimal)' :
+                          !binshOk ? 'Calculate BINSH_ADDR (LIBC_BASE + 0x160A24 = 0xB7F60A24 hex)' : 'Verify all stages';
+        ctx.fillText(`NEXT: ${nextTarget}`, memMapX + 10, memMapY + 46);
+      }
+      
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = '7px monospace';
+      const leakTip = allSuccess
+        ? 'ASLR BYPASS: Format string leak → Read printf address → Subtract known offset → Calculate libc base → Derive all function addresses → Exploit succeeds despite randomization'
+        : 'INFO LEAK: ASLR randomizes addresses but not offsets → Leak one address (printf) → Calculate base → Find all functions → Modern exploits combine leak+ROP to defeat ASLR+NX';
+      ctx.fillText(leakTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+      } catch (error) {
+        console.error('[GameCanvas] Level 35 render error:', error);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '12px monospace';
+        ctx.fillText('RENDER ERROR - Check console (F12)', 100, 100);
+      }
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';
