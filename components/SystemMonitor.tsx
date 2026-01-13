@@ -300,9 +300,9 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
       if (gameState.level === 33) {
         const bufferSize = gameState.sortValue1 || 0;
         const shellcodeLen = gameState.sortValue2 || 0;
-        const bufferBase = gameState.baseAddress || '00000000';
-        const shellcodePayload = gameState.payload || '';
-        const retAddr = gameState.eip || '00000000';
+        const bufferBase = String(gameState.baseAddress || '00000000');
+        const shellcodePayload = String(gameState.payload || '');
+        const retAddr = String(gameState.eip || '00000000');
         
         return (
           <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">

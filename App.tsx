@@ -403,6 +403,60 @@ const App: React.FC = () => {
   }, [gameState.level, currentLevel, showIntro, showBriefing, isBreaching, isAscended, gameState.agentInterdictionActive, gameState.isGameOver, gameState.bsodActive]);
 
   useEffect(() => {
+    const handleLevelJump = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key === 'L') {
+        e.preventDefault();
+        const levelInput = prompt('Jump to level (1-33):');
+        if (levelInput) {
+          const targetLevel = parseInt(levelInput, 10);
+          if (targetLevel >= 1 && targetLevel <= 33) {
+            const targetLvl = CURRICULUM.find(l => l.id === targetLevel);
+            if (targetLvl) {
+              setShowIntro(false);
+              setShowBriefing(false);
+              setIsBreaching(false);
+              const newBase = (0x400000 + Math.floor(Math.random() * 0xFFFFF)).toString(16).toLowerCase();
+              setGameState(prev => ({
+                ...prev,
+                level: targetLevel,
+                sortValue1: 0,
+                sortValue2: 0,
+                sortValue3: 0,
+                doorLocked: true,
+                mutexLocked: true,
+                isAdmin: false,
+                score: 0,
+                ...targetLvl.initialState,
+                health: targetLvl.initialState?.health ?? 100,
+                playerX: 50,
+                playerY: 200,
+                baseAddress: targetLvl.initialState?.baseAddress ?? newBase,
+                platforms: targetLvl.platforms || [],
+                hazards: targetLvl.hazards || [],
+                attemptHistory: {
+                  scannedAddresses: [],
+                  modifiedKeys: [],
+                  incorrectAttempts: 0,
+                  hintsUsed: 0
+                },
+                levelStartTime: Date.now(),
+                levelSolveTime: 0,
+                perfectRun: true,
+                isGameOver: false,
+                bsodActive: false,
+                agentInterdictionActive: false
+              }));
+              console.log(`[LEVEL JUMP] Jumped to level ${targetLevel}: ${targetLvl.title}`);
+            }
+          }
+        }
+      }
+    };
+    window.addEventListener('keydown', handleLevelJump);
+    return () => window.removeEventListener('keydown', handleLevelJump);
+  }, []);
+
+  useEffect(() => {
     if (isBreaching) {
        synth.playSuccess(); // Audio Feedback on Level Complete
        const t = setTimeout(() => {
@@ -416,7 +470,7 @@ const App: React.FC = () => {
               return { ...prev, isGameOver: true };
             }
             
-            const newBase = (0x400000 + Math.floor(Math.random() * 0xFFFFF)).toString(16).toUpperCase();
+            const newBase = (0x400000 + Math.floor(Math.random() * 0xFFFFF)).toString(16).toLowerCase();
             return {
               ...prev,
               level: nextLvlId,

@@ -5262,7 +5262,8 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         
         ctx.fillStyle = status ? '#22c55e' : '#94a3b8';
         ctx.font = 'bold 7px monospace';
-        const displayValue = value.length > 28 ? value.substring(0, 28) + '...' : value;
+        const safeValue = String(value || '');
+        const displayValue = safeValue.length > 28 ? safeValue.substring(0, 28) + '...' : safeValue;
         ctx.fillText(`${displayValue}`, x + 6, y + 33);
         
         ctx.fillStyle = status ? '#22c55e' : (isCritical ? '#ef4444' : '#6b7280');
@@ -5276,8 +5277,8 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         }
       };
       
-      drawMemorySlot(stackMapX, stackMapY, 'SAVED_RET_ADDR (EIP Target)', 'Offset +76 (0x4C)', retOk ? `0x${retAddr.toUpperCase()}` : `0x${retAddr}`, '4 bytes', retOk, true);
-      drawMemorySlot(stackMapX, stackMapY + slotHeight + slotGap, 'SHELLCODE_BUFFER (RWX)', `Base: 0x${bufferBase.toUpperCase()}`, payloadOk ? `"${shellcodePayload}"` : '(empty)', `${bufferSize} bytes`, bufferOk && payloadOk, false, true);
+      drawMemorySlot(stackMapX, stackMapY, 'SAVED_RET_ADDR (EIP Target)', 'Offset +76 (0x4C)', retOk ? `0x${String(retAddr || '00000000').toUpperCase()}` : `0x${retAddr || '00000000'}`, '4 bytes', retOk, true);
+      drawMemorySlot(stackMapX, stackMapY + slotHeight + slotGap, 'SHELLCODE_BUFFER (RWX)', `Base: 0x${String(bufferBase || '00000000').toUpperCase()}`, payloadOk ? `"${shellcodePayload}"` : '(empty)', `${bufferSize} bytes`, bufferOk && payloadOk, false, true);
       drawMemorySlot(stackMapX, stackMapY + (slotHeight + slotGap) * 2, 'BUFFER_ALLOCATION', 'Stack frame start', `${bufferSize} bytes`, `${bufferSize}B`, bufferOk, false);
       
       ctx.fillStyle = '#6b7280';
@@ -5299,11 +5300,12 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.font = 'bold 8px monospace';
       ctx.fillText('SHELLCODE EXECUTION PANEL', calcX + 30, calcY + 14);
       
+      const safeBufferBase = String(bufferBase || '00000000');
       const stages = [
         { num: 1, text: 'BUFFER_SIZE = 128', val: bufferSize, expected: 128, ok: bufferOk },
         { num: 2, text: 'SHELLCODE_LENGTH = 9', val: shellcodeLen, expected: 9, ok: lengthOk },
         { num: 3, text: 'PAYLOAD = "SHELLCODE"', val: payloadOk ? 'PRESENT' : 'MISSING', expected: 'PRESENT', ok: payloadOk },
-        { num: 4, text: `BASE = 0x${bufferBase.toUpperCase().substring(0,8)}`, val: bufferBase !== '00000000' ? 'ASLR' : 'NULL', expected: 'ASLR', ok: bufferBase !== '00000000' },
+        { num: 4, text: `BASE = 0x${safeBufferBase.toUpperCase().substring(0,8)}`, val: bufferBase !== '00000000' ? 'ASLR' : 'NULL', expected: 'ASLR', ok: bufferBase !== '00000000' },
         { num: 5, text: 'RET = BUFFER_BASE', val: retOk ? 'MATCH' : 'MISMATCH', expected: 'MATCH', ok: retOk },
         { num: 6, text: 'NX_DISABLED check', val: nxDisabled ? 'TRUE' : 'FALSE', expected: 'TRUE', ok: nxDisabled },
         { num: 7, text: 'EXPLOIT_SUCCESS', val: exploitSuccess ? 'TRUE' : 'FALSE', expected: 'TRUE', ok: exploitSuccess }
@@ -5361,7 +5363,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         const nextTarget = !bufferOk ? 'Set BUFFER_SIZE=128' :
                           !lengthOk ? 'Set SHELLCODE_LENGTH=9' :
                           !payloadOk ? 'Inject SHELLCODE_PAYLOAD="SHELLCODE"' :
-                          !retOk ? `Set RETURN_ADDR=${bufferBase} (match BUFFER_BASE)` : 'Verify stages';
+                          !retOk ? `Set RETURN_ADDR=${bufferBase || '00000000'} (match BUFFER_BASE)` : 'Verify stages';
         ctx.fillText(`NEXT STAGE: ${nextTarget}`, execStatusX + 10, execStatusY + 44);
       }
       
