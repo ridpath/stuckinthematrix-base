@@ -14,6 +14,13 @@ export const level35: Level = {
     const binshAddrValid = s.eip === 'B7F60A24' || s.eip === '0xB7F60A24';
     const aslrEnabled = s.debugDetected === true;
     const leakSuccess = s.isAdmin === true;
+    console.log('[LEVEL 35 DEBUG] baseAddress:', s.baseAddress, '| leakedValid:', leakedValid);
+    console.log('[LEVEL 35 DEBUG] sortValue1:', s.sortValue1, '(expect 299040) | printfOffsetValid:', printfOffsetValid);
+    console.log('[LEVEL 35 DEBUG] libcBase:', s.libcBase, '| libcBaseValid:', libcBaseValid);
+    console.log('[LEVEL 35 DEBUG] sortValue2:', s.sortValue2, '(expect 3085173136) | systemAddrValid:', systemAddrValid);
+    console.log('[LEVEL 35 DEBUG] eip:', s.eip, '| binshAddrValid:', binshAddrValid);
+    console.log('[LEVEL 35 DEBUG] debugDetected:', s.debugDetected, '| isAdmin:', s.isAdmin);
+    console.log('[LEVEL 35 DEBUG] Final result:', leakedValid && printfOffsetValid && libcBaseValid && systemAddrValid && binshAddrValid && aslrEnabled && leakSuccess);
     return leakedValid && printfOffsetValid && libcBaseValid && systemAddrValid && binshAddrValid && aslrEnabled && leakSuccess;
   },
   hint: "Seven-stage ASLR bypass via format string info leak. Stage 1: Read LEAKED_ADDR (baseAddress, simulated format string leak, printf actual address: 0xB7E49020). Stage 2: Set PRINTF_OFFSET (sortValue1 decimal, known offset of printf in libc.so, value: 299040 / 0x49020). Stage 3: Calculate LIBC_BASE = LEAKED_ADDR - PRINTF_OFFSET (libcBase pointer, 0xB7E49020 - 0x49020 = 0xB7E00000). Stage 4: Calculate SYSTEM_ADDR = LIBC_BASE + 0x40190 (sortValue2 decimal, system() function, result: 3085173136). Stage 5: Calculate BINSH_ADDR = LIBC_BASE + 0x160A24 (eip pointer hex, '/bin/sh' string, result: 0xB7F60A24). Stage 6: Verify ASLR_ENABLED=true (debugDetected, auto-set). Stage 7: Verify LEAK_SUCCESS=true (isAdmin, auto-triggers when all calculations correct). Real exploit: printf(user_input) with %p tokens → Leak libc pointer from stack → Calculate base → Combine with ret2libc. Use Memory Scanner to read LEAKED_ADDR, then calculate offsets using ExploitWorkshop/MemoryScanner. Formula: BASE = LEAKED - OFFSET, TARGET = BASE + TARGET_OFFSET.",
