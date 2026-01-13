@@ -3393,6 +3393,451 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    if (gameState.level === 25) {
+      const bofX = 50, bofY = 30;
+      
+      const canaryIntact = gameState.sortValue1 === 1;
+      const retCorrupted = gameState.sortValue2 === 1;
+      const overflowOffset = gameState.sortValue3 || 0;
+      const eipValue = gameState.esp || 0x00401020;
+      const bufferSize = gameState.health || 16;
+      const crashed = gameState.score || 0;
+      const allSuccess = !canaryIntact && retCorrupted && overflowOffset >= 20 && eipValue === 0x41414141;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ BUFFER OVERFLOW EXPLOITED - EIP CONTROL ACHIEVED ]' : '[ VULNERABLE FUNCTION: ProcessInput() - STACK BUFFER OVERFLOW ]',
+        400,
+        bofY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 720, boxHeight = 280;
+      const boxX = bofX, boxY = bofY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('STACK BUFFER OVERFLOW EXPLOITATION - ProcessInput() @ 0x00401000', boxX + 8, boxY + 13);
+      
+      // Stack visualization (vertical)
+      const stackX = boxX + 20;
+      const stackY = boxY + 40;
+      const stackWidth = 200;
+      const cellHeight = 28;
+      
+      const drawStackCell = (y: number, label: string, desc: string, size: number, corrupted: boolean, highlight: boolean) => {
+        const color = corrupted ? '#ef4444' : (highlight ? '#22c55e' : '#6b7280');
+        
+        ctx.fillStyle = corrupted ? 'rgba(239, 68, 68, 0.15)' : (highlight ? 'rgba(34, 197, 94, 0.1)' : 'rgba(107, 116, 128, 0.05)');
+        ctx.fillRect(stackX, y, stackWidth, cellHeight);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(stackX, y, stackWidth, cellHeight);
+        
+        ctx.fillStyle = color;
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(label, stackX + 8, y + 12);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '7px monospace';
+        ctx.fillText(desc, stackX + 8, y + 23);
+        
+        ctx.fillStyle = color;
+        ctx.font = '7px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`[${size}B]`, stackX + stackWidth - 8, y + 12);
+        ctx.textAlign = 'left';
+      };
+      
+      let cellY = stackY;
+      
+      // High address (top of visual)
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      ctx.fillText('← High Address', stackX + stackWidth + 10, cellY + 10);
+      
+      drawStackCell(cellY, 'RETURN ADDR (EIP)', `Target @ offset +24 | Value: 0x${eipValue.toString(16).toUpperCase().padStart(8, '0')}`, 4, retCorrupted, eipValue === 0x41414141);
+      cellY += cellHeight + 2;
+      
+      drawStackCell(cellY, 'SAVED EBP', `Saved Base Pointer @ offset +20`, 4, overflowOffset >= 20, false);
+      cellY += cellHeight + 2;
+      
+      drawStackCell(cellY, 'STACK CANARY', `Guard: 0xDEADBEEF @ offset +16 | Status: ${canaryIntact ? 'INTACT ✓' : 'CORRUPTED ✗'}`, 4, !canaryIntact, false);
+      cellY += cellHeight + 2;
+      
+      const bufferCorrupted = overflowOffset > 0;
+      drawStackCell(cellY, `BUFFER[${bufferSize}]`, `Local buffer @ offset +0 | Overflow: ${overflowOffset} bytes written`, bufferSize, bufferCorrupted, bufferCorrupted);
+      cellY += cellHeight + 2;
+      
+      drawStackCell(cellY, 'LOCAL VARS', 'Function local variables', 8, false, false);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '7px monospace';
+      ctx.fillText('← Low Address', stackX + stackWidth + 10, cellY + cellHeight);
+      
+      // Overflow visualization (horizontal arrow)
+      const arrowX = stackX + stackWidth + 70;
+      const arrowY = stackY + (cellHeight + 2) * 3 + cellHeight / 2;
+      
+      if (overflowOffset > 0) {
+        const arrowLength = Math.min(overflowOffset * 8, 280);
+        ctx.strokeStyle = overflowOffset >= 24 ? '#22c55e' : '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(arrowX, arrowY);
+        ctx.lineTo(arrowX + arrowLength, arrowY);
+        ctx.stroke();
+        
+        // Arrow head
+        ctx.beginPath();
+        ctx.moveTo(arrowX + arrowLength, arrowY);
+        ctx.lineTo(arrowX + arrowLength - 8, arrowY - 5);
+        ctx.lineTo(arrowX + arrowLength - 8, arrowY + 5);
+        ctx.closePath();
+        ctx.fill();
+        
+        ctx.fillStyle = overflowOffset >= 24 ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(`OVERFLOW → ${overflowOffset} bytes`, arrowX + 10, arrowY - 8);
+      }
+      
+      // Exploit info panel
+      const infoX = stackX + stackWidth + 75;
+      const infoY = stackY;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(infoX, infoY, 280, 210);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(infoX, infoY, 280, 210);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('EXPLOITATION STATUS', infoX + 10, infoY + 15);
+      
+      const drawStatus = (y: number, label: string, status: boolean, value: string) => {
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText(label, infoX + 10, y);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(status ? '✓' : '✗', infoX + 200, y);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '7px monospace';
+        ctx.fillText(value, infoX + 215, y);
+      };
+      
+      drawStatus(infoY + 35, 'Buffer Size:', true, `${bufferSize}B`);
+      drawStatus(infoY + 50, 'Overflow Offset:', overflowOffset >= 20, `${overflowOffset}B`);
+      drawStatus(infoY + 65, 'Canary Corrupted:', !canaryIntact, canaryIntact ? 'Intact' : 'Bypass');
+      drawStatus(infoY + 80, 'EBP Overwritten:', overflowOffset >= 20, overflowOffset >= 20 ? 'Yes' : 'No');
+      drawStatus(infoY + 95, 'RET Hijacked:', retCorrupted, retCorrupted ? 'Yes' : 'No');
+      drawStatus(infoY + 110, 'EIP Control:', eipValue === 0x41414141, `0x${eipValue.toString(16).toUpperCase()}`);
+      drawStatus(infoY + 125, 'Total Crashes:', crashed > 0, `${crashed}`);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('EXPLOIT OFFSET CALCULATION:', infoX + 10, infoY + 150);
+      
+      ctx.font = '7px monospace';
+      let offsetY = infoY + 163;
+      ctx.fillText('Buffer[16] @ +0', infoX + 15, offsetY);
+      offsetY += 12;
+      ctx.fillText('+ Canary[4] @ +16', infoX + 15, offsetY);
+      offsetY += 12;
+      ctx.fillText('+ EBP[4] @ +20', infoX + 15, offsetY);
+      offsetY += 12;
+      ctx.fillStyle = '#22c55e';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('= RET[4] @ +24 ← TARGET', infoX + 15, offsetY);
+      
+      // Bottom tip
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = '7px monospace';
+      const bofTip = allSuccess
+        ? 'Exploitation complete → EIP hijacked to 0x41414141 → Control flow redirected → Process owned'
+        : 'Use Fuzzing Chaos Engine to find crash offset → Set OVERFLOW_OFFSET≥20 → Set EIP_VALUE=0x41414141 (1094795585 decimal) → Bypass canary';
+      ctx.fillText(bofTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+    }
+
+    if (gameState.level === 26) {
+      const rdtscX = 60, rdtscY = 30;
+      
+      const tscStart = gameState.health || 1234567890;
+      const cpuCycles = gameState.sortValue1 || 150000;
+      const threshold = gameState.sortValue2 || 1000;
+      const debugDetected = gameState.debugDetected === true;
+      const adminAccess = gameState.isAdmin === true;
+      const timingValid = cpuCycles < threshold;
+      const allSuccess = timingValid && !debugDetected && adminAccess;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ RDTSC TIMING VALIDATION BYPASSED - ADMIN ACCESS GRANTED ]' : '[ RDTSC ANTI-DEBUG ACTIVE - TIMING ANOMALY DETECTED ]',
+        400,
+        rdtscY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 710, boxHeight = 270;
+      const boxX = rdtscX, boxY = rdtscY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('RDTSC TIMING VALIDATION - x86 INSTRUCTION 0x0F31', boxX + 8, boxY + 13);
+      
+      // CPU cycle visualization (horizontal timeline)
+      const timelineX = boxX + 25;
+      const timelineY = boxY + 50;
+      const timelineWidth = 500;
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('CPU CYCLE TIMELINE', timelineX, timelineY - 10);
+      
+      // Timeline track
+      ctx.strokeStyle = '#374151';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(timelineX, timelineY);
+      ctx.lineTo(timelineX + timelineWidth, timelineY);
+      ctx.stroke();
+      
+      // TSC_START marker
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath();
+      ctx.arc(timelineX, timelineY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '7px monospace';
+      ctx.fillText('RDTSC', timelineX - 12, timelineY - 12);
+      ctx.fillText('(START)', timelineX - 14, timelineY - 3);
+      
+      // Critical code execution (middle section)
+      const codeWidth = 120;
+      const codeX = timelineX + 100;
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.2)';
+      ctx.fillRect(codeX, timelineY - 15, codeWidth, 30);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(codeX, timelineY - 15, codeWidth, 30);
+      ctx.fillStyle = '#60a5fa';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('CRITICAL CODE', codeX + 10, timelineY - 3);
+      ctx.fillText('(Auth Routine)', codeX + 10, timelineY + 7);
+      
+      // TSC_END marker + delta calculation
+      const normalEndX = timelineX + 250;
+      const debuggerEndX = timelineX + Math.min(480, (cpuCycles / 1000) * 5 + 250);
+      const actualEndX = debugDetected ? debuggerEndX : normalEndX;
+      
+      if (cpuCycles >= threshold) {
+        // Draw debugger pause zone
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.15)';
+        ctx.fillRect(normalEndX, timelineY - 20, debuggerEndX - normalEndX, 40);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.strokeRect(normalEndX, timelineY - 20, debuggerEndX - normalEndX, 40);
+        ctx.setLineDash([]);
+        
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('DEBUGGER PAUSE', normalEndX + 20, timelineY - 8);
+        ctx.fillText(`+${(cpuCycles - threshold).toLocaleString()} cycles`, normalEndX + 20, timelineY + 2);
+      }
+      
+      ctx.fillStyle = timingValid ? '#22c55e' : '#ef4444';
+      ctx.beginPath();
+      ctx.arc(actualEndX, timelineY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '7px monospace';
+      ctx.fillText('RDTSC', actualEndX - 12, timelineY + 20);
+      ctx.fillText('(END)', actualEndX - 10, timelineY + 28);
+      
+      // Delta arrow
+      ctx.strokeStyle = timingValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(timelineX + 10, timelineY + 45);
+      ctx.lineTo(actualEndX - 10, timelineY + 45);
+      ctx.stroke();
+      
+      // Arrow heads
+      ctx.beginPath();
+      ctx.moveTo(timelineX + 10, timelineY + 45);
+      ctx.lineTo(timelineX + 18, timelineY + 42);
+      ctx.lineTo(timelineX + 18, timelineY + 48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(actualEndX - 10, timelineY + 45);
+      ctx.lineTo(actualEndX - 18, timelineY + 42);
+      ctx.lineTo(actualEndX - 18, timelineY + 48);
+      ctx.closePath();
+      ctx.fill();
+      
+      ctx.fillStyle = timingValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 8px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Δ = ${cpuCycles.toLocaleString()} cycles`, (timelineX + actualEndX) / 2, timelineY + 42);
+      ctx.textAlign = 'left';
+      
+      // Assembly code panel
+      const asmX = boxX + 550;
+      const asmY = boxY + 35;
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(asmX, asmY, 140, 150);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(asmX, asmY, 140, 150);
+      
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('x86 ASSEMBLY', asmX + 8, asmY + 12);
+      
+      const asmLines = [
+        { addr: '0x401000', op: '0F 31', asm: 'rdtsc', comment: '; Read TSC' },
+        { addr: '0x401002', op: '89 45 F8', asm: 'mov [ebp-8],eax', comment: '; Store start' },
+        { addr: '0x401005', op: 'E8 20 00', asm: 'call AuthFunc', comment: '; Critical' },
+        { addr: '0x40100A', op: '0F 31', asm: 'rdtsc', comment: '; Read TSC' },
+        { addr: '0x40100C', op: '2B 45 F8', asm: 'sub eax,[ebp-8]', comment: '; Delta' },
+        { addr: '0x40100F', op: '3D E8 03', asm: 'cmp eax,3E8h', comment: '; Check' },
+        { addr: '0x401014', op: '7F 0A', asm: 'jg debug_trap', comment: '; Jump if >' }
+      ];
+      
+      let asmLineY = asmY + 25;
+      ctx.font = '6px monospace';
+      asmLines.forEach((line, i) => {
+        const isRdtsc = line.op === '0F 31';
+        const isCmp = line.op === '3D E8 03';
+        
+        ctx.fillStyle = '#475569';
+        ctx.fillText(line.addr, asmX + 5, asmLineY);
+        
+        ctx.fillStyle = isRdtsc ? '#3b82f6' : (isCmp ? '#ef4444' : '#64748b');
+        ctx.fillText(line.op, asmX + 50, asmLineY);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(line.asm, asmX + 5, asmLineY + 8);
+        
+        ctx.fillStyle = '#52525b';
+        ctx.font = '5px monospace';
+        ctx.fillText(line.comment, asmX + 70, asmLineY + 8);
+        ctx.font = '6px monospace';
+        
+        asmLineY += 17;
+      });
+      
+      // Validation status panel
+      const statusX = boxX + 25;
+      const statusY = boxY + 130;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(statusX, statusY, 510, 125);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 510, 125);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('TIMING VALIDATION STATUS', statusX + 10, statusY + 15);
+      
+      const drawValidation = (y: number, label: string, value: string, status: boolean, critical?: boolean) => {
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText(label, statusX + 15, y);
+        
+        ctx.fillStyle = critical ? (status ? '#ef4444' : '#22c55e') : (status ? '#22c55e' : '#ef4444');
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(status ? '✓' : '✗', statusX + 180, y);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '7px monospace';
+        ctx.fillText(value, statusX + 200, y);
+      };
+      
+      drawValidation(statusY + 35, 'TSC_START (Initial):', tscStart.toLocaleString(), tscStart >= 0);
+      drawValidation(statusY + 52, 'CPU_CYCLES (Delta):', `${cpuCycles.toLocaleString()} / ${threshold}`, cpuCycles < threshold);
+      drawValidation(statusY + 69, 'THRESHOLD_VALUE:', `${threshold} cycles`, threshold === 1000);
+      drawValidation(statusY + 86, 'DEBUG_DETECTED:', debugDetected ? 'TRUE (FAIL)' : 'FALSE (PASS)', !debugDetected);
+      drawValidation(statusY + 103, 'ADMIN_ACCESS:', adminAccess ? 'GRANTED ✓' : 'DENIED ✗', adminAccess);
+      
+      // Timing analysis
+      ctx.fillStyle = '#6b7280';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('TIMING ANALYSIS:', statusX + 270, statusY + 35);
+      
+      ctx.font = '7px monospace';
+      let analysisY = statusY + 50;
+      
+      if (cpuCycles < 500) {
+        ctx.fillStyle = '#22c55e';
+        ctx.fillText('• Normal execution (<500 cycles)', statusX + 275, analysisY);
+        analysisY += 12;
+        ctx.fillText('• No debugger detected', statusX + 275, analysisY);
+      } else if (cpuCycles < threshold) {
+        ctx.fillStyle = '#eab308';
+        ctx.fillText('• Slightly elevated timing', statusX + 275, analysisY);
+        analysisY += 12;
+        ctx.fillText('• Within acceptable threshold', statusX + 275, analysisY);
+      } else if (cpuCycles < 10000) {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillText('• Moderate timing anomaly', statusX + 275, analysisY);
+        analysisY += 12;
+        ctx.fillText('• Debugger likely present', statusX + 275, analysisY);
+      } else {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillText('• CRITICAL: Massive delay detected', statusX + 275, analysisY);
+        analysisY += 12;
+        ctx.fillText(`• ${Math.floor(cpuCycles / threshold)}x over threshold`, statusX + 275, analysisY);
+        analysisY += 12;
+        ctx.fillText('• Debugger breakpoint confirmed', statusX + 275, analysisY);
+      }
+      
+      // Bottom tip
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = '7px monospace';
+      const rdtscTip = allSuccess
+        ? 'Timing validation bypassed → CPU_CYCLES under threshold → Debug flags cleared → Admin access granted'
+        : 'RDTSC detects debugger via timing → Set CPU_CYCLES<1000 → THRESHOLD=1000 → DEBUG_DETECTED=0 → ADMIN_ACCESS=1';
+      ctx.fillText(rdtscTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

@@ -565,12 +565,126 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
               </div>
             )}
             
-            {![14, 21, 22, 23, 24].includes(gameState.level) && (
+            {gameState.level === 25 && (
+              <div className="space-y-3">
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">Buffer Overflow Exploitation</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">Buffer Size</span>
+                      <span className="text-white">{gameState.health || 16} bytes</span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">Overflow Offset</span>
+                      <span className={gameState.sortValue3 >= 20 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue3 || 0} / 24 bytes {gameState.sortValue3 >= 24 ? '(RET reached)' : ''}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">Stack Canary @ +16</span>
+                      <span className={gameState.sortValue1 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue1 === 1 ? '✓ INTACT (0xDEADBEEF)' : '✗ CORRUPTED'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">Saved EBP @ +20</span>
+                      <span className={gameState.sortValue3 >= 20 ? 'text-red-500' : 'text-green-500'}>
+                        {gameState.sortValue3 >= 20 ? '✗ OVERWRITTEN' : '✓ Intact'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">Return Addr @ +24 (EIP)</span>
+                      <span className={gameState.sortValue2 === 1 ? 'text-red-500' : 'text-green-500'}>
+                        {gameState.sortValue2 === 1 ? '✗ HIJACKED' : '✓ Original'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">EIP Control Value</span>
+                      <span className={gameState.esp === 0x41414141 ? 'text-green-500 font-bold' : 'text-zinc-500'}>
+                        0x{(gameState.esp || 0x00401020).toString(16).toUpperCase().padStart(8, '0')}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Total Crashes</span>
+                      <span className={gameState.score > 0 ? 'text-red-500' : 'text-zinc-500'}>
+                        {gameState.score || 0}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-3 bg-red-900/10 border border-red-900/30 rounded">
+                  <div className="text-[9px] text-red-500 font-bold mb-2">EXPLOITATION FORMULA</div>
+                  <div className="text-[8px] font-mono text-zinc-400 space-y-1">
+                    <div>payload = buffer_padding[16]</div>
+                    <div>        + canary_bypass[4]</div>
+                    <div>        + saved_ebp[4]</div>
+                    <div>        + new_eip[4]  ← 0x41414141</div>
+                    <div className="mt-2 text-zinc-500">Total: 28 bytes to full control</div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic">
+                  Use Fuzzing Chaos Engine to discover precise offset. Target: offset 24-27 for EIP overwrite.
+                </div>
+              </div>
+            )}
+            
+            {gameState.level === 26 && (
+              <div className="space-y-3">
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">RDTSC Timing Validation</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">TSC_START (Timestamp)</span>
+                      <span className="text-white">{(gameState.health || 1234567890).toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">CPU_CYCLES (Delta)</span>
+                      <span className={gameState.sortValue1 < 1000 ? 'text-green-500' : 'text-red-500'}>
+                        {(gameState.sortValue1 || 150000).toLocaleString()} / 1000 {gameState.sortValue1 < 1000 ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">THRESHOLD_VALUE</span>
+                      <span className={gameState.sortValue2 === 1000 ? 'text-green-500' : 'text-yellow-500'}>
+                        {gameState.sortValue2 || 1000} cycles {gameState.sortValue2 === 1000 ? '✓' : '⚠'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">DEBUG_DETECTED</span>
+                      <span className={!gameState.debugDetected ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.debugDetected ? 'TRUE (DETECTED)' : 'FALSE (BYPASS)'} {!gameState.debugDetected ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">ADMIN_ACCESS</span>
+                      <span className={gameState.isAdmin ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.isAdmin ? 'GRANTED ✓' : 'DENIED ✗'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-3 bg-blue-900/10 border border-blue-900/30 rounded">
+                  <div className="text-[9px] text-blue-500 font-bold mb-2">RDTSC BYPASS FORMULA</div>
+                  <div className="text-[8px] font-mono text-zinc-400 space-y-1">
+                    <div>1. Set CPU_CYCLES &lt; 1000 (avoid detection)</div>
+                    <div>2. Keep THRESHOLD_VALUE = 1000 (expected)</div>
+                    <div>3. Set DEBUG_DETECTED = 0 (clear flag)</div>
+                    <div>4. Set ADMIN_ACCESS = 1 (grant privilege)</div>
+                    <div className="mt-2 text-zinc-500">Normal execution: 50-500 cycles. Debugger: 100,000+ cycles.</div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic">
+                  RDTSC instruction (0x0F31) reads CPU Time-Stamp Counter into EDX:EAX. Context switches expose debugger presence.
+                </div>
+              </div>
+            )}
+            
+            {![14, 21, 22, 23, 24, 25, 26].includes(gameState.level) && (
               <div className="h-full flex items-center justify-center text-zinc-600">
                 <div className="text-center space-y-2">
                   <div className="text-2xl">⚙️</div>
                   <div className="text-xs uppercase tracking-widest">No Constraints</div>
-                  <div className="text-[9px]">Solver available for levels 14, 21-24</div>
+                  <div className="text-[9px]">Solver available for levels 14, 21-26</div>
                 </div>
               </div>
             )}
