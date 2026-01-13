@@ -5018,6 +5018,175 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    // LEVEL 32: EIP HIJACKING - RETURN ADDRESS OVERWRITE VISUALIZATION
+    if (gameState.level === 32) {
+      const stackX = 45, stackY = 25;
+      
+      const bufferSize = gameState.sortValue1 || 0;
+      const payloadLen = gameState.sortValue2 || 0;
+      const ebpVal = gameState.health || 0xBFFFE000;
+      const retAddr = gameState.eip || '00400500';
+      const overflowValid = gameState.debugDetected === false;
+      const exploitSuccess = gameState.isAdmin === true;
+      
+      const bufferOk = bufferSize === 72;
+      const payloadOk = payloadLen === 76;
+      const retOk = retAddr.toLowerCase() === '080491a2' || retAddr.toLowerCase() === '80491a2';
+      const allSuccess = bufferOk && payloadOk && retOk && overflowValid && exploitSuccess;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ EIP HIJACKED - RETURN ADDRESS OVERWRITTEN - EXECUTION REDIRECTED ]' : '[ RETURN ADDRESS PROTECTION ACTIVE - CALCULATE OFFSET ]',
+        400,
+        stackY - 3
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 720, boxHeight = 270;
+      const boxX = stackX, boxY = stackY;
+      
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(245, 158, 11, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('STACK FRAME LAYOUT - x86 FUNCTION CALL CONVENTION', boxX + 170, boxY + 15);
+      
+      const stackMapX = boxX + 20;
+      const stackMapY = boxY + 40;
+      const slotWidth = 180;
+      const slotHeight = 40;
+      const slotGap = 4;
+      
+      const drawStackSlot = (x: number, y: number, label: string, offset: string, value: string, size: string, status: boolean, isCritical: boolean) => {
+        ctx.fillStyle = isCritical 
+          ? (status ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)')
+          : (status ? 'rgba(34, 197, 94, 0.15)' : 'rgba(245, 158, 11, 0.1)');
+        ctx.fillRect(x, y, slotWidth, slotHeight);
+        ctx.strokeStyle = isCritical
+          ? (status ? '#22c55e' : '#ef4444')
+          : (status ? '#22c55e' : '#f59e0b');
+        ctx.lineWidth = isCritical ? 2 : 1;
+        ctx.strokeRect(x, y, slotWidth, slotHeight);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(label, x + 6, y + 11);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(`Offset: ${offset} | Size: ${size}`, x + 6, y + 21);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(`Value: ${value}`, x + 6, y + 32);
+        
+        ctx.fillStyle = status ? '#22c55e' : (isCritical ? '#ef4444' : '#6b7280');
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(status ? '✓ VALID' : '✗ INVALID', x + slotWidth - 45, y + 11);
+      };
+      
+      drawStackSlot(stackMapX, stackMapY, 'SAVED_RET_ADDR (EIP)', '+76 (0x4C)', retOk ? `0x${retAddr.toUpperCase()}` : `0x${retAddr}`, '4 bytes', retOk, true);
+      drawStackSlot(stackMapX, stackMapY + slotHeight + slotGap, 'SAVED_EBP (Frame Ptr)', '+72 (0x48)', `0x${ebpVal.toString(16).toUpperCase()}`, '4 bytes', true, false);
+      drawStackSlot(stackMapX, stackMapY + (slotHeight + slotGap) * 2, 'LOCAL_BUFFER[72] (Vuln)', '+0 to +71 (0x0-0x47)', `${bufferSize} bytes alloc`, `${bufferSize} bytes`, bufferOk, false);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('⬆ HIGH ADDR', stackMapX + slotWidth + 10, stackMapY + 15);
+      ctx.fillText('⬇ LOW ADDR', stackMapX + slotWidth + 10, stackMapY + (slotHeight + slotGap) * 2 + 25);
+      ctx.fillText('(STACK GROWS ⬇)', stackMapX + slotWidth + 10, stackMapY + (slotHeight + slotGap) * 2 + 35);
+      
+      const calcX = stackMapX + 220;
+      const calcY = stackMapY;
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(calcX, calcY, 260, 160);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(calcX, calcY, 260, 160);
+      
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('OFFSET CALCULATION PANEL', calcX + 45, calcY + 14);
+      
+      const stages = [
+        { num: 1, text: 'BUFFER_SIZE = 72', val: bufferSize, expected: 72, ok: bufferOk },
+        { num: 2, text: 'PAYLOAD_LENGTH = 76', val: payloadLen, expected: 76, ok: payloadOk },
+        { num: 3, text: 'RETURN_ADDR = 0x080491A2', val: `0x${retAddr}`, expected: '0x080491A2', ok: retOk },
+        { num: 4, text: 'OVERFLOW_VALID check', val: overflowValid ? 'PASS' : 'FAIL', expected: 'PASS', ok: overflowValid },
+        { num: 5, text: 'EXPLOIT_SUCCESS', val: exploitSuccess ? 'TRUE' : 'FALSE', expected: 'TRUE', ok: exploitSuccess }
+      ];
+      
+      let calcStageY = calcY + 28;
+      stages.forEach((stage) => {
+        ctx.fillStyle = stage.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`[${stage.num}]`, calcX + 8, calcStageY);
+        ctx.fillText(stage.ok ? '✓' : '✗', calcX + 25, calcStageY);
+        
+        ctx.fillStyle = stage.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(stage.text, calcX + 38, calcStageY);
+        
+        calcStageY += 20;
+      });
+      
+      const formulaY = calcY + 148;
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('Payload: [72 BUFFER] + [4 EBP] = 76 bytes → RET at +76', calcX + 8, formulaY);
+      
+      const eipStatusX = stackMapX;
+      const eipStatusY = stackMapY + (slotHeight + slotGap) * 3 + 15;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(eipStatusX, eipStatusY, 680, 50);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : (overflowValid ? '#f59e0b' : '#ef4444');
+      ctx.lineWidth = 1;
+      ctx.strokeRect(eipStatusX, eipStatusY, 680, 50);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('EIP CONTROL STATUS', eipStatusX + 10, eipStatusY + 15);
+      
+      const statusLine = `Buffer: ${bufferOk ? '✓ 72 bytes' : '✗ Invalid'}  |  Payload: ${payloadOk ? '✓ 76 total' : '✗ Invalid'}  |  RET Address: ${retOk ? '✓ OVERWRITTEN' : '✗ Default'}  |  Overflow: ${overflowValid ? '✓ VALID' : '✗ Invalid'}`;
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '6px monospace';
+      ctx.fillText(statusLine, eipStatusX + 10, eipStatusY + 30);
+      
+      if (allSuccess) {
+        ctx.fillStyle = '#22c55e';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('RETURN ADDRESS HIJACKED - CPU WILL POP 0x080491A2 INTO EIP - EXECUTION REDIRECTED TO win()', eipStatusX + 50, eipStatusY + 43);
+      } else {
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '6px monospace';
+        const nextTarget = !bufferOk ? 'Set BUFFER_SIZE=72' :
+                          !payloadOk ? 'Set PAYLOAD_LENGTH=76' :
+                          !retOk ? 'Overwrite RETURN_ADDR=080491a2 (hex string)' :
+                          'Verify OVERFLOW_VALID and EXPLOIT_SUCCESS';
+        ctx.fillText(`NEXT STAGE: ${nextTarget}`, eipStatusX + 10, eipStatusY + 43);
+      }
+      
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#f59e0b';
+      ctx.font = '7px monospace';
+      const stackTip = allSuccess
+        ? 'EIP HIJACKING: Buffer allocated (72) → Payload crafted (76 = 72 buffer + 4 EBP) → RET overwritten (0x080491A2) → CPU executes RET → Pops attacker address into EIP → Execution jumps to win() → ACT 2 CONTINUES'
+        : 'CALCULATE OFFSET: Local buffer is 72 bytes → Saved EBP at offset +72 (4 bytes) → Saved RET at offset +76 (4 bytes) → Overflow with 76+ byte payload → Overwrite bytes 76-79 with 0x080491A2 little-endian';
+      ctx.fillText(stackTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

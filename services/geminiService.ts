@@ -131,9 +131,9 @@ const getOfflineHint = (userPrompt: string, levelId: number, mode: string, attem
       "Seven validations. BUFFER_SIZE=16. OVERFLOW_LENGTH=28. CANARY_VALUE=3735928559. SAVED_EBP=3221216256. RETURN_ADDR=08049666 (hex string). All must be exact. Use Memory Scanner to set precise values."
     ],
     32: [
-      "The function thinks it knows where to return. Lie to it.",
-      "EIP: Extended Instruction Pointer. Control it, control execution. Overflow to overwrite return address.",
-      "Return address on stack. Overflow buffer to reach it. Overwrite with target."
+      "Classic EIP hijacking. Stack frame: 72-byte local buffer + 4-byte saved EBP + 4-byte saved return address at offset +76. Overflow buffer to reach RET, overwrite with win() address 0x080491A2 (134518178 decimal for eip). Total payload: 76 bytes minimum.",
+      "Five-stage exploitation: Set BUFFER_SIZE=72 (sortValue1), PAYLOAD_LENGTH=76 (sortValue2, reaches offset +76 where RET lives), SAVED_EBP can be any value (health, junk OK), RETURN_ADDR=080491a2 (eip hex string, CPU pops this into EIP on function return).",
+      "When vulnerable_function() executes RET instruction: CPU reads 4 bytes from [ESP] (your overwritten address 0x080491A2), pops into EIP register, execution jumps to win(). Use Memory Scanner to set exact values. OVERFLOW_VALID and EXPLOIT_SUCCESS auto-set when correct."
     ],
     37: [
       "The chain of returns is your ladder to Ring 0.",

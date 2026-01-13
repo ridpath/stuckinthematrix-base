@@ -978,12 +978,77 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
               </div>
             )}
             
-            {![14, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31].includes(gameState.level) && (
+            {gameState.level === 32 && (
+              <div className="space-y-3">
+                <div className="p-3 bg-amber-900/20 border-2 border-amber-600/50 rounded">
+                  <h5 className="text-xs font-bold text-amber-400 mb-2 text-center">EIP HIJACKING: RETURN ADDRESS OVERWRITE</h5>
+                  <div className="text-[8px] text-amber-300 text-center mb-2">Classic Stack Smashing - Five-Stage Exploitation</div>
+                </div>
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-amber-400 mb-3">Stack Offset Analysis</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[1] BUFFER_SIZE</span>
+                      <span className={gameState.sortValue1 === 72 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue1 || 0} bytes {gameState.sortValue1 === 72 ? '✓' : '✗ Need 72'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[2] PAYLOAD_LENGTH</span>
+                      <span className={gameState.sortValue2 === 76 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue2 || 0} total {gameState.sortValue2 === 76 ? '✓' : '✗ Need 76'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[3] SAVED_EBP</span>
+                      <span className="text-green-500">
+                        0x{((gameState.health || 0xBFFFE000).toString(16).toUpperCase())} ✓ (any value OK)
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[4] RETURN_ADDR</span>
+                      <span className={gameState.eip === '080491a2' || gameState.eip === '80491a2' ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        0x{(gameState.eip || '00400500').toUpperCase()} {gameState.eip === '080491a2' || gameState.eip === '80491a2' ? '✓ HIJACKED' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[5] OVERFLOW_VALID</span>
+                      <span className={!gameState.debugDetected ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.debugDetected ? 'INVALID' : 'VALID'} {!gameState.debugDetected ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">[6] EXPLOIT_SUCCESS</span>
+                      <span className={gameState.isAdmin ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        {gameState.isAdmin ? 'TRUE ✓' : 'FALSE ✗'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-3 bg-amber-900/10 border border-amber-900/30 rounded">
+                  <div className="text-[9px] text-amber-500 font-bold mb-2">RETURN ADDRESS OVERWRITE SEQUENCE</div>
+                  <div className="text-[8px] font-mono text-zinc-400 space-y-1">
+                    <div>[1] Set BUFFER_SIZE = 72 (sortValue1, local buffer allocation)</div>
+                    <div>[2] Calculate PAYLOAD_LENGTH = 76 (sortValue2, 72 buffer + 4 EBP + 4 RET)</div>
+                    <div>[3] SAVED_EBP = any value (health, can be junk like 0xBFFFE000 = 3221209088)</div>
+                    <div>[4] Hijack RETURN_ADDR = 080491a2 (eip hex string, win function at offset +76)</div>
+                    <div>[5] Verify OVERFLOW_VALID = false (debugDetected, auto-set when length valid)</div>
+                    <div>[6] Trigger EXPLOIT_SUCCESS = true (isAdmin, auto-set when RET correct)</div>
+                    <div className="mt-2 text-amber-400 font-bold">Stack Layout: [72 BUFFER] + [4 EBP] + [4 RET at offset +76] = 76 bytes total</div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic text-center">
+                  Classic EIP Control - Morris Worm (1988) → Aleph One (1996) → Modern Exploitation
+                </div>
+              </div>
+            )}
+            
+            {![14, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32].includes(gameState.level) && (
               <div className="h-full flex items-center justify-center text-zinc-600">
                 <div className="text-center space-y-2">
                   <div className="text-2xl">⚙️</div>
                   <div className="text-xs uppercase tracking-widest">No Constraints</div>
-                  <div className="text-[9px]">Solver available for levels 14, 21-31</div>
+                  <div className="text-[9px]">Solver available for levels 14, 21-32</div>
                 </div>
               </div>
             )}
