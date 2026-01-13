@@ -419,7 +419,13 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                         <button onClick={() => {
                           const updated = [...storedAddresses];
                           updated[idx].isEditing = true;
-                          updated[idx].tempValue = getLiveValue(item.address).toString();
+                          // For pointers, display hex string for editing; for others, display decimal
+                          if (item.type === 'pointer') {
+                            const currentVal = gameState[item.key as keyof GameState];
+                            updated[idx].tempValue = typeof currentVal === 'string' ? currentVal : getLiveValue(item.address).toString(16);
+                          } else {
+                            updated[idx].tempValue = getLiveValue(item.address).toString();
+                          }
                           setStoredAddresses(updated);
                         }} className="text-[8px] text-zinc-700 hover:text-cyan-500">EDIT</button>
                       </>
