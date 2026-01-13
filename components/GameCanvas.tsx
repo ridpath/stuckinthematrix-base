@@ -4839,6 +4839,185 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    if (gameState.level === 31) {
+      const stackX = 45, stackY = 25;
+      
+      const bufferSize = gameState.sortValue1 || 0;
+      const overflowLen = gameState.sortValue2 || 0;
+      const canaryVal = gameState.sortValue3 || 0;
+      const ebpVal = gameState.health || 0xBFFFDC00;
+      const retAddr = gameState.pointerChainBase || '00400500';
+      const canaryIntact = gameState.debugDetected === false;
+      const exploitSuccess = gameState.isAdmin === true;
+      
+      const bufferOk = bufferSize === 16;
+      const overflowOk = overflowLen === 28;
+      const canaryOk = canaryVal === 0xDEADBEEF;
+      const ebpOk = ebpVal === 0xBFFFDC00;
+      const retOk = retAddr === '08049666';
+      const allSuccess = bufferOk && overflowOk && canaryOk && ebpOk && retOk && canaryIntact && exploitSuccess;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ STACK CANARY BYPASSED - PRECISION OVERFLOW SUCCESSFUL ]' : '[ STACK CANARY PROTECTION ACTIVE - PRECISION REQUIRED ]',
+        400,
+        stackY - 3
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 720, boxHeight = 290;
+      const boxX = stackX, boxY = stackY;
+      
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(59, 130, 246, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('STACK MEMORY LAYOUT - GCC STACK-SMASHING PROTECTOR (SSP)', boxX + 130, boxY + 15);
+      
+      const stackMapX = boxX + 20;
+      const stackMapY = boxY + 40;
+      const slotWidth = 180;
+      const slotHeight = 40;
+      const slotGap = 4;
+      
+      const drawStackSlot = (x: number, y: number, label: string, offset: string, value: string, size: string, status: boolean, isCritical: boolean) => {
+        ctx.fillStyle = isCritical 
+          ? (status ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)')
+          : (status ? 'rgba(34, 197, 94, 0.15)' : 'rgba(59, 130, 246, 0.1)');
+        ctx.fillRect(x, y, slotWidth, slotHeight);
+        ctx.strokeStyle = isCritical
+          ? (status ? '#22c55e' : '#ef4444')
+          : (status ? '#22c55e' : '#3b82f6');
+        ctx.lineWidth = isCritical ? 2 : 1;
+        ctx.strokeRect(x, y, slotWidth, slotHeight);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(label, x + 6, y + 11);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(`Offset: ${offset} | Size: ${size}`, x + 6, y + 21);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(`Value: ${value}`, x + 6, y + 32);
+        
+        ctx.fillStyle = status ? '#22c55e' : (isCritical ? '#ef4444' : '#6b7280');
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(status ? '✓ VALID' : '✗ INVALID', x + slotWidth - 45, y + 11);
+      };
+      
+      drawStackSlot(stackMapX, stackMapY, 'RETURN_ADDR (EIP Target)', '+24 (0x18)', retOk ? `0x${retAddr.toUpperCase()}` : `0x${retAddr}`, '4 bytes', retOk, true);
+      drawStackSlot(stackMapX, stackMapY + slotHeight + slotGap, 'SAVED_EBP (Frame Ptr)', '+20 (0x14)', ebpOk ? `0x${ebpVal.toString(16).toUpperCase()}` : `0x${ebpVal.toString(16)}`, '4 bytes', ebpOk, true);
+      drawStackSlot(stackMapX, stackMapY + (slotHeight + slotGap) * 2, 'STACK_CANARY (Sentinel)', '+16 (0x10)', canaryOk ? `0x${canaryVal.toString(16).toUpperCase()}` : `0x${canaryVal.toString(16)}`, '4 bytes', canaryOk, true);
+      drawStackSlot(stackMapX, stackMapY + (slotHeight + slotGap) * 3, 'BUFFER[16] (Overflow Src)', '+0 (0x0)', `${bufferSize} bytes alloc`, `${bufferSize} bytes`, bufferOk, false);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('⬆ HIGH ADDR', stackMapX + slotWidth + 10, stackMapY + 15);
+      ctx.fillText('⬇ LOW ADDR', stackMapX + slotWidth + 10, stackMapY + (slotHeight + slotGap) * 3 + 25);
+      ctx.fillText('(STACK GROWS ⬇)', stackMapX + slotWidth + 10, stackMapY + (slotHeight + slotGap) * 3 + 35);
+      
+      const calcX = stackMapX + 220;
+      const calcY = stackMapY;
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(calcX, calcY, 260, 180);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(calcX, calcY, 260, 180);
+      
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('OVERFLOW CALCULATION PANEL', calcX + 35, calcY + 14);
+      
+      const stages = [
+        { num: 1, text: 'BUFFER_SIZE = 16', val: bufferSize, expected: 16, ok: bufferOk },
+        { num: 2, text: 'OVERFLOW_LENGTH = 28', val: overflowLen, expected: 28, ok: overflowOk },
+        { num: 3, text: 'CANARY = 0xDEADBEEF', val: canaryVal === 0xDEADBEEF ? '0xDEADBEEF' : `0x${canaryVal.toString(16)}`, expected: '0xDEADBEEF', ok: canaryOk },
+        { num: 4, text: 'SAVED_EBP = 0xBFFFDC00', val: ebpVal === 0xBFFFDC00 ? '0xBFFFDC00' : `0x${ebpVal.toString(16)}`, expected: '0xBFFFDC00', ok: ebpOk },
+        { num: 5, text: 'RETURN_ADDR = 0x08049666', val: `0x${retAddr}`, expected: '0x08049666', ok: retOk },
+        { num: 6, text: 'CANARY_INTACT check', val: canaryIntact ? 'PASS' : 'FAIL', expected: 'PASS', ok: canaryIntact },
+        { num: 7, text: 'EXPLOIT_SUCCESS', val: exploitSuccess ? 'TRUE' : 'FALSE', expected: 'TRUE', ok: exploitSuccess }
+      ];
+      
+      let calcStageY = calcY + 28;
+      stages.forEach((stage) => {
+        ctx.fillStyle = stage.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`[${stage.num}]`, calcX + 8, calcStageY);
+        ctx.fillText(stage.ok ? '✓' : '✗', calcX + 25, calcStageY);
+        
+        ctx.fillStyle = stage.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(stage.text, calcX + 38, calcStageY);
+        
+        calcStageY += 20;
+      });
+      
+      const formulaY = calcY + 168;
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('Payload: [16 BUFFER] + [4 CANARY] + [4 EBP] + [4 RET] = 28', calcX + 8, formulaY);
+      
+      const canaryStatusX = stackMapX;
+      const canaryStatusY = stackMapY + (slotHeight + slotGap) * 4 + 15;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(canaryStatusX, canaryStatusY, 680, 50);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : (canaryIntact ? '#3b82f6' : '#ef4444');
+      ctx.lineWidth = 1;
+      ctx.strokeRect(canaryStatusX, canaryStatusY, 680, 50);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('CANARY INTEGRITY STATUS', canaryStatusX + 10, canaryStatusY + 15);
+      
+      const statusLine = `Buffer: ${bufferOk ? '✓ 16 bytes' : '✗ Invalid'}  |  Overflow: ${overflowOk ? '✓ 28 total' : '✗ Invalid'}  |  Canary: ${canaryOk ? '✓ PRESERVED' : '✗ CORRUPTED'}  |  EBP: ${ebpOk ? '✓ PRESERVED' : '✗ CORRUPTED'}  |  RET: ${retOk ? '✓ HIJACKED' : '✗ Invalid'}`;
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '6px monospace';
+      ctx.fillText(statusLine, canaryStatusX + 10, canaryStatusY + 30);
+      
+      if (allSuccess) {
+        ctx.fillStyle = '#22c55e';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('STACK CANARY BYPASSED - EIP REDIRECTED TO win() - EXPLOITATION COMPLETE', canaryStatusX + 85, canaryStatusY + 43);
+      } else if (!canaryIntact) {
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('⚠ __stack_chk_fail() TRIGGERED - CANARY CORRUPTION DETECTED - PROCESS TERMINATED', canaryStatusX + 60, canaryStatusY + 43);
+      } else {
+        ctx.fillStyle = '#3b82f6';
+        ctx.font = '6px monospace';
+        const nextTarget = !bufferOk ? 'Set BUFFER_SIZE=16' :
+                          !overflowOk ? 'Set OVERFLOW_LENGTH=28' :
+                          !canaryOk ? 'Preserve CANARY=0xDEADBEEF (3735928559 decimal)' :
+                          !ebpOk ? 'Preserve SAVED_EBP=0xBFFFDC00 (3221209088 decimal)' :
+                          !retOk ? 'Overwrite RETURN_ADDR=08049666 (hex string)' : 'Verify CANARY_INTACT';
+        ctx.fillText(`NEXT STAGE: ${nextTarget}`, canaryStatusX + 10, canaryStatusY + 43);
+      }
+      
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = '7px monospace';
+      const stackTip = allSuccess
+        ? 'PRECISION OVERFLOW: Buffer allocated → Overflow calculated → Canary preserved → EBP preserved → Return hijacked → Stack integrity maintained → EIP redirected to win() → ACT 2 BEGINS'
+        : 'PRECISION REQUIRED: Calculate exact offsets (16+4+4+4=28 bytes) → Preserve CANARY (0xDEADBEEF) → Preserve EBP (0xBFFFDC00) → Overwrite RET (0x08049666) → Bypass __stack_chk_fail()';
+      ctx.fillText(stackTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

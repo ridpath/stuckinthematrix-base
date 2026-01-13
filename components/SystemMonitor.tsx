@@ -906,12 +906,84 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
               </div>
             )}
             
-            {![14, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30].includes(gameState.level) && (
+            {gameState.level === 31 && (
+              <div className="space-y-3">
+                <div className="p-3 bg-blue-900/20 border-2 border-blue-600/50 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-2 text-center">ACT 2 OPENER: STACK CANARY BYPASS</h5>
+                  <div className="text-[8px] text-blue-300 text-center mb-2">Precision Overflow - Seven-Stage Exploitation</div>
+                </div>
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">Stack Layout Analysis</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[1] BUFFER_SIZE</span>
+                      <span className={gameState.sortValue1 === 16 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue1 || 0} bytes {gameState.sortValue1 === 16 ? '✓' : '✗ Need 16'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[2] OVERFLOW_LENGTH</span>
+                      <span className={gameState.sortValue2 === 28 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue2 || 0} total {gameState.sortValue2 === 28 ? '✓' : '✗ Need 28'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[3] CANARY_VALUE</span>
+                      <span className={gameState.sortValue3 === 0xDEADBEEF ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        0x{(gameState.sortValue3 || 0).toString(16).toUpperCase()} {gameState.sortValue3 === 0xDEADBEEF ? '✓ PRESERVED' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[4] SAVED_EBP</span>
+                      <span className={gameState.health === 0xBFFFDC00 ? 'text-green-500' : 'text-red-500'}>
+                        0x{((gameState.health || 0xBFFFDC00).toString(16).toUpperCase())} {gameState.health === 0xBFFFDC00 ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[5] RETURN_ADDR</span>
+                      <span className={gameState.pointerChainBase === '08049666' ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        0x{(gameState.pointerChainBase || '00400500').toUpperCase()} {gameState.pointerChainBase === '08049666' ? '✓ HIJACKED' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[6] CANARY_INTACT</span>
+                      <span className={!gameState.debugDetected ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.debugDetected ? 'CORRUPTED' : 'INTACT'} {!gameState.debugDetected ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">[7] EXPLOIT_SUCCESS</span>
+                      <span className={gameState.isAdmin ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        {gameState.isAdmin ? 'TRUE ✓' : 'FALSE ✗'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-3 bg-blue-900/10 border border-blue-900/30 rounded">
+                  <div className="text-[9px] text-blue-500 font-bold mb-2">PRECISION OVERFLOW SEQUENCE</div>
+                  <div className="text-[8px] font-mono text-zinc-400 space-y-1">
+                    <div>[1] Set BUFFER_SIZE = 16 (sortValue1)</div>
+                    <div>[2] Calculate OVERFLOW_LENGTH = 28 (sortValue2)</div>
+                    <div>[3] Preserve CANARY = 0xDEADBEEF (sortValue3 = 3735928559 decimal)</div>
+                    <div>[4] Preserve SAVED_EBP = 0xBFFFDC00 (health = 3221209088 decimal)</div>
+                    <div>[5] Hijack RETURN_ADDR = 08049666 (pointerChainBase hex string)</div>
+                    <div>[6] Verify CANARY_INTACT = false (debugDetected, auto-set when canary valid)</div>
+                    <div>[7] Trigger EXPLOIT_SUCCESS = true (isAdmin, auto-set when all valid)</div>
+                    <div className="mt-2 text-blue-400 font-bold">Stack Layout: [16 BUFFER] + [4 CANARY] + [4 EBP] + [4 RET] = 28 bytes total</div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic text-center">
+                  ACT 2: Advanced Exploitation - Canary Bypass, ROP Chains, Heap Feng Shui Ahead
+                </div>
+              </div>
+            )}
+            
+            {![14, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31].includes(gameState.level) && (
               <div className="h-full flex items-center justify-center text-zinc-600">
                 <div className="text-center space-y-2">
                   <div className="text-2xl">⚙️</div>
                   <div className="text-xs uppercase tracking-widest">No Constraints</div>
-                  <div className="text-[9px]">Solver available for levels 14, 21-30</div>
+                  <div className="text-[9px]">Solver available for levels 14, 21-31</div>
                 </div>
               </div>
             )}

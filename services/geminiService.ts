@@ -126,9 +126,9 @@ const getOfflineHint = (userPrompt: string, levelId: number, mode: string, attem
       "Coordinated exploitation. Leak ASLR base. Defeat timing. Kill watchdog. Execute script. Deliver payload. Clear debug. Escalate privilege. One failure cascades to total failure. This is production reality."
     ],
     31: [
-      "The cup overflows. The overflow becomes the exploit.",
-      "Buffer has fixed size. Write beyond the size. Overflow corrupts adjacent memory.",
-      "Stack buffer overflow: Input exceeds capacity. Excess overwrites return address."
+      "ACT 2 begins. The canary sings. Preserve its song while you pass. Stack layout: 16 bytes buffer, 4 bytes canary (0xDEADBEEF), 4 bytes EBP, 4 bytes return address. 28 bytes total precision.",
+      "Canary corruption triggers __stack_chk_fail(). Death is instant. Read the canary value, preserve it unchanged at offset 16-19, then overflow beyond to hijack return address at offset 24-27.",
+      "Seven validations. Buffer size 16. Overflow length 28. Canary 0xDEADBEEF preserved. EBP 0xBFFFDC00 preserved. Return address 0x08049666 overwritten. Canary intact check passes. Exploit succeeds. Calculate byte offsets precisely."
     ],
     32: [
       "The function thinks it knows where to return. Lie to it.",
