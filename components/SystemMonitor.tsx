@@ -834,12 +834,84 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
               </div>
             )}
             
-            {![14, 21, 22, 23, 24, 25, 26, 27, 28, 29].includes(gameState.level) && (
+            {gameState.level === 30 && (
+              <div className="space-y-3">
+                <div className="p-3 bg-red-900/20 border-2 border-red-600/50 rounded">
+                  <h5 className="text-xs font-bold text-red-400 mb-2 text-center">◈ BOSS FIGHT: THE ARCHITECT ◈</h5>
+                  <div className="text-[8px] text-red-300 text-center mb-2">Seven Defenses - Coordinated Attack Required</div>
+                </div>
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">Multi-Vector Defense Status</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[1] MODULE_BASE (ASLR)</span>
+                      <span className={parseInt(gameState.pointerChainBase || '0', 16) > 0 && gameState.pointerChainBase !== '123456' ? 'text-green-500' : 'text-red-500'}>
+                        0x{(gameState.pointerChainBase || '123456').toUpperCase()} {gameState.pointerChainBase !== '123456' ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[2] CPU_CYCLES (RDTSC)</span>
+                      <span className={gameState.sortValue1 < 1000 ? 'text-green-500' : 'text-red-500'}>
+                        {(gameState.sortValue1 || 150000).toLocaleString()} {gameState.sortValue1 < 1000 ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[3] INTEGRITY_WATCHDOG</span>
+                      <span className={gameState.sortValue2 === 0 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue2 ?? 1} {gameState.sortValue2 === 0 ? '✓ OFF' : '✗ ACTIVE'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[4] SCRIPT_ITERATIONS</span>
+                      <span className={gameState.sortValue3 >= 5 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue3 || 0} / 5 {gameState.sortValue3 >= 5 ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[5] PAYLOAD_VALUE</span>
+                      <span className={gameState.health > 9000 ? 'text-green-500 font-bold' : 'text-zinc-500'}>
+                        {gameState.health || 100} {gameState.health > 9000 ? '✓ DELIVERED' : '○'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">[6] DEBUG_DETECTED</span>
+                      <span className={!gameState.debugDetected ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.debugDetected ? 'TRUE' : 'FALSE'} {!gameState.debugDetected ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">[7] ADMIN_ACCESS</span>
+                      <span className={gameState.isAdmin ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        {gameState.isAdmin ? 'TRUE ✓' : 'FALSE ✗'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-3 bg-red-900/10 border border-red-900/30 rounded">
+                  <div className="text-[9px] text-red-500 font-bold mb-2">◈ BOSS FIGHT SEQUENCE ◈</div>
+                  <div className="text-[8px] font-mono text-zinc-400 space-y-1">
+                    <div>[1] Leak MODULE_BASE ≠ 123456 (ASLR bypass)</div>
+                    <div>[2] Set CPU_CYCLES &lt; 1000 (RDTSC defeat)</div>
+                    <div>[3] Set WATCHDOG = 0 (integrity disable)</div>
+                    <div>[4] Set SCRIPT_ITERATIONS ≥ 5 (automation)</div>
+                    <div>[5] Set PAYLOAD_VALUE &gt; 9000 (exploit)</div>
+                    <div>[6] Set DEBUG_DETECTED = false (anti-debug)</div>
+                    <div>[7] Set ADMIN_ACCESS = true (privilege)</div>
+                    <div className="mt-2 text-red-400 font-bold">ALL SEVEN MUST SUCCEED SIMULTANEOUSLY</div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic text-center">
+                  ◈ Act 1 Boss Fight (Levels 1-30 Finale) - Levels 31-45 await beyond ◈
+                </div>
+              </div>
+            )}
+            
+            {![14, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30].includes(gameState.level) && (
               <div className="h-full flex items-center justify-center text-zinc-600">
                 <div className="text-center space-y-2">
                   <div className="text-2xl">⚙️</div>
                   <div className="text-xs uppercase tracking-widest">No Constraints</div>
-                  <div className="text-[9px]">Solver available for levels 14, 21-29</div>
+                  <div className="text-[9px]">Solver available for levels 14, 21-30</div>
                 </div>
               </div>
             )}

@@ -4624,6 +4624,221 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    if (gameState.level === 30) {
+      const bossX = 45, bossY = 25;
+      
+      const moduleBase = parseInt(gameState.pointerChainBase || '0', 16);
+      const cpuCycles = gameState.sortValue1 || 150000;
+      const watchdog = gameState.sortValue2 ?? 1;
+      const scriptIter = gameState.sortValue3 || 0;
+      const payload = gameState.health || 100;
+      const debugDetected = gameState.debugDetected === true;
+      const adminAccess = gameState.isAdmin === true;
+      
+      const aslrOk = moduleBase > 0 && moduleBase !== 0x123456;
+      const rdtscOk = cpuCycles < 1000;
+      const watchdogOk = watchdog === 0;
+      const scriptOk = scriptIter >= 5;
+      const payloadOk = payload > 9000;
+      const debugOk = !debugDetected;
+      const adminOk = adminAccess;
+      const allSuccess = aslrOk && rdtscOk && watchdogOk && scriptOk && payloadOk && debugOk && adminOk;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ ◈ THE ARCHITECT DEFEATED - ALL SEVEN DEFENSES BREACHED ◈ ]' : '[ ◈ THE ARCHITECT - MULTI-VECTOR DEFENSE FORTRESS ACTIVE ◈ ]',
+        400,
+        bossY - 3
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 720, boxHeight = 290;
+      const boxX = bossX, boxY = bossY;
+      
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('◈ BOSS FIGHT: THE ARCHITECT - SEVEN DEFENSES ◈', boxX + 160, boxY + 15);
+      
+      // Defense grid (7 defense systems)
+      const gridX = boxX + 20;
+      const gridY = boxY + 40;
+      const defWidth = 100;
+      const defHeight = 55;
+      const defGapX = 5;
+      const defGapY = 8;
+      
+      const drawDefense = (x: number, y: number, num: number, name: string, status: boolean, detail: string) => {
+        ctx.fillStyle = status ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.15)';
+        ctx.fillRect(x, y, defWidth, defHeight);
+        ctx.strokeStyle = status ? '#22c55e' : '#ef4444';
+        ctx.lineWidth = status ? 2 : 1;
+        ctx.strokeRect(x, y, defWidth, defHeight);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`DEF ${num}`, x + 4, y + 10);
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(status ? '✓' : '✗', x + defWidth - 12, y + 10);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(name, x + 4, y + 22);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        const words = detail.split(' ');
+        let line1 = '', line2 = '';
+        words.forEach((w, i) => {
+          if (i < 2) line1 += w + ' ';
+          else line2 += w + ' ';
+        });
+        ctx.fillText(line1.trim(), x + 4, y + 33);
+        ctx.fillText(line2.trim(), x + 4, y + 42);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#94a3b8';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(status ? 'BREACHED' : 'ACTIVE', x + 4, y + 52);
+      };
+      
+      // Row 1
+      drawDefense(gridX, gridY, 1, 'ASLR', aslrOk, 'Address Space Randomization');
+      drawDefense(gridX + defWidth + defGapX, gridY, 2, 'RDTSC', rdtscOk, 'Timing Detection');
+      drawDefense(gridX + (defWidth + defGapX) * 2, gridY, 3, 'WATCHDOG', watchdogOk, 'Integrity Monitor');
+      drawDefense(gridX + (defWidth + defGapX) * 3, gridY, 4, 'SCRIPT', scriptOk, 'Automation Check');
+      
+      // Row 2
+      const row2Y = gridY + defHeight + defGapY;
+      drawDefense(gridX + 50, row2Y, 5, 'PAYLOAD', payloadOk, 'Value Protection');
+      drawDefense(gridX + 50 + defWidth + defGapX, row2Y, 6, 'ANTI-DEBUG', debugOk, 'Debug Detection');
+      drawDefense(gridX + 50 + (defWidth + defGapX) * 2, row2Y, 7, 'PRIVILEGE', adminOk, 'Access Control');
+      
+      // Attack sequence panel
+      const seqX = boxX + 440;
+      const seqY = boxY + 38;
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(seqX, seqY, 260, 175);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(seqX, seqY, 260, 175);
+      
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('COORDINATED ATTACK SEQUENCE', seqX + 10, seqY + 14);
+      
+      const attacks = [
+        { num: 1, text: 'Leak MODULE_BASE', val: aslrOk ? `0x${moduleBase.toString(16).toUpperCase()}` : '0x123456', ok: aslrOk },
+        { num: 2, text: 'Set CPU_CYCLES<1000', val: `${cpuCycles}`, ok: rdtscOk },
+        { num: 3, text: 'Disable WATCHDOG', val: `${watchdog}`, ok: watchdogOk },
+        { num: 4, text: 'Run SCRIPT≥5 iter', val: `${scriptIter}`, ok: scriptOk },
+        { num: 5, text: 'Deliver PAYLOAD>9000', val: `${payload}`, ok: payloadOk },
+        { num: 6, text: 'Clear DEBUG flag', val: debugOk ? 'false' : 'true', ok: debugOk },
+        { num: 7, text: 'Escalate ADMIN', val: adminOk ? 'true' : 'false', ok: adminOk }
+      ];
+      
+      let atkY = seqY + 28;
+      attacks.forEach((atk) => {
+        ctx.fillStyle = atk.ok ? '#22c55e' : (atkY <= seqY + 28 + 20 * (attacks.findIndex(a => !a.ok)) ? '#ef4444' : '#475569');
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`[${atk.num}]`, seqX + 8, atkY);
+        ctx.fillText(atk.ok ? '✓' : '✗', seqX + 25, atkY);
+        
+        ctx.fillStyle = atk.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(atk.text, seqX + 38, atkY);
+        
+        ctx.fillStyle = atk.ok ? '#22c55e' : '#94a3b8';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(atk.val, seqX + 160, atkY);
+        
+        atkY += 20;
+      });
+      
+      // Progress bar
+      const progressX = seqX + 8;
+      const progressY = seqY + 160;
+      const progressWidth = 244;
+      const progressHeight = 8;
+      
+      const completedCount = [aslrOk, rdtscOk, watchdogOk, scriptOk, payloadOk, debugOk, adminOk].filter(Boolean).length;
+      const progressPercent = completedCount / 7;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(progressX, progressY, progressWidth, progressHeight);
+      ctx.strokeStyle = '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(progressX, progressY, progressWidth, progressHeight);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.fillRect(progressX, progressY, progressWidth * progressPercent, progressHeight);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#94a3b8';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText(`${completedCount}/7 DEFENSES BREACHED`, progressX + 70, progressY + 6);
+      
+      // Status banner
+      const bannerX = boxX + 20;
+      const bannerY = boxY + 220;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(bannerX, bannerY, 680, 55);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bannerX, bannerY, 680, 55);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('◈ DEFENSE STATUS ◈', bannerX + 10, bannerY + 15);
+      
+      const statusLine1 = `ASLR: ${aslrOk ? '✓ LEAKED' : '✗ ACTIVE'}  |  RDTSC: ${rdtscOk ? '✓ DEFEATED' : '✗ DETECTING'}  |  WATCHDOG: ${watchdogOk ? '✓ DISABLED' : '✗ MONITORING'}  |  SCRIPT: ${scriptOk ? '✓ EXECUTED' : '✗ BLOCKED'}`;
+      const statusLine2 = `PAYLOAD: ${payloadOk ? '✓ DELIVERED' : '✗ PROTECTED'}  |  DEBUG: ${debugOk ? '✓ CLEARED' : '✗ DETECTED'}  |  ADMIN: ${adminOk ? '✓ ESCALATED' : '✗ DENIED'}`;
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '6px monospace';
+      ctx.fillText(statusLine1, bannerX + 10, bannerY + 30);
+      ctx.fillText(statusLine2, bannerX + 10, bannerY + 42);
+      
+      if (allSuccess) {
+        ctx.fillStyle = '#22c55e';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('◈ ALL DEFENSES BREACHED - THE ARCHITECT DEFEATED - LEVELS 31-45 UNLOCKED ◈', bannerX + 60, bannerY + 53);
+      } else {
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '6px monospace';
+        const nextDefense = !aslrOk ? 'MODULE_BASE (change from 123456)' :
+                           !rdtscOk ? 'CPU_CYCLES (<1000)' :
+                           !watchdogOk ? 'WATCHDOG (=0)' :
+                           !scriptOk ? 'SCRIPT_ITERATIONS (≥5)' :
+                           !payloadOk ? 'PAYLOAD_VALUE (>9000)' :
+                           !debugOk ? 'DEBUG_DETECTED (=false)' : 'ADMIN_ACCESS (=true)';
+        ctx.fillText(`◈ NEXT TARGET: ${nextDefense}`, bannerX + 10, bannerY + 53);
+      }
+      
+      // Bottom tip
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = '7px monospace';
+      const bossTip = allSuccess
+        ? '◈ BOSS DEFEATED: ASLR leaked → RDTSC bypassed → Watchdog killed → Scripts executed → Payload delivered → Debug cleared → Privileges escalated → THE SOURCE AWAITS ◈'
+        : '◈ COORDINATED ATTACK REQUIRED: Leak ASLR base → Defeat RDTSC timing → Disable watchdog → Execute automation → Deliver payload → Clear debug → Escalate privilege ◈';
+      ctx.fillText(bossTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

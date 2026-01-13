@@ -120,6 +120,11 @@ const getOfflineHint = (userPrompt: string, levelId: number, mode: string, attem
       "Manual memory editing is meditation. Scripted automation is enlightenment. Why click when code can click for you?",
       "Cheat Engine Lua, Frida JavaScript, GDB Python - the modern hacker automates. Pattern scan, validate matches, batch patch, bypass watchdog."
     ],
+    30: [
+      "The Architect built seven locks. ASLR, RDTSC, Watchdog, Script, Payload, Debug, Privilege. Seven defenses. Seven attacks. All must align.",
+      "This is not the final level. This is the test of synthesis. Everything from levels 1-29 unites here. Defeat one defense, the next awaits.",
+      "Coordinated exploitation. Leak ASLR base. Defeat timing. Kill watchdog. Execute script. Deliver payload. Clear debug. Escalate privilege. One failure cascades to total failure. This is production reality."
+    ],
     31: [
       "The cup overflows. The overflow becomes the exploit.",
       "Buffer has fixed size. Write beyond the size. Overflow corrupts adjacent memory.",
