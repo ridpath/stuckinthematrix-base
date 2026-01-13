@@ -379,6 +379,16 @@ const App: React.FC = () => {
         const objectiveMet = currentLevel.objective(prev);
         if (objectiveMet) {
           console.log('[OBJECTIVE] ✓ Met for level', prev.level, '| playerX:', prev.playerX, '| Need X > 700');
+        } else if (prev.level === 45 && prev.gameTick % 60 === 0) {
+          console.log('[OBJECTIVE DEBUG] Level 45 checks:', {
+            libcBase: prev.libcBase,
+            sortValue1: prev.sortValue1,
+            sortValue2: prev.sortValue2,
+            eip: prev.eip,
+            payload: prev.payload,
+            activeROPChain: prev.activeROPChain?.length || 0,
+            isAdmin: prev.isAdmin
+          });
         }
         
         if (objectiveMet && prev.playerX > 700) {
@@ -465,8 +475,9 @@ const App: React.FC = () => {
       if (e.key.length === 1 && /[a-z]/i.test(e.key)) {
         setCheatBuffer(prev => {
           const newBuffer = (prev + e.key.toLowerCase()).slice(-9);
+          console.log('[CHEAT] Buffer:', newBuffer);
           if (newBuffer === 'ascension') {
-            console.log('[CHEAT] ASCENSION triggered!');
+            console.log('[CHEAT] ✓✓✓ ASCENSION TRIGGERED! ✓✓✓');
             setShowIntro(false);
             setShowBriefing(false);
             setIsBreaching(false);
@@ -479,6 +490,7 @@ const App: React.FC = () => {
       }
     };
     window.addEventListener('keydown', handleGlobalCheat);
+    console.log('[CHEAT] Ascension listener registered');
     return () => window.removeEventListener('keydown', handleGlobalCheat);
   }, []);
 
@@ -964,6 +976,14 @@ const App: React.FC = () => {
                 <SubliminalText text="CPU_LOAD: 12%" altText="THOUGHT_NOISE: 12%" />
              </span>
              <span className="text-zinc-500">SESSION_ID: {gameState.baseAddress.substring(0,6)}</span>
+             {gameState.level === 45 && (
+               <button 
+                 onClick={() => setIsAscended(true)} 
+                 className="text-[8px] bg-purple-900/40 border border-purple-600 px-2 py-0.5 hover:bg-purple-800/60"
+               >
+                 DEBUG_ASCEND
+               </button>
+             )}
          </div>
          <div className="flex items-center gap-2">
              <span className="w-1.5 h-1.5 bg-green-700 rounded-full animate-pulse"></span>
