@@ -17,6 +17,7 @@ import PhreakingLab from './components/PhreakingLab';
 import Fuzzer from './components/Fuzzer';
 import IRCClient from './components/IRCClient';
 import BSODScreen from './components/BSODScreen';
+import AscensionScreen from './components/AscensionScreen';
 import { GameState } from './types';
 import { CURRICULUM } from './levels';
 import { SIDE_QUESTS } from './sideQuests';
@@ -853,20 +854,10 @@ const App: React.FC = () => {
       )}
 
       {isAscended && (
-        <div className="fixed inset-0 z-[120] bg-white flex flex-col items-center justify-center text-black font-serif transition-opacity duration-[2000ms]">
-           <div className="max-w-3xl text-center space-y-12 p-12 animate-fade-in-up relative">
-              <div className="space-y-6 z-10 relative">
-                  <p className="text-2xl italic leading-loose text-zinc-800 font-light">"The code you see is made of the same stuff as the mind that sees it."</p>
-                  <p className="text-4xl font-bold tracking-[0.2em] uppercase text-zinc-900">The machine has stopped.<br/><span className="text-green-600 block mt-4">You remain.</span></p>
-                  {gameState.ghostMode && (
-                      <p className="text-xs font-mono text-red-500 mt-8 animate-pulse">
-                          &lt;SYSTEM&gt; ENTITY DETACHED FROM DOM. AWAITING GARBAGE COLLECTION. &lt;/SYSTEM&gt;
-                      </p>
-                  )}
-              </div>
-              <button onClick={() => window.location.reload()} className="mt-16 px-12 py-4 border border-zinc-900 text-xs uppercase tracking-widest hover:bg-black hover:text-white transition-all duration-500">Re-enter the Dream</button>
-           </div>
-        </div>
+        <AscensionScreen 
+          gameState={gameState} 
+          onRestart={() => window.location.reload()} 
+        />
       )}
 
       <header className="h-14 border-b border-zinc-900 bg-[#080808] px-8 flex items-center justify-between z-10 relative">
