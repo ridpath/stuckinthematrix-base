@@ -5742,6 +5742,194 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       }
     }
 
+    if (gameState.level === 36) {
+      try {
+      const canaryX = 45, canaryY = 25;
+      
+      const canaryValue = gameState.sortValue1 || 0;
+      const savedCanary = gameState.sortValue2 || 0;
+      const canaryOffset = gameState.sortValue3 || 0;
+      const payload = gameState.payload || '';
+      const retAddr = parseInt((gameState.eip || '00000000').replace('0x', ''), 16);
+      const canaryBypass = gameState.debugDetected === true;
+      const bypassSuccess = gameState.isAdmin === true;
+      
+      const expectedCanary = 0xDEADBEEF;
+      const expectedOffset = 64;
+      
+      const canaryRead = canaryValue === expectedCanary;
+      const canaryPreserved = savedCanary === expectedCanary;
+      const offsetCorrect = canaryOffset === expectedOffset;
+      const payloadSufficient = payload.length >= 64;
+      const retAddrSet = retAddr !== 0;
+      const allSuccess = canaryRead && canaryPreserved && offsetCorrect && payloadSufficient && retAddrSet && canaryBypass && bypassSuccess;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ CANARY BYPASS SUCCESSFUL - OVERFLOW CRAFTED - CONTROL FLOW HIJACKED ]' : '[ STACK CANARY ACTIVE - CRAFT OVERFLOW WITH PRESERVED CANARY ]',
+        400,
+        canaryY - 3
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 720, boxHeight = 280;
+      const boxX = canaryX, boxY = canaryY;
+      
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('STACK CANARY BYPASS - STACKGUARD DEFENSE - INFO LEAK + OVERFLOW', boxX + 130, boxY + 15);
+      
+      const stackX = boxX + 20;
+      const stackY = boxY + 40;
+      const stackWidth = 320;
+      const stackHeight = 200;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(stackX, stackY, stackWidth, stackHeight);
+      ctx.strokeStyle = canaryPreserved ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(stackX, stackY, stackWidth, stackHeight);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('STACK FRAME LAYOUT - POST-OVERFLOW', stackX + 45, stackY + 14);
+      
+      const cellHeight = 36;
+      let cellY = stackY + 28;
+      
+      const drawStackCell = (label: string, content: string, address: string, status: boolean, isCanary: boolean) => {
+        ctx.fillStyle = isCanary 
+          ? (status ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)')
+          : 'rgba(100, 116, 139, 0.1)';
+        ctx.fillRect(stackX + 10, cellY, stackWidth - 20, cellHeight);
+        ctx.strokeStyle = isCanary
+          ? (status ? '#22c55e' : '#ef4444')
+          : '#64748b';
+        ctx.lineWidth = isCanary ? 2 : 1;
+        ctx.strokeRect(stackX + 10, cellY, stackWidth - 20, cellHeight);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(label, stackX + 16, cellY + 11);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(`Addr: ${address}`, stackX + 16, cellY + 21);
+        
+        ctx.fillStyle = status ? '#22c55e' : (isCanary ? '#ef4444' : '#94a3b8');
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(content, stackX + 16, cellY + 31);
+        
+        if (isCanary) {
+          ctx.fillStyle = status ? '#22c55e' : '#ef4444';
+          ctx.font = 'bold 6px monospace';
+          ctx.fillText(status ? '✓ PRESERVED' : '✗ DETECT', stackX + stackWidth - 80, cellY + 11);
+        }
+        
+        cellY += cellHeight + 4;
+      };
+      
+      drawStackCell('BUFFER (64 bytes)', payload.length > 0 ? `"${payload.substring(0, 20)}${payload.length > 20 ? '...' : ''}" (${payload.length} bytes)` : 'Empty (0 bytes)', 'EBP-68', payloadSufficient, false);
+      drawStackCell('CANARY (4 bytes)', `0x${savedCanary.toString(16).toUpperCase().padStart(8, '0')} (${savedCanary})`, 'EBP-4', canaryPreserved, true);
+      drawStackCell('SAVED_EBP (4 bytes)', retAddrSet ? 'Overwritten (BBBB)' : 'Intact', 'EBP+0', retAddrSet, false);
+      drawStackCell('SAVED_RET (4 bytes)', `0x${retAddr.toString(16).toUpperCase().padStart(8, '0')}`, 'EBP+4', retAddrSet, false);
+      
+      const statusX = stackX + stackWidth + 20;
+      const statusY = stackY;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(statusX, statusY, 340, 220);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 340, 220);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('CANARY BYPASS PROGRESS', statusX + 85, statusY + 14);
+      
+      const stages = [
+        { num: 1, text: `READ CANARY = 0x${canaryValue.toString(16).toUpperCase().padStart(8, '0')}`, ok: canaryRead },
+        { num: 2, text: `PRESERVE CANARY = ${savedCanary}`, ok: canaryPreserved },
+        { num: 3, text: `SET OFFSET = ${canaryOffset} (expect 64)`, ok: offsetCorrect },
+        { num: 4, text: `CRAFT OVERFLOW = ${payload.length} bytes`, ok: payloadSufficient },
+        { num: 5, text: `SET RET_ADDR = 0x${retAddr.toString(16).toUpperCase()}`, ok: retAddrSet },
+        { num: 6, text: `CANARY_BYPASS = ${canaryBypass ? 'ON' : 'OFF'}`, ok: canaryBypass },
+        { num: 7, text: `EXPLOIT_SUCCESS = ${bypassSuccess ? 'YES' : 'NO'}`, ok: bypassSuccess }
+      ];
+      
+      let stageY = statusY + 35;
+      stages.forEach((stage) => {
+        ctx.fillStyle = stage.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`[${stage.num}]`, statusX + 8, stageY);
+        ctx.fillText(stage.ok ? '✓' : '✗', statusX + 25, stageY);
+        
+        ctx.fillStyle = stage.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(stage.text, statusX + 38, stageY);
+        
+        stageY += 26;
+      });
+      
+      const infoX = boxX + 20;
+      const infoY = stackY + stackHeight + 10;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(infoX, infoY, 680, 36);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : (canaryPreserved ? '#f59e0b' : '#6b7280');
+      ctx.lineWidth = 1;
+      ctx.fillRect(infoX, infoY, 680, 36);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('EXPLOIT TECHNIQUE - FORMAT STRING LEAK + OVERFLOW', infoX + 10, infoY + 12);
+      
+      if (allSuccess) {
+        ctx.fillStyle = '#22c55e';
+        ctx.font = '6px monospace';
+        ctx.fillText('SUCCESS: Canary leaked → Preserved in overflow → RET overwritten → Execution redirected → __stack_chk_fail bypassed', infoX + 10, infoY + 26);
+      } else if (canaryPreserved && payloadSufficient) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '6px monospace';
+        ctx.fillText('PROGRESS: Canary preserved, overflow crafted → Set RETURN_ADDR to complete bypass', infoX + 10, infoY + 26);
+      } else {
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        const nextStep = !canaryRead ? 'Read CANARY_VALUE (3735928559 / 0xDEADBEEF)' :
+                        !canaryPreserved ? 'Set SAVED_CANARY to match (3735928559)' :
+                        !offsetCorrect ? 'Set CANARY_OFFSET to 64' :
+                        !payloadSufficient ? 'Craft OVERFLOW payload (64+ bytes)' :
+                        !retAddrSet ? 'Set RETURN_ADDR (any non-zero hex)' : 'Verify all stages';
+        ctx.fillText(`NEXT: ${nextStep}`, infoX + 10, infoY + 26);
+      }
+      
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = '7px monospace';
+      const canaryTip = allSuccess
+        ? 'CANARY BYPASS: Info leak reveals canary value → Overflow payload preserves canary at byte 64 → Overwrites RET at byte 72 → Execution hijacked without detection → StackGuard defeated'
+        : 'STACKGUARD DEFENSE: Random canary placed between buffer and control data → Checked on function return → Corruption triggers abort → Bypass requires info leak (format string, memory disclosure) to read and preserve canary';
+      ctx.fillText(canaryTip, boxX + boxWidth / 2, infoY + 48);
+      ctx.textAlign = 'left';
+      } catch (error) {
+        console.error('[GameCanvas] Level 36 render error:', error);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '12px monospace';
+        ctx.fillText('RENDER ERROR - Check console (F12)', 100, 100);
+      }
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';
