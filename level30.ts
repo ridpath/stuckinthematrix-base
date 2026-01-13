@@ -37,17 +37,22 @@ export const level30: Level = {
     isAdmin: false
   },
   update: (s) => {
-    const watchdogActive = (s.sortValue2 || 1) === 1;
+    const watchdogActive = (s.sortValue2 ?? 1) === 1;
     const antiDebugActive = s.debugDetected === true;
     const rdtscTriggered = (s.sortValue1 || 150000) >= 1000;
+    const scriptExecuting = (s.sortValue3 || 0) >= 5;
     
-    if (watchdogActive && s.health !== 100) {
+    if (scriptExecuting) {
+      return {};
+    }
+    
+    if (watchdogActive && s.health !== 100 && s.health !== 0) {
       return {
         health: 100
       };
     }
     
-    if (antiDebugActive && rdtscTriggered) {
+    if (antiDebugActive && rdtscTriggered && !watchdogActive) {
       return {
         isAdmin: false
       };
