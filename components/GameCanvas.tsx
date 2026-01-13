@@ -3288,6 +3288,111 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    if (gameState.level === 24) {
+      const crcX = 90, crcY = 30;
+      
+      const codeValid = gameState.sortValue1 === 1;
+      const dataValid = gameState.sortValue2 === 1;
+      const stackValid = gameState.sortValue3 === 1;
+      const importValid = gameState.esp === 1;
+      const noViolation = gameState.score === 0;
+      const healthMod = gameState.health > 100;
+      const allValid = codeValid && dataValid && stackValid && importValid && noViolation && healthMod;
+      
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allValid ? '[ INTEGRITY VALIDATION BYPASSED - ANTI-CHEAT DEFEATED ]' : '[ CRC32 INTEGRITY CHECK ACTIVE - MEMORY MONITORED ]',
+        400,
+        crcY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 620, boxHeight = 240;
+      const boxX = crcX, boxY = crcY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allValid ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allValid ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('ANTI-CHEAT KERNEL DRIVER - CRC32 INTEGRITY VALIDATION SYSTEM', boxX + 8, boxY + 13);
+      
+      const regionHeight = 40;
+      let regionY = boxY + 30;
+      
+      const drawRegion = (y: number, name: string, desc: string, crcExpected: string, valid: boolean, icon: string) => {
+        const color = valid ? '#22c55e' : '#ef4444';
+        
+        ctx.fillStyle = valid ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+        ctx.fillRect(boxX + 15, y, boxWidth - 30, regionHeight);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX + 15, y, boxWidth - 30, regionHeight);
+        
+        ctx.fillStyle = color;
+        ctx.fillRect(boxX + 15, y, 60, 16);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(icon + ' ' + name, boxX + 20, y + 11);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '8px monospace';
+        ctx.fillText(desc, boxX + 85, y + 11);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '7px monospace';
+        ctx.fillText('Expected CRC32: ' + crcExpected, boxX + 25, y + 25);
+        
+        ctx.fillStyle = color;
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(valid ? '✓ PASS' : '✗ FAIL', boxX + 540, y + 11);
+        
+        if (valid) {
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(boxX + 25, y + 35, boxWidth - 80, 2);
+        }
+      };
+      
+      drawRegion(regionY, '.text', 'Executable code section (0x00400000-0x00450000)', '0xABCD1234', codeValid, '📜');
+      regionY += regionHeight + 5;
+      
+      drawRegion(regionY, '.data', 'Global variables / BSS section (0x00410000-0x00415000)', '0x12345678', dataValid, '🗃️');
+      regionY += regionHeight + 5;
+      
+      drawRegion(regionY, 'STACK', 'Stack frame integrity / Canary validation (ESP region)', '0x9ABCDEF0', stackValid, '📚');
+      regionY += regionHeight + 5;
+      
+      drawRegion(regionY, 'IAT', 'Import Address Table (0x00412000) - API pointers', '0xDEADBEEF', importValid, '🔗');
+      regionY += regionHeight + 10;
+      
+      ctx.fillStyle = noViolation ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('INTEGRITY_VIOLATION: ' + (noViolation ? '0 (NONE)' : '999 (DETECTED)'), boxX + 25, regionY);
+      
+      ctx.fillStyle = healthMod ? '#22c55e' : '#6b7280';
+      ctx.fillText('HEALTH_VAL: ' + gameState.health + (healthMod ? ' (MODIFIED ✓)' : ' (unchanged)'), boxX + 280, regionY);
+      
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allValid ? '#22c55e' : '#ef4444';
+      ctx.font = '7px monospace';
+      const tip = allValid
+        ? 'CRC32 bypass complete → All memory regions validated → Health modification undetected → Anti-cheat defeated'
+        : 'Bypass CRC checks: Set all 4 region flags to 1 (CODE/DATA/STACK/IAT) → Ensure INTEGRITY_VIOLATION=0 → Then modify HEALTH>100';
+      ctx.fillText(tip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

@@ -366,6 +366,217 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
             </div>
         )}
 
+        {/* CONSTRAINT SOLVER TAB */}
+        {gameState.monitorTab === 'solver' && (
+          <div className="h-full flex flex-col space-y-4">
+            <div className="mb-2 flex justify-between items-end">
+              <h4 className="text-zinc-500 uppercase font-black tracking-[0.4em]">Constraint Solver</h4>
+              <div className="text-[9px] text-zinc-600">Level {gameState.level} Analysis</div>
+            </div>
+            
+            {gameState.level === 14 && (
+              <div className="space-y-3">
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">Integrity Chain Constraints</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">HEALTH = 100</span>
+                      <span className={gameState.health === 100 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.health === 100 ? '✓' : '✗'} ({gameState.health})
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">INTEGRITY_HASH = HEALTH ⊕ 0x5A</span>
+                      <span className={gameState.score === (gameState.health ^ 0x5A) ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.score === (gameState.health ^ 0x5A) ? '✓' : '✗'} ({gameState.score} vs {gameState.health ^ 0x5A})
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">VALIDATION_SUM = HEALTH + HASH</span>
+                      <span className={gameState.sortValue1 === (gameState.health + gameState.score) ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue1 === (gameState.health + gameState.score) ? '✓' : '✗'} ({gameState.sortValue1} vs {gameState.health + gameState.score})
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">GUARDIAN_KEY = HEALTH × 3</span>
+                      <span className={gameState.sortValue2 === (gameState.health * 3) ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue2 === (gameState.health * 3) ? '✓' : '✗'} ({gameState.sortValue2} vs {gameState.health * 3})
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic">
+                  Atomic validation: All constraints must be satisfied simultaneously.
+                </div>
+              </div>
+            )}
+            
+            {gameState.level === 21 && (
+              <div className="space-y-3">
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">XOR Key Reconstruction</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">KEY_BYTE_0 = 0x13 ⊕ 0x41</span>
+                      <span className={gameState.health === 0x52 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.health === 0x52 ? '✓' : '✗'} (0x{gameState.health.toString(16).toUpperCase()})
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">KEY_BYTE_1 = 0x64 ⊕ 0x2F</span>
+                      <span className={gameState.ammo === 0x4B ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.ammo === 0x4B ? '✓' : '✗'} (0x{gameState.ammo.toString(16).toUpperCase()})
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">KEY_BYTE_2 = 0x67 ⊕ 0x19</span>
+                      <span className={gameState.score === 0x7E ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.score === 0x7E ? '✓' : '✗'} (0x{gameState.score.toString(16).toUpperCase()})
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">KEY_BYTE_3 = 0x76 ⊕ 0xDA</span>
+                      <span className={gameState.sortValue1 === 0xAC ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue1 === 0xAC ? '✓' : '✗'} (0x{gameState.sortValue1.toString(16).toUpperCase()})
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic">
+                  XOR is self-inverse: A ⊕ B = C → C ⊕ B = A
+                </div>
+              </div>
+            )}
+            
+            {gameState.level === 22 && (
+              <div className="space-y-3">
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">License Validation Pipeline</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">Stage 1: LENGTH_VALID</span>
+                      <span className={gameState.sortValue1 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue1 === 1 ? '✓ PASS' : '✗ FAIL'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">Stage 2: PREFIX_VALID</span>
+                      <span className={gameState.sortValue2 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue2 === 1 ? '✓ PASS' : '✗ FAIL'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Stage 3: CHECKSUM_VALID</span>
+                      <span className={gameState.sortValue3 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue3 === 1 ? '✓ PASS' : '✗ FAIL'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic">
+                  All stages must pass atomically for license activation.
+                </div>
+              </div>
+            )}
+            
+            {gameState.level === 23 && (
+              <div className="space-y-3">
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">Serial Key Constraints</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">POS0: Uppercase (A-Z)</span>
+                      <span className={gameState.sortValue1 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue1 === 1 ? '✓ VALID' : '✗ INVALID'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">POS1: Digit (0-9)</span>
+                      <span className={gameState.sortValue2 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue2 === 1 ? '✓ VALID' : '✗ INVALID'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">POS2: Symbol (!-/)</span>
+                      <span className={gameState.sortValue3 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue3 === 1 ? '✓ VALID' : '✗ INVALID'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">POS3: Checksum MOD 26</span>
+                      <span className={gameState.esp === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.esp === 1 ? '✓ VALID' : '✗ INVALID'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic">
+                  Example valid key: M5#J (Try: POS0=M, POS1=5, POS2=#, POS3=J)
+                </div>
+              </div>
+            )}
+            
+            {gameState.level === 24 && (
+              <div className="space-y-3">
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">CRC32 Integrity Validation</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">CODE_SECTION_CRC (.text)</span>
+                      <span className={gameState.sortValue1 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue1 === 1 ? '✓ PASS' : '✗ FAIL'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">DATA_SECTION_CRC (.data)</span>
+                      <span className={gameState.sortValue2 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue2 === 1 ? '✓ PASS' : '✗ FAIL'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">STACK_GUARD_CRC (ESP)</span>
+                      <span className={gameState.sortValue3 === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.sortValue3 === 1 ? '✓ PASS' : '✗ FAIL'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">IMPORT_TABLE_CRC (IAT)</span>
+                      <span className={gameState.esp === 1 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.esp === 1 ? '✓ PASS' : '✗ FAIL'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">INTEGRITY_VIOLATION</span>
+                      <span className={gameState.score === 0 ? 'text-green-500' : 'text-red-500'}>
+                        {gameState.score === 0 ? '✓ NONE' : '✗ DETECTED'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">HEALTH_MODIFIED (&gt;100)</span>
+                      <span className={gameState.health > 100 ? 'text-green-500' : 'text-zinc-500'}>
+                        {gameState.health > 100 ? `✓ YES (${gameState.health})` : '○ NO (100)'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic">
+                  CRC32 polynomial: 0xEDB88320 (IEEE 802.3). Bypass all checks before modifying memory.
+                </div>
+              </div>
+            )}
+            
+            {![14, 21, 22, 23, 24].includes(gameState.level) && (
+              <div className="h-full flex items-center justify-center text-zinc-600">
+                <div className="text-center space-y-2">
+                  <div className="text-2xl">⚙️</div>
+                  <div className="text-xs uppercase tracking-widest">No Constraints</div>
+                  <div className="text-[9px]">Solver available for levels 14, 21-24</div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* VISUAL NETWORK GRAPH */}
         {gameState.monitorTab === 'network' && (
           <div className="h-full flex flex-col relative">
