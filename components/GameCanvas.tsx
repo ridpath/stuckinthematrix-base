@@ -4076,6 +4076,237 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       ctx.textAlign = 'left';
     }
 
+    if (gameState.level === 28) {
+      const aslrX = 50, aslrY = 30;
+      
+      const moduleBase = parseInt(gameState.pointerChainBase || '0', 16);
+      const staticOffset = gameState.sortValue1 || 0;
+      const targetAddr = gameState.health || 0;
+      const aslrBypassed = gameState.isAdmin === true;
+      
+      const baseLeaked = moduleBase > 0 && moduleBase !== 0x123456;
+      const offsetSet = staticOffset > 0 && staticOffset < 0x10000;
+      const targetComputed = targetAddr > 0x400000 && targetAddr < 0x800000;
+      const allSuccess = baseLeaked && offsetSet && targetComputed && aslrBypassed;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ ASLR BYPASSED - BASE ADDRESS LEAKED - TARGET COMPUTED ]' : '[ ASLR PROTECTION ACTIVE - ADDRESS RANDOMIZATION ENABLED ]',
+        400,
+        aslrY - 2
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 710, boxHeight = 280;
+      const boxX = aslrX, boxY = aslrY;
+      
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      ctx.shadowBlur = 0;
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(boxX, boxY, boxWidth, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('ADDRESS SPACE LAYOUT RANDOMIZATION - BASE+OFFSET COMPUTATION', boxX + 8, boxY + 13);
+      
+      // Memory map visualization
+      const mapX = boxX + 25;
+      const mapY = boxY + 45;
+      const mapWidth = 420;
+      const mapHeight = 180;
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('VIRTUAL ADDRESS SPACE (RANDOMIZED)', mapX, mapY - 10);
+      
+      // Address range bars
+      const drawAddressRange = (y: number, label: string, startAddr: number, color: string, highlight: boolean) => {
+        const barHeight = 28;
+        
+        ctx.fillStyle = highlight ? `${color}40` : 'rgba(30, 41, 59, 0.5)';
+        ctx.fillRect(mapX, y, mapWidth, barHeight);
+        ctx.strokeStyle = highlight ? color : '#334155';
+        ctx.lineWidth = highlight ? 2 : 1;
+        ctx.strokeRect(mapX, y, mapWidth, barHeight);
+        
+        ctx.fillStyle = highlight ? color : '#64748b';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(label, mapX + 8, y + 12);
+        ctx.font = '6px monospace';
+        ctx.fillText(`0x${startAddr.toString(16).toUpperCase().padStart(8, '0')}`, mapX + 8, y + 22);
+      };
+      
+      // Stack
+      drawAddressRange(mapY, 'STACK', 0x7FFF0000, '#94a3b8', false);
+      
+      // Heap
+      drawAddressRange(mapY + 35, 'HEAP', 0x01000000, '#94a3b8', false);
+      
+      // Module (executable) - highlighted if base leaked
+      const displayBase = baseLeaked ? moduleBase : 0x400000;
+      drawAddressRange(mapY + 70, 'MODULE.EXE (RANDOMIZED)', displayBase, '#3b82f6', baseLeaked);
+      
+      // Target function inside module
+      if (baseLeaked && offsetSet) {
+        const targetY = mapY + 70 + 8;
+        const targetRelX = mapX + 50 + (staticOffset / 0x10000) * (mapWidth - 100);
+        
+        ctx.fillStyle = targetComputed ? '#22c55e' : '#eab308';
+        ctx.fillRect(targetRelX - 2, targetY, 4, 12);
+        
+        ctx.strokeStyle = targetComputed ? '#22c55e' : '#eab308';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(targetRelX, targetY + 12);
+        ctx.lineTo(targetRelX, targetY + 45);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        
+        ctx.fillStyle = targetComputed ? '#22c55e' : '#eab308';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`TARGET`, targetRelX - 12, targetY + 50);
+        ctx.fillText(`+0x${staticOffset.toString(16).toUpperCase()}`, targetRelX - 15, targetY + 58);
+      }
+      
+      // Libraries
+      drawAddressRange(mapY + 105, 'KERNEL32.DLL', 0x76000000, '#94a3b8', false);
+      drawAddressRange(mapY + 140, 'NTDLL.DLL', 0x77000000, '#94a3b8', false);
+      
+      // Address calculation panel
+      const calcX = boxX + 470;
+      const calcY = boxY + 40;
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(calcX, calcY, 220, 190);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(calcX, calcY, 220, 190);
+      
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('BASE+OFFSET CALCULATION', calcX + 10, calcY + 15);
+      
+      const drawCalcStep = (y: number, label: string, value: string, status: boolean) => {
+        ctx.fillStyle = '#475569';
+        ctx.font = '7px monospace';
+        ctx.fillText(label, calcX + 12, y);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(status ? '✓' : '✗', calcX + 12, y + 12);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '7px monospace';
+        ctx.fillText(value, calcX + 28, y + 12);
+      };
+      
+      drawCalcStep(
+        calcY + 35,
+        'STEP 1: Leak MODULE_BASE',
+        baseLeaked ? `0x${moduleBase.toString(16).toUpperCase()}` : '0x123456 (default)',
+        baseLeaked
+      );
+      
+      drawCalcStep(
+        calcY + 62,
+        'STEP 2: Set STATIC_OFFSET',
+        offsetSet ? `+0x${staticOffset.toString(16).toUpperCase()}` : '0x0 (not set)',
+        offsetSet
+      );
+      
+      drawCalcStep(
+        calcY + 89,
+        'STEP 3: Compute TARGET_ADDRESS',
+        targetComputed ? `0x${targetAddr.toString(16).toUpperCase()}` : '0x0 (not computed)',
+        targetComputed
+      );
+      
+      drawCalcStep(
+        calcY + 116,
+        'STEP 4: Bypass ASLR',
+        aslrBypassed ? 'TRUE (BYPASSED)' : 'FALSE (BLOCKED)',
+        aslrBypassed
+      );
+      
+      // Formula display
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(calcX + 10, calcY + 145, 200, 35);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#475569';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(calcX + 10, calcY + 145, 200, 35);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#94a3b8';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('TARGET = BASE + OFFSET', calcX + 20, calcY + 158);
+      
+      if (baseLeaked && offsetSet) {
+        const formulaBase = `0x${moduleBase.toString(16).toUpperCase()}`;
+        const formulaOffset = `0x${staticOffset.toString(16).toUpperCase()}`;
+        const formulaResult = targetComputed ? `0x${targetAddr.toString(16).toUpperCase()}` : '0x0';
+        
+        ctx.fillStyle = '#60a5fa';
+        ctx.font = '6px monospace';
+        ctx.fillText(`${formulaBase} + ${formulaOffset} = ${formulaResult}`, calcX + 15, calcY + 170);
+      } else {
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText('Leak base and set offset first', calcX + 25, calcY + 170);
+      }
+      
+      // Status panel
+      const statusX = boxX + 25;
+      const statusY = boxY + 235;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(statusX, statusY, 665, 30);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(statusX, statusY, 665, 30);
+      
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('ASLR STATUS:', statusX + 10, statusY + 12);
+      
+      ctx.fillStyle = baseLeaked ? '#22c55e' : '#ef4444';
+      ctx.fillText(`MODULE_BASE: ${baseLeaked ? '✓ LEAKED' : '✗ DEFAULT'}`, statusX + 90, statusY + 12);
+      
+      ctx.fillStyle = offsetSet ? '#22c55e' : '#ef4444';
+      ctx.fillText(`OFFSET: ${offsetSet ? '✓ SET' : '✗ ZERO'}`, statusX + 240, statusY + 12);
+      
+      ctx.fillStyle = targetComputed ? '#22c55e' : '#ef4444';
+      ctx.fillText(`TARGET: ${targetComputed ? '✓ COMPUTED' : '✗ INVALID'}`, statusX + 360, statusY + 12);
+      
+      ctx.fillStyle = aslrBypassed ? '#22c55e' : '#ef4444';
+      ctx.fillText(`BYPASS: ${aslrBypassed ? '✓ SUCCESS' : '✗ BLOCKED'}`, statusX + 510, statusY + 12);
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '6px monospace';
+      const statusMsg = allSuccess
+        ? 'ASLR defeated via information leak → Base-relative addressing established → Exploit can proceed'
+        : `Next: ${!baseLeaked ? 'Leak MODULE_BASE (change from 123456)' : !offsetSet ? 'Set STATIC_OFFSET (0x1000-0xFFFF)' : !targetComputed ? 'Wait for TARGET computation' : 'Set ASLR_BYPASSED=true'}`;
+      ctx.fillText(statusMsg, statusX + 10, statusY + 24);
+      
+      // Bottom tip
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#ef4444';
+      ctx.font = '7px monospace';
+      const aslrTip = allSuccess
+        ? 'ASLR bypassed → MODULE_BASE leaked → STATIC_OFFSET calculated → TARGET_ADDRESS resolved → Position-independent exploitation achieved'
+        : 'ASLR randomizes base each execution → Leak MODULE_BASE (set pointer ≠123456) → Calculate STATIC_OFFSET (0x1000-0xFFFF) → TARGET auto-computes → Set ASLR_BYPASSED=true';
+      ctx.fillText(aslrTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';

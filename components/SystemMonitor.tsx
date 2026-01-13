@@ -733,12 +733,59 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
               </div>
             )}
             
-            {![14, 21, 22, 23, 24, 25, 26, 27].includes(gameState.level) && (
+            {gameState.level === 28 && (
+              <div className="space-y-3">
+                <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded">
+                  <h5 className="text-xs font-bold text-blue-400 mb-3">ASLR Bypass - Base+Offset</h5>
+                  <div className="space-y-2 font-mono text-[9px]">
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">MODULE_BASE (Leaked)</span>
+                      <span className={parseInt(gameState.pointerChainBase || '0', 16) > 0 && gameState.pointerChainBase !== '123456' ? 'text-green-500' : 'text-red-500'}>
+                        0x{(gameState.pointerChainBase || '123456').toUpperCase()} {gameState.pointerChainBase !== '123456' ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">STATIC_OFFSET</span>
+                      <span className={gameState.sortValue1 > 0 && gameState.sortValue1 < 0x10000 ? 'text-green-500' : 'text-red-500'}>
+                        +0x{(gameState.sortValue1 || 0).toString(16).toUpperCase().padStart(4, '0')} {gameState.sortValue1 > 0 ? '✓' : '✗'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-zinc-900 pb-1">
+                      <span className="text-zinc-400">TARGET_ADDRESS (Computed)</span>
+                      <span className={gameState.health > 0x400000 && gameState.health < 0x800000 ? 'text-green-500' : 'text-zinc-500'}>
+                        0x{(gameState.health || 0).toString(16).toUpperCase().padStart(8, '0')} {gameState.health > 0x400000 ? '✓' : '○'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">ASLR_BYPASSED</span>
+                      <span className={gameState.isAdmin ? 'text-green-500 font-bold' : 'text-red-500'}>
+                        {gameState.isAdmin ? 'TRUE ✓' : 'FALSE ✗'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-3 bg-blue-900/10 border border-blue-900/30 rounded">
+                  <div className="text-[9px] text-blue-500 font-bold mb-2">ASLR BYPASS SEQUENCE</div>
+                  <div className="text-[8px] font-mono text-zinc-400 space-y-1">
+                    <div>1. Leak MODULE_BASE (change pointer from 123456)</div>
+                    <div>2. Set STATIC_OFFSET (0x1000-0xFFFF, e.g., 0x1234)</div>
+                    <div>3. TARGET_ADDRESS auto-computes (BASE+OFFSET)</div>
+                    <div>4. Set ASLR_BYPASSED = true (verify calculation)</div>
+                    <div className="mt-2 text-zinc-500">Info leak → Offset calculation → Target resolution</div>
+                  </div>
+                </div>
+                <div className="text-[9px] text-zinc-500 italic">
+                  Modern exploit: Information disclosure + Base-relative addressing. ASLR randomizes base, offsets remain constant.
+                </div>
+              </div>
+            )}
+            
+            {![14, 21, 22, 23, 24, 25, 26, 27, 28].includes(gameState.level) && (
               <div className="h-full flex items-center justify-center text-zinc-600">
                 <div className="text-center space-y-2">
                   <div className="text-2xl">⚙️</div>
                   <div className="text-xs uppercase tracking-widest">No Constraints</div>
-                  <div className="text-[9px]">Solver available for levels 14, 21-27</div>
+                  <div className="text-[9px]">Solver available for levels 14, 21-28</div>
                 </div>
               </div>
             )}
