@@ -41,13 +41,13 @@ export const level31: Level = {
     const overflowLen = s.sortValue2 || 0;
     const canaryVal = s.sortValue3 || 0;
     const ebpVal = s.health || 0;
-    const retAddr = s.pointerChainBase || '00400500';
+    const retAddr = (s.pointerChainBase || '00400500').toLowerCase();
     
     const bufferValid = bufferSize === 16;
     const overflowValid = overflowLen === 28;
     const canaryPreserved = canaryVal === 0xDEADBEEF;
     const ebpPreserved = ebpVal === 0xBFFFDC00;
-    const retOverwritten = retAddr === '08049666';
+    const retOverwritten = retAddr === '08049666' || retAddr === '8049666';
     
     if (canaryPreserved && bufferValid && overflowValid) {
       const updates: any = { debugDetected: false };
