@@ -126,9 +126,9 @@ const getOfflineHint = (userPrompt: string, levelId: number, mode: string, attem
       "Coordinated exploitation. Leak ASLR base. Defeat timing. Kill watchdog. Execute script. Deliver payload. Clear debug. Escalate privilege. One failure cascades to total failure. This is production reality."
     ],
     31: [
-      "ACT 2 begins. The canary sings. Preserve its song while you pass. Stack layout: 16 bytes buffer, 4 bytes canary (0xDEADBEEF), 4 bytes EBP, 4 bytes return address. 28 bytes total precision.",
-      "Canary corruption triggers __stack_chk_fail(). Death is instant. Read the canary value, preserve it unchanged at offset 16-19, then overflow beyond to hijack return address at offset 24-27.",
-      "Seven validations. Buffer size 16. Overflow length 28. Canary 0xDEADBEEF preserved. EBP 0xBFFFDC00 preserved. Return address 0x08049666 overwritten. Canary intact check passes. Exploit succeeds. Calculate byte offsets precisely."
+      "ACT 2 begins. The canary sings. Preserve its song while you pass. Stack layout: 16 bytes buffer, 4 bytes canary (0xDEADBEEF = 3735928559), 4 bytes EBP (0xBFFFDC00 = 3221216256), 4 bytes return address. 28 bytes total precision.",
+      "Canary corruption triggers __stack_chk_fail(). Read the canary value (3735928559 decimal), preserve it unchanged at offset 16-19, preserve EBP (3221216256 decimal), then overflow beyond to hijack return address (08049666 hex) at offset 24-27.",
+      "Seven validations. BUFFER_SIZE=16. OVERFLOW_LENGTH=28. CANARY_VALUE=3735928559. SAVED_EBP=3221216256. RETURN_ADDR=08049666 (hex string). All must be exact. Use Memory Scanner to set precise values."
     ],
     32: [
       "The function thinks it knows where to return. Lie to it.",

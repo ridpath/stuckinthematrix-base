@@ -5003,7 +5003,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
         const nextTarget = !bufferOk ? 'Set BUFFER_SIZE=16' :
                           !overflowOk ? 'Set OVERFLOW_LENGTH=28' :
                           !canaryOk ? 'Preserve CANARY=0xDEADBEEF (3735928559 decimal)' :
-                          !ebpOk ? 'Preserve SAVED_EBP=0xBFFFDC00 (3221209088 decimal)' :
+                          !ebpOk ? 'Preserve SAVED_EBP=0xBFFFDC00 (3221216256 decimal)' :
                           !retOk ? 'Overwrite RETURN_ADDR=08049666 (hex string)' : 'Verify CANARY_INTACT';
         ctx.fillText(`NEXT STAGE: ${nextTarget}`, canaryStatusX + 10, canaryStatusY + 43);
       }

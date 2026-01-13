@@ -965,7 +965,7 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
                     <div>[1] Set BUFFER_SIZE = 16 (sortValue1)</div>
                     <div>[2] Calculate OVERFLOW_LENGTH = 28 (sortValue2)</div>
                     <div>[3] Preserve CANARY = 0xDEADBEEF (sortValue3 = 3735928559 decimal)</div>
-                    <div>[4] Preserve SAVED_EBP = 0xBFFFDC00 (health = 3221209088 decimal)</div>
+                    <div>[4] Preserve SAVED_EBP = 0xBFFFDC00 (health = 3221216256 decimal)</div>
                     <div>[5] Hijack RETURN_ADDR = 08049666 (pointerChainBase hex string)</div>
                     <div>[6] Verify CANARY_INTACT = false (debugDetected, auto-set when canary valid)</div>
                     <div>[7] Trigger EXPLOIT_SUCCESS = true (isAdmin, auto-set when all valid)</div>
