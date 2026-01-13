@@ -5930,6 +5930,189 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       }
     }
 
+    if (gameState.level === 37) {
+      try {
+      const ropX = 45, ropY = 25;
+      
+      const gadget1 = parseInt((gameState.baseAddress || '00000000').replace('0x', ''), 16);
+      const gadget2 = parseInt((gameState.libcBase || '00000000').replace('0x', ''), 16);
+      const gadget3 = parseInt((gameState.eip || '00000000').replace('0x', ''), 16);
+      const eaxValue = gameState.sortValue1 || 0;
+      const chainLength = gameState.sortValue2 || 0;
+      const ropChain = gameState.activeROPChain || [];
+      const ropSuccess = gameState.isAdmin === true;
+      
+      const expectedGadget1 = 0x080483aa;
+      const expectedGadget2 = 0x080483b1;
+      const expectedGadget3 = 0x08048410;
+      const expectedEaxValue = 0xDEADBEEF;
+      
+      const gadget1Valid = gadget1 === expectedGadget1;
+      const gadget2Valid = gadget2 === expectedGadget2;
+      const gadget3Valid = gadget3 === expectedGadget3;
+      const eaxValueValid = eaxValue === expectedEaxValue;
+      const chainLengthValid = chainLength >= 3 && ropChain.length >= 3;
+      const chainStructureValid = ropChain.length >= 3 &&
+                                  ropChain.some(addr => addr.toLowerCase().includes('080483aa')) &&
+                                  ropChain.some(addr => addr.toLowerCase().includes('080483b1')) &&
+                                  ropChain.some(addr => addr.toLowerCase().includes('08048410'));
+      const allSuccess = gadget1Valid && gadget2Valid && gadget3Valid && eaxValueValid && chainLengthValid && chainStructureValid && ropSuccess;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ ROP CHAIN EXECUTED - CONTROL FLOW HIJACKED - GADGET SEQUENCE COMPLETE ]' : '[ ROP CHAIN CONSTRUCTION - BUILD GADGET SEQUENCE - DEFEAT NX+ASLR ]',
+        400,
+        ropY - 3
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 720, boxHeight = 280;
+      const boxX = ropX, boxY = ropY;
+      
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(59, 130, 246, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('ROP CHAIN - RETURN-ORIENTED PROGRAMMING - TURING-COMPLETE EXPLOITATION', boxX + 110, boxY + 15);
+      
+      const gadgetX = boxX + 20;
+      const gadgetY = boxY + 40;
+      const gadgetWidth = 320;
+      const gadgetHeight = 220;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(gadgetX, gadgetY, gadgetWidth, gadgetHeight);
+      ctx.strokeStyle = chainStructureValid ? '#22c55e' : '#3b82f6';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gadgetX, gadgetY, gadgetWidth, gadgetHeight);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('GADGET DATABASE - INSTRUCTION SEQUENCES', gadgetX + 30, gadgetY + 14);
+      
+      const gadgets = [
+        { addr: '0x080483aa', instr: 'pop eax; ret', desc: 'Load immediate → EAX', valid: gadget1Valid, bytes: '58 c3' },
+        { addr: '0x080483b1', instr: 'pop ebx; ret', desc: 'Load immediate → EBX', valid: gadget2Valid, bytes: '5b c3' },
+        { addr: '0x08048410', instr: 'mov [ebx], eax; ret', desc: 'Write EAX → [EBX]', valid: gadget3Valid, bytes: '89 03 c3' }
+      ];
+      
+      let gadgetRowY = gadgetY + 35;
+      gadgets.forEach((g, idx) => {
+        ctx.fillStyle = g.valid ? 'rgba(34, 197, 94, 0.2)' : 'rgba(100, 116, 139, 0.1)';
+        ctx.fillRect(gadgetX + 10, gadgetRowY, gadgetWidth - 20, 52);
+        ctx.strokeStyle = g.valid ? '#22c55e' : '#64748b';
+        ctx.lineWidth = g.valid ? 2 : 1;
+        ctx.strokeRect(gadgetX + 10, gadgetRowY, gadgetWidth - 20, 52);
+        
+        ctx.fillStyle = g.valid ? '#22c55e' : '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(`GADGET ${idx + 1}:`, gadgetX + 16, gadgetRowY + 11);
+        
+        if (g.valid) {
+          ctx.fillText('✓ SELECTED', gadgetX + gadgetWidth - 75, gadgetRowY + 11);
+        }
+        
+        ctx.fillStyle = '#3b82f6';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`Address: ${g.addr}`, gadgetX + 16, gadgetRowY + 23);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '6px monospace';
+        ctx.fillText(`Instruction: ${g.instr}`, gadgetX + 16, gadgetRowY + 33);
+        ctx.fillText(`Operation: ${g.desc}`, gadgetX + 16, gadgetRowY + 43);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '5px monospace';
+        ctx.fillText(`Bytes: ${g.bytes}`, gadgetX + 190, gadgetRowY + 23);
+        
+        gadgetRowY += 60;
+      });
+      
+      const stackX = gadgetX + gadgetWidth + 20;
+      const stackY = gadgetY;
+      const stackWidth = 340;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(stackX, stackY, stackWidth, 220);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(stackX, stackY, stackWidth, 220);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('ROP CHAIN EXECUTION - STACK LAYOUT', stackX + 50, stackY + 14);
+      
+      let stackRowY = stackY + 35;
+      
+      const drawStackEntry = (label: string, value: string, color: string, highlight: boolean) => {
+        ctx.fillStyle = highlight ? `${color}33` : 'rgba(100, 116, 139, 0.1)';
+        ctx.fillRect(stackX + 10, stackRowY, stackWidth - 20, 22);
+        ctx.strokeStyle = highlight ? color : '#64748b';
+        ctx.lineWidth = highlight ? 2 : 1;
+        ctx.strokeRect(stackX + 10, stackRowY, stackWidth - 20, 22);
+        
+        ctx.fillStyle = highlight ? color : '#94a3b8';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(label, stackX + 16, stackRowY + 9);
+        
+        ctx.fillStyle = highlight ? '#fff' : '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(value, stackX + 16, stackRowY + 18);
+        
+        stackRowY += 26;
+      };
+      
+      drawStackEntry('OVERFLOW JUNK', '[AAAA...×64 bytes buffer overflow]', '#ef4444', false);
+      drawStackEntry('→ GADGET 1 ADDR', gadget1Valid ? '0x080483aa (pop eax; ret)' : 'Not set', '#22c55e', gadget1Valid);
+      drawStackEntry('→ EAX DATA', eaxValueValid ? `0xDEADBEEF (${eaxValue})` : 'Not set', '#22c55e', eaxValueValid);
+      drawStackEntry('→ GADGET 2 ADDR', gadget2Valid ? '0x080483b1 (pop ebx; ret)' : 'Not set', '#22c55e', gadget2Valid);
+      drawStackEntry('→ EBX DATA', '[target_address for write operation]', '#6b7280', false);
+      drawStackEntry('→ GADGET 3 ADDR', gadget3Valid ? '0x08048410 (mov [ebx], eax; ret)' : 'Not set', '#22c55e', gadget3Valid);
+      drawStackEntry('EXECUTION FLOW', 'RET→G1→RET→G2→RET→G3→CONTROL', '#3b82f6', chainStructureValid);
+      
+      const progressX = boxX + 20;
+      const progressY = gadgetY + gadgetHeight + 10;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(progressX, progressY, 680, 36);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : (chainStructureValid ? '#f59e0b' : '#6b7280');
+      ctx.lineWidth = 1;
+      ctx.strokeRect(progressX, progressY, 680, 36);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('ROP CHAIN STATUS', progressX + 10, progressY + 12);
+      
+      const status = `[1]G1:${gadget1Valid?'✓':'✗'} [2]G2:${gadget2Valid?'✓':'✗'} [3]G3:${gadget3Valid?'✓':'✗'} [4]EAX:${eaxValueValid?'✓':'✗'} [5]LEN:${chainLengthValid?'✓':'✗'} [6]CHAIN:${chainStructureValid?'✓':'✗'} [7]SUCCESS:${ropSuccess?'✓':'✗'}`;
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#94a3b8';
+      ctx.font = '6px monospace';
+      ctx.fillText(status, progressX + 10, progressY + 26);
+      
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = '7px monospace';
+      const ropTip = allSuccess
+        ? 'ROP SUCCESS: Gadget chain constructed → Stack controlled → Execution redirected through gadget sequence → EAX=0xDEADBEEF written to target → Shell spawned without injecting code → NX+ASLR defeated'
+        : 'ROP TECHNIQUE: Select gadgets from binary → Arrange on stack → Overflow RET → CPU chains gadgets via RET instructions → Build arbitrary operations from existing code → Defeats NX (no code injection) and ASLR (fixed offsets)';
+      ctx.fillText(ropTip, boxX + boxWidth / 2, progressY + 48);
+      ctx.textAlign = 'left';
+      } catch (error) {
+        console.error('[GameCanvas] Level 37 render error:', error);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '12px monospace';
+        ctx.fillText('RENDER ERROR - Check console (F12)', 100, 100);
+      }
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';
