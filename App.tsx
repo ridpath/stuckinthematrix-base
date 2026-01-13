@@ -725,13 +725,13 @@ const App: React.FC = () => {
       {/* GAME OVER (Death) */}
       {gameState.isGameOver && !gameState.bsodActive && <BSODScreen onReboot={handleRestartLevel} />}
 
-      {showIntro && <MorpheusIntro onStart={() => {
+      {showIntro && !isAscended && <MorpheusIntro onStart={() => {
           synth.init();
           synth.playSuccess();
           setShowIntro(false);
       }} />}
       
-      {showBriefing && !showIntro && !isBreaching && !gameState.agentInterdictionActive && !gameState.isGameOver && !gameState.bsodActive && (
+      {showBriefing && !showIntro && !isBreaching && !isAscended && !gameState.agentInterdictionActive && !gameState.isGameOver && !gameState.bsodActive && (
         <MissionBriefing level={currentLevel} onAccept={() => {
             synth.playScan(600);
             setShowBriefing(false);
