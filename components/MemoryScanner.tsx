@@ -236,22 +236,13 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         const currentVal = getLiveValue(addr);
         const prevVal = prevValuesRef.current[addr] ?? currentVal;
         
-        // Skip string types for numeric scans
-        if (typeof currentVal === 'string') {
-          return false;
-        }
-        
-        // Ensure numeric values
-        const currentNum = typeof currentVal === 'number' ? currentVal : 0;
-        const prevNum = typeof prevVal === 'number' ? prevVal : 0;
-        
         // Map target.type to valueType for comparison
         const targetType = target.type === 'float' ? 'float' : (target.type === 'bool' ? 'bool' : '4byte');
         
         // Allow scanning if types match OR if scanning for 4byte and target is int/byte/pointer
         // Also allow bool to match 4byte when searching for 0 or 1 (common for boolean scanning)
         const typeMatch = targetType === valueType || 
-                         (valueType === '4byte' && ['int', 'byte', 'pointer', 'bool', 'array'].includes(target.type)) ||
+                         (valueType === '4byte' && ['int', 'byte', 'pointer', 'bool', 'array', 'string'].includes(target.type)) ||
                          (valueType === 'bool' && target.type === 'bool');
         
         if (!typeMatch) {
@@ -264,6 +255,15 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
         
         // If showing all addresses (blank value on first scan), return all that match type
         if (showAll) return true;
+        
+        // Skip string types for numeric comparison scans (but allow them in showAll above)
+        if (typeof currentVal === 'string') {
+          return false;
+        }
+        
+        // Ensure numeric values for comparison operations
+        const currentNum = typeof currentVal === 'number' ? currentVal : 0;
+        const prevNum = typeof prevVal === 'number' ? prevVal : 0;
         
         // Debug playerX specifically on Level 2
         if (target.key === 'playerX' && gameState.level === 2) {
