@@ -62,6 +62,241 @@ const SystemMonitor: React.FC<SystemMonitorProps> = ({ gameState, onUpdateTab, o
       const dynamicBase = parseInt(gameState.baseAddress, 16);
       const isASLR = protections.aslr;
       
+      // LEVEL 31: Stack Canary Bypass - Show detailed stack frame
+      if (gameState.level === 31) {
+        const bufferSize = gameState.sortValue1 || 0;
+        const canaryVal = gameState.sortValue3 || 0;
+        const ebpVal = gameState.health || 0xBFFFDC00;
+        const retAddr = gameState.pointerChainBase || '00400500';
+        
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-blue-800 bg-blue-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-blue-400 mb-2 uppercase tracking-widest">Level 31: Stack Canary Bypass - Frame Layout</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                GCC Stack-Smashing Protector (SSP) inserts a canary value between local variables and control data. 
+                This visualization shows the vulnerable_function() stack frame with canary protection.
+              </p>
+            </div>
+            
+            <div className="flex-1 flex gap-4">
+              {/* Stack Frame Visualization */}
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">STACK FRAME (Growing DOWN ⬇)</div>
+                
+                <div className="space-y-2">
+                  {/* Return Address */}
+                  <div className="border-2 border-blue-500 bg-blue-900/30 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-blue-400 font-bold text-[10px]">SAVED_RET_ADDR</span>
+                      <span className="text-[9px] text-zinc-500">Offset +24 to +27 (0x18)</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{retAddr.toUpperCase()}</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">Target: 0x08049666 (win function)</div>
+                  </div>
+                  
+                  {/* Saved EBP */}
+                  <div className="border border-purple-500 bg-purple-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-purple-400 font-bold text-[10px]">SAVED_EBP</span>
+                      <span className="text-[9px] text-zinc-500">Offset +20 to +23 (0x14)</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{ebpVal.toString(16).toUpperCase()}</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">Frame pointer - MUST preserve 0xBFFFDC00</div>
+                  </div>
+                  
+                  {/* Stack Canary - CRITICAL */}
+                  <div className={`border-2 ${canaryVal === 0xDEADBEEF ? 'border-green-500 bg-green-900/30' : 'border-red-500 bg-red-900/30'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${canaryVal === 0xDEADBEEF ? 'text-green-400' : 'text-red-400'}`}>STACK_CANARY ⚠️</span>
+                      <span className="text-[9px] text-zinc-500">Offset +16 to +19 (0x10)</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{(canaryVal || 0).toString(16).toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 font-bold ${canaryVal === 0xDEADBEEF ? 'text-green-400' : 'text-red-400'}`}>
+                      {canaryVal === 0xDEADBEEF ? '✓ INTACT - __stack_chk_fail() bypassed' : '✗ CORRUPTED - Exploit will fail!'}
+                    </div>
+                  </div>
+                  
+                  {/* Local Buffer */}
+                  <div className="border border-yellow-500 bg-yellow-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-yellow-400 font-bold text-[10px]">LOCAL_BUFFER[16]</span>
+                      <span className="text-[9px] text-zinc-500">Offset +0 to +15 (0x0)</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">{bufferSize} bytes allocated</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">Vulnerable overflow source</div>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Exploitation Info */}
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-blue-400 mb-2">Attack Strategy</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>1. Allocate 16-byte buffer (sortValue1)</div>
+                    <div>2. Calculate 28-byte overflow (sortValue2)</div>
+                    <div>3. <span className="text-yellow-400 font-bold">PRESERVE canary 0xDEADBEEF</span></div>
+                    <div>4. Preserve EBP (0xBFFFDC00)</div>
+                    <div>5. Overwrite RET with 0x08049666</div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Canary Validation</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div className="font-mono bg-black p-2 rounded text-[8px] text-green-500">
+                      <div>// Function epilogue</div>
+                      <div>MOV EAX, [EBP-8]  ; Load canary</div>
+                      <div>CMP EAX, __stack_chk_guard</div>
+                      <div>JE valid_return</div>
+                      <div>CALL __stack_chk_fail  ; ABORT!</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-purple-400 mb-2">Memory Offsets</h4>
+                  <div className="text-[9px] font-mono text-zinc-400 space-y-1">
+                    <div>ESP (Base) → Buffer start</div>
+                    <div>ESP+16 → Canary (4 bytes)</div>
+                    <div>ESP+20 → Saved EBP (4 bytes)</div>
+                    <div>ESP+24 → Return Addr (4 bytes)</div>
+                    <div className="text-blue-400 font-bold mt-2">Total: 28 bytes to RET</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      // LEVEL 32: EIP Hijacking - Show return address overwrite
+      if (gameState.level === 32) {
+        const bufferSize = gameState.sortValue1 || 0;
+        const payloadLen = gameState.sortValue2 || 0;
+        const ebpVal = gameState.health || 0xBFFFE000;
+        const retAddr = gameState.eip || '00400500';
+        
+        return (
+          <div className="h-full flex flex-col gap-4 p-4 font-mono text-xs">
+            <div className="border border-amber-800 bg-amber-900/20 p-4 rounded">
+              <h3 className="text-sm font-bold text-amber-400 mb-2 uppercase tracking-widest">Level 32: Classic EIP Hijacking - Return Address Overwrite</h3>
+              <p className="text-[10px] text-zinc-400 leading-relaxed mb-4">
+                Pure 1990s stack smashing without modern protections. The return address sits unprotected at offset +76.
+                Overflow the local buffer to reach it, then redirect execution to win() at 0x080491A2.
+              </p>
+            </div>
+            
+            <div className="flex-1 flex gap-4">
+              {/* Stack Frame Visualization */}
+              <div className="flex-1 border border-zinc-800 bg-black p-4">
+                <div className="text-[9px] text-zinc-600 mb-4">STACK FRAME (Growing DOWN ⬇)</div>
+                
+                <div className="space-y-2">
+                  {/* Return Address - CRITICAL TARGET */}
+                  <div className={`border-2 ${retAddr.toLowerCase() === '080491a2' || retAddr.toLowerCase() === '80491a2' ? 'border-green-500 bg-green-900/30' : 'border-amber-500 bg-amber-900/30'} p-3 rounded`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`font-bold text-[10px] ${retAddr.toLowerCase() === '080491a2' || retAddr.toLowerCase() === '80491a2' ? 'text-green-400' : 'text-amber-400'}`}>SAVED_RET_ADDR (EIP) 🎯</span>
+                      <span className="text-[9px] text-zinc-500">Offset +76 to +79 (0x4C)</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{retAddr.toUpperCase()}</div>
+                    <div className={`text-[9px] mt-1 font-bold ${retAddr.toLowerCase() === '080491a2' || retAddr.toLowerCase() === '80491a2' ? 'text-green-400' : 'text-amber-400'}`}>
+                      {retAddr.toLowerCase() === '080491a2' || retAddr.toLowerCase() === '80491a2' ? '✓ HIJACKED - CPU will jump to win()!' : 'Target: 0x080491A2 (win function)'}
+                    </div>
+                  </div>
+                  
+                  {/* Saved EBP - Can be junk */}
+                  <div className="border border-zinc-600 bg-zinc-800/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-zinc-400 font-bold text-[10px]">SAVED_EBP</span>
+                      <span className="text-[9px] text-zinc-500">Offset +72 to +75 (0x48)</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">0x{ebpVal.toString(16).toUpperCase()}</div>
+                    <div className="text-[9px] text-zinc-400 mt-1">Frame pointer - Any value OK (can be junk)</div>
+                  </div>
+                  
+                  {/* Local Buffer - The vulnerability */}
+                  <div className="border border-red-500 bg-red-900/20 p-3 rounded">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-red-400 font-bold text-[10px]">LOCAL_BUFFER[72] ⚠️</span>
+                      <span className="text-[9px] text-zinc-500">Offset +0 to +71 (0x0 to 0x47)</span>
+                    </div>
+                    <div className="text-white font-mono text-xs">{bufferSize} bytes allocated</div>
+                    <div className="text-[9px] text-red-400 mt-1 font-bold">
+                      Vulnerable: No bounds checking on gets() or strcpy()
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                  <div className="text-[9px] text-zinc-500 mb-2">Payload Construction:</div>
+                  <div className="font-mono bg-zinc-900 p-3 rounded text-[8px] space-y-1">
+                    <div className="text-zinc-400">[ 'A' × 72 bytes ] <span className="text-red-500">← Fill buffer</span></div>
+                    <div className="text-zinc-400">[ EBP 4 bytes   ] <span className="text-zinc-500">← Junk (0xBFFFE000 or 0x42424242)</span></div>
+                    <div className="text-amber-400">[ 0xA2910408   ] <span className="text-green-500">← RET (0x080491A2 little-endian)</span></div>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Exploitation Info */}
+              <div className="w-80 border border-zinc-800 bg-zinc-900/30 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-amber-400 mb-2">Attack Sequence</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>1. Set BUFFER_SIZE = 72 (sortValue1)</div>
+                    <div>2. Calculate PAYLOAD_LENGTH = 76 (sortValue2)</div>
+                    <div>3. SAVED_EBP = any value (health, junk OK)</div>
+                    <div>4. <span className="text-amber-400 font-bold">Overwrite RETURN_ADDR = 080491a2</span></div>
+                    <div>5. Function returns → RET pops EIP</div>
+                    <div>6. CPU jumps to win() → Level complete</div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-green-400 mb-2">RET Instruction Flow</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div className="font-mono bg-black p-2 rounded text-[8px] text-green-500">
+                      <div>// Function epilogue</div>
+                      <div>LEAVE          ; MOV ESP,EBP; POP EBP</div>
+                      <div>RET            ; POP EIP (← HIJACKED!)</div>
+                      <div className="text-amber-400">; CPU reads [ESP] = 0x080491A2</div>
+                      <div className="text-green-400">; JMP 0x080491A2  ; win() function!</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-red-400 mb-2">Why This Works (1990s)</h4>
+                  <div className="text-[9px] text-zinc-400 space-y-1">
+                    <div>✗ No Stack Canary (Level 31 has this)</div>
+                    <div>✗ No DEP/NX (stack is executable)</div>
+                    <div>✗ No ASLR (addresses fixed)</div>
+                    <div>✗ No CFI (no return target validation)</div>
+                    <div className="text-amber-400 font-bold mt-2">
+                      Pure trust in stack integrity = Pure vulnerability
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="border-t border-zinc-800 pt-3">
+                  <h4 className="text-xs font-bold text-purple-400 mb-2">Current Payload Status</h4>
+                  <div className="text-[9px] font-mono text-zinc-400 space-y-1">
+                    <div>Buffer: {bufferSize === 72 ? '✓' : '✗'} {bufferSize} bytes</div>
+                    <div>Payload: {payloadLen === 76 ? '✓' : '✗'} {payloadLen} bytes</div>
+                    <div>RET: {retAddr.toLowerCase() === '080491a2' || retAddr.toLowerCase() === '80491a2' ? '✓' : '✗'} 0x{retAddr.toUpperCase()}</div>
+                    <div className={`font-bold mt-2 ${payloadLen === 76 && bufferSize === 72 && (retAddr.toLowerCase() === '080491a2' || retAddr.toLowerCase() === '80491a2') ? 'text-green-400' : 'text-red-400'}`}>
+                      {payloadLen === 76 && bufferSize === 72 && (retAddr.toLowerCase() === '080491a2' || retAddr.toLowerCase() === '80491a2') ? 'READY TO EXPLOIT' : 'INCOMPLETE'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      // DEFAULT: Generic memory map for other levels
       // Calculate visual offsets (percentages for CSS)
       // We simulate a 4GB address space
       // Kernel: Top 1GB
