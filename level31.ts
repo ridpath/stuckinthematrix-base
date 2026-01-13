@@ -11,7 +11,8 @@ export const level31: Level = {
     const overflowLengthValid = s.sortValue2 === 28;
     const canaryPreserved = s.sortValue3 === 0xDEADBEEF;
     const ebpPreserved = s.health === 0xBFFFDC00;
-    const retAddrOverwritten = s.pointerChainBase === '08049666';
+    const retAddr = (s.pointerChainBase || '').toLowerCase();
+    const retAddrOverwritten = retAddr === '08049666' || retAddr === '8049666';
     const canaryIntact = s.debugDetected === false;
     const exploitSuccess = s.isAdmin === true;
     return bufferSizeValid && overflowLengthValid && canaryPreserved && ebpPreserved && retAddrOverwritten && canaryIntact && exploitSuccess;
