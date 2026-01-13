@@ -402,6 +402,9 @@ const App: React.FC = () => {
     return () => clearInterval(timer);
   }, [gameState.level, currentLevel, showIntro, showBriefing, isBreaching, isAscended, gameState.agentInterdictionActive, gameState.isGameOver, gameState.bsodActive]);
 
+  // Cheat code tracker
+  const [cheatBuffer, setCheatBuffer] = useState('');
+
   useEffect(() => {
     const handleLevelJump = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.shiftKey && e.key === 'L') {
@@ -454,6 +457,27 @@ const App: React.FC = () => {
     };
     window.addEventListener('keydown', handleLevelJump);
     return () => window.removeEventListener('keydown', handleLevelJump);
+  }, []);
+
+  // Ascension cheat code: Type "ascension" anywhere
+  useEffect(() => {
+    const handleCheatCode = (e: KeyboardEvent) => {
+      // Only track letter keys
+      if (e.key.length === 1 && /[a-z]/i.test(e.key)) {
+        setCheatBuffer(prev => {
+          const newBuffer = (prev + e.key.toLowerCase()).slice(-9); // Keep last 9 chars
+          if (newBuffer === 'ascension') {
+            console.log('[CHEAT] ASCENSION triggered!');
+            setIsAscended(true);
+            synth.playSuccess();
+            return '';
+          }
+          return newBuffer;
+        });
+      }
+    };
+    window.addEventListener('keydown', handleCheatCode);
+    return () => window.removeEventListener('keydown', handleCheatCode);
   }, []);
 
   useEffect(() => {
