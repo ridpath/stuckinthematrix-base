@@ -184,7 +184,7 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
            if (item.type === 'bool') {
              valueToApply = item.frozenValue !== 0;
            } else if (item.type === 'pointer') {
-             valueToApply = '0x' + Math.floor(item.frozenValue).toString(16).toUpperCase().padStart(8, '0');
+             valueToApply = Math.floor(item.frozenValue).toString(16).toLowerCase();
            }
            
            // Apply frozen value to correct context
@@ -415,7 +415,12 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                       />
                     ) : (
                       <>
-                        <span className="text-[11px] font-bold text-white tabular-nums">{getLiveValue(item.address)}</span>
+                        <span className="text-[11px] font-bold text-white tabular-nums">
+                          {item.type === 'pointer' 
+                            ? `0x${(gameState[item.key as keyof GameState] || '0').toString().toLowerCase()}`
+                            : getLiveValue(item.address)
+                          }
+                        </span>
                         <button onClick={() => {
                           const updated = [...storedAddresses];
                           updated[idx].isEditing = true;
