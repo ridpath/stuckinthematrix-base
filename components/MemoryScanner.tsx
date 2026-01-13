@@ -293,6 +293,26 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
          // We pass special key 'archiveMemory' which App.tsx must handle
          onApplyHack('archiveMemory', newArchiveMem);
       } else {
+         // Special handling for activeROPChain - add address to chain
+         if (item.key === 'activeROPChain') {
+            const action = window.prompt(
+               `ROP Chain Manager (Current: ${gameState.activeROPChain?.length || 0} gadgets)\n\n` +
+               `1. Add address to chain (enter hex address like 0xB7E40190)\n` +
+               `2. Clear chain (type "clear")\n` +
+               `3. Cancel (leave blank)`
+            );
+            if (!action) return;
+            if (action.toLowerCase() === 'clear') {
+               console.log('[MEMORY SCANNER] ROP chain cleared');
+               onApplyHack('activeROPChain', []);
+            } else {
+               const cleanAddr = action.trim();
+               const newChain = [...(gameState.activeROPChain || []), cleanAddr];
+               console.log('[MEMORY SCANNER] Added to ROP chain:', cleanAddr, '→ Chain length:', newChain.length);
+               onApplyHack('activeROPChain', newChain);
+            }
+            return;
+         }
          // Special handling for heap array - prompt to clear it
          if (item.key === 'heap' || item.type === 'array') {
             const confirm = window.confirm(

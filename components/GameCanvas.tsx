@@ -5384,6 +5384,185 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, onTick }) => {
       }
     }
 
+    // Level 34: Ret2Libc Visualization
+    if (gameState.level === 34) {
+      try {
+      const libcX = 45, libcY = 25;
+      
+      const libcBase = parseInt((gameState.libcBase || 'B7E00000').replace('0x', ''), 16);
+      const systemAddr = gameState.sortValue1 || 0;
+      const binshAddr = gameState.sortValue2 || 0;
+      const retAddr = parseInt((gameState.eip || '00000000').replace('0x', ''), 16);
+      const ropChain = gameState.activeROPChain || [];
+      const nxEnabled = gameState.debugDetected === true;
+      const exploitSuccess = gameState.isAdmin === true;
+      
+      const expectedSystem = libcBase + 0x40190;
+      const expectedBinsh = libcBase + 0x160A24;
+      
+      const systemOk = systemAddr === expectedSystem;
+      const binshOk = binshAddr === expectedBinsh;
+      const retOk = retAddr === expectedSystem;
+      const chainOk = ropChain.length >= 2 && 
+                     ropChain.some(a => a.toLowerCase().includes(expectedSystem.toString(16))) &&
+                     ropChain.some(a => a.toLowerCase().includes(expectedBinsh.toString(16)));
+      const allSuccess = systemOk && binshOk && retOk && chainOk && nxEnabled && exploitSuccess;
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        allSuccess ? '[ RET2LIBC SUCCESSFUL - SYSTEM() EXECUTED - SHELL SPAWNED ]' : '[ NX ENABLED - LIBC FUNCTIONS MAPPED - BUILD RET2LIBC CHAIN ]',
+        400,
+        libcY - 3
+      );
+      ctx.textAlign = 'left';
+      
+      const boxWidth = 720, boxHeight = 280;
+      const boxX = libcX, boxY = libcY;
+      
+      ctx.fillStyle = allSuccess ? 'rgba(34, 197, 94, 0.1)' : 'rgba(59, 130, 246, 0.1)';
+      ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+      
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(boxX, boxY, boxWidth, 22);
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('RET2LIBC - RETURN-TO-LIBC ATTACK - NX BYPASS VIA EXISTING LIBRARY CODE', boxX + 110, boxY + 15);
+      
+      const libcMapX = boxX + 20;
+      const libcMapY = boxY + 40;
+      const funcWidth = 220;
+      const funcHeight = 50;
+      const funcGap = 4;
+      
+      const drawLibcFunction = (x: number, y: number, label: string, offset: string, addr: string, purpose: string, status: boolean, isTarget: boolean) => {
+        ctx.fillStyle = isTarget 
+          ? (status ? 'rgba(34, 197, 94, 0.2)' : 'rgba(59, 130, 246, 0.2)')
+          : 'rgba(100, 116, 139, 0.1)';
+        ctx.fillRect(x, y, funcWidth, funcHeight);
+        ctx.strokeStyle = isTarget
+          ? (status ? '#22c55e' : '#3b82f6')
+          : '#64748b';
+        ctx.lineWidth = isTarget ? 2 : 1;
+        ctx.strokeRect(x, y, funcWidth, funcHeight);
+        
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(label, x + 6, y + 11);
+        
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(`Offset: ${offset} | Addr: 0x${addr}`, x + 6, y + 23);
+        
+        ctx.fillStyle = status ? '#22c55e' : '#94a3b8';
+        ctx.font = '6px monospace';
+        ctx.fillText(purpose, x + 6, y + 35);
+        
+        if (isTarget) {
+          ctx.fillStyle = status ? '#22c55e' : '#3b82f6';
+          ctx.font = 'bold 6px monospace';
+          ctx.fillText(status ? '✓ LOADED' : '◆ TARGET', x + funcWidth - 52, y + 11);
+        }
+      };
+      
+      drawLibcFunction(libcMapX, libcMapY, 'system() - Execute Command', '+0x40190', expectedSystem.toString(16).toUpperCase(), 'Spawns shell with arg: char* cmd', systemOk, true);
+      drawLibcFunction(libcMapX, libcMapY + funcHeight + funcGap, 'execve() - Spawn Process', '+0x160A24', expectedBinsh.toString(16).toUpperCase(), `String: "/bin/sh" (shell path)`, binshOk, true);
+      drawLibcFunction(libcMapX, libcMapY + (funcHeight + funcGap) * 2, 'exit() - Graceful Exit', '+0x2F7E0', (libcBase + 0x2F7E0).toString(16).toUpperCase(), 'Clean process termination (fake RET)', false, false);
+      
+      const chainX = libcMapX + funcWidth + 20;
+      const chainY = libcMapY;
+      
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(chainX, chainY, 240, 160);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : '#374151';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(chainX, chainY, 240, 160);
+      
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('RET2LIBC CHAIN BUILDER', chainX + 35, chainY + 14);
+      
+      const stages = [
+        { num: 1, text: `LIBC_BASE = 0x${libcBase.toString(16).toUpperCase()}`, ok: libcBase === 0xB7E00000 },
+        { num: 2, text: `SYSTEM() = BASE + 0x40190`, val: systemAddr, ok: systemOk },
+        { num: 3, text: `BINSH = BASE + 0x160A24`, val: binshAddr, ok: binshOk },
+        { num: 4, text: `ROP_CHAIN[${ropChain.length}] built`, ok: chainOk },
+        { num: 5, text: `RET → 0x${retAddr.toString(16).toUpperCase()}`, ok: retOk },
+        { num: 6, text: `NX=${nxEnabled ? 'ON' : 'OFF'} EXPLOIT=${exploitSuccess ? 'OK' : 'FAIL'}`, ok: exploitSuccess }
+      ];
+      
+      let chainStageY = chainY + 30;
+      stages.forEach((stage) => {
+        ctx.fillStyle = stage.ok ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText(`[${stage.num}]`, chainX + 8, chainStageY);
+        ctx.fillText(stage.ok ? '✓' : '✗', chainX + 25, chainStageY);
+        
+        ctx.fillStyle = stage.ok ? '#94a3b8' : '#6b7280';
+        ctx.font = '6px monospace';
+        ctx.fillText(stage.text, chainX + 38, chainStageY);
+        
+        chainStageY += 20;
+      });
+      
+      const stackX = boxX + 20;
+      const stackY = libcMapY + (funcHeight + funcGap) * 3 + 15;
+      
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(stackX, stackY, 680, 56);
+      ctx.strokeStyle = allSuccess ? '#22c55e' : (chainOk ? '#3b82f6' : '#6b7280');
+      ctx.lineWidth = 1;
+      ctx.strokeRect(stackX, stackY, 680, 56);
+      
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#94a3b8';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('STACK FRAME AFTER OVERFLOW - RET2LIBC EXECUTION FLOW', stackX + 10, stackY + 15);
+      
+      const stackLayout = `[BUFFER_JUNK (overflow)] → [RET=0x${retAddr.toString(16).toUpperCase()} →system()] → [FAKE_RET=0xAAAAAAAA] → [ARG1=0x${binshAddr.toString(16).toUpperCase()} →"/bin/sh"]`;
+      
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '6px monospace';
+      ctx.fillText(stackLayout, stackX + 10, stackY + 30);
+      
+      if (allSuccess) {
+        ctx.fillStyle = '#22c55e';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('CPU: RET pops system() addr → Jumps to libc → system() reads arg "/bin/sh" from stack → execve() spawns shell → ROOT ACCESS', stackX + 15, stackY + 46);
+      } else if (chainOk) {
+        ctx.fillStyle = '#3b82f6';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('Chain valid - Set RETURN_ADDR to system() address to trigger ret2libc execution', stackX + 60, stackY + 46);
+      } else {
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '6px monospace';
+        const nextTarget = !systemOk ? 'Calculate SYSTEM_ADDR (LIBC_BASE + 0x40190 = 3082125712 decimal)' :
+                          !binshOk ? 'Calculate BINSH_ADDR (LIBC_BASE + 0x160A24 = 3083619876 decimal)' :
+                          !chainOk ? 'Build ROP_CHAIN array with both addresses (hex strings)' :
+                          !retOk ? 'Set RETURN_ADDR to system() address (0xB7E40190)' : 'Verify all stages';
+        ctx.fillText(`NEXT: ${nextTarget}`, stackX + 10, stackY + 46);
+      }
+      
+      ctx.textAlign = 'center';
+      ctx.fillStyle = allSuccess ? '#22c55e' : '#3b82f6';
+      ctx.font = '7px monospace';
+      const libcTip = allSuccess
+        ? 'RET2LIBC: NX enabled (stack non-executable) → Cannot inject shellcode → Use existing libc functions → Overflow writes system() addr to saved RET → CPU returns → Executes system("/bin/sh") → Shell spawned without custom code'
+        : 'NX BYPASS: Read LIBC_BASE from scanner → Calculate system()=BASE+0x40190 (3082125712), binsh=BASE+0x160A24 (3083619876) → Build ROP chain → Redirect RET → Chain existing code instead of injecting new opcodes';
+      ctx.fillText(libcTip, boxX + boxWidth / 2, boxY + boxHeight + 15);
+      ctx.textAlign = 'left';
+      } catch (error) {
+        console.error('[GameCanvas] Level 34 render error:', error);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '12px monospace';
+        ctx.fillText('RENDER ERROR - Check console (F12)', 100, 100);
+      }
+    }
+
     // HUD (Draggable Window Style)
     const hudX = 580, hudY = 20;
     ctx.fillStyle = 'rgba(5, 10, 5, 0.9)';
