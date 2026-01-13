@@ -160,7 +160,8 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
   };
 
   useEffect(() => {
-    const changes: Record<string, number> = {};
+    try {
+    const changes: Record<string, number | string> = {};
     const pool = foundAddresses.length > 0 ? foundAddresses : Object.keys(virtualMemoryMap);
     
     pool.forEach(addr => {
@@ -170,6 +171,9 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       }
       prevValuesRef.current[addr] = current;
     });
+    } catch (error) {
+      console.error('[MEMORY SCANNER] Error in value tracking useEffect:', error);
+    }
 
     if (Object.keys(changes).length > 0) {
       setChangedAddresses(prev => ({ ...prev, ...changes }));
@@ -203,18 +207,23 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
   }, [storedAddresses, onApplyHack, gameState.archiveMemory]);
 
   const handleScan = (isNextScan: boolean) => {
+    try {
+    console.log('[SCAN] handleScan started');
     setIsScanning(true);
     const valToFind = parseFloat(searchValue);
     const hasValue = searchValue.trim() !== '';
 
     // For exact scans with no value, show all addresses (like "Unknown Initial Value" in Cheat Engine)
     const showAll = scanType === 'exact' && !hasValue && !isNextScan;
+    console.log('[SCAN] showAll:', showAll, 'isNextScan:', isNextScan);
 
     setTimeout(() => {
       try {
+      console.log('[SCAN] setTimeout callback started');
       // Realistic scan pool: Only scan addresses that actually exist in virtualMemoryMap
       // This prevents scanning random noise addresses that can't be modified
       const allMappedAddresses = Object.keys(virtualMemoryMap);
+      console.log('[SCAN] allMappedAddresses count:', allMappedAddresses.length);
       
       let pool = (isNextScan && foundAddresses.length > 0) 
         ? foundAddresses 
@@ -293,20 +302,30 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
       });
 
       console.log('[SCAN DEBUG] Found', results.length, 'results');
+      console.log('[SCAN] About to setFoundAddresses');
       setFoundAddresses(results);
+      console.log('[SCAN] About to setScanCount');
       setScanCount(prev => prev + 1);
+      console.log('[SCAN] About to setIsScanning(false)');
       setIsScanning(false);
       
       // Track scan attempt
+      if (onScan) {
+          console.log('[SCAN] Calling onScan callback');
+          onScan(results);
+      }
+      console.log('[SCAN] Scan completed successfully');
       } catch (error) {
         console.error('[SCAN] Critical error during scan:', error);
         setIsScanning(false);
         alert('Scan error - check console (F12)');
       }
-      if (onScan) {
-          onScan(results);
-      }
     }, 300);
+    } catch (error) {
+      console.error('[SCAN] Fatal error in handleScan:', error);
+      setIsScanning(false);
+      alert('Fatal scan error - check console (F12)');
+    }
   };
 
   const handleValueUpdate = (item: StoredAddress, newVal: number) => {
