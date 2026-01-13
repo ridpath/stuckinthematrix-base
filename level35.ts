@@ -7,20 +7,18 @@ export const level35: Level = {
   description: "ASLR (Address Space Layout Randomization) enabled - libc.so base address randomized per-process execution (0xB7E00000 → 0xB7D5F000 → 0xB7C23000, unpredictable). Hardcoded addresses from previous exploits fail. However, relative offsets within a library remain constant across executions. printf() always at BASE+0x49020, system() always at BASE+0x40190. Strategy: information leakage via format string vulnerability. Vulnerable code: printf(user_input) without format specifier. Format string tokens: %x (hex dword from stack), %p (pointer), %s (string), %n (write). Exploit: payload='AAAA%p.%p.%p.%p' leaks stack contents. One leaked value: 0xB7E49020 (printf address in libc). Calculation: LIBC_BASE = LEAKED_PRINTF - PRINTF_OFFSET (0xB7E49020 - 0x49020 = 0xB7E00000). Now calculate any function: system() = BASE + 0x40190, /bin/sh = BASE + 0x160A24. Chain with ret2libc (Level 34) for full exploit. This level: simulate format string leak - LEAKED_ADDR pre-populated with printf address. Calculate BASE, then derive SYSTEM/BINSH addresses. Foundation for defeating ASLR in modern exploits.",
   requiredSkill: "Memory Disclosure",
   objective: (s) => {
-    const leakedValid = s.baseAddress === 'B7E49020' || s.baseAddress === '0xB7E49020';
+    const baseAddrUpper = (s.baseAddress || '').toUpperCase().replace('0X', '');
+    const libcBaseUpper = (s.libcBase || '').toUpperCase().replace('0X', '');
+    const eipUpper = (s.eip || '').toUpperCase().replace('0X', '');
+    
+    const leakedValid = baseAddrUpper === 'B7E49020';
     const printfOffsetValid = s.sortValue1 === 0x49020;
-    const libcBaseValid = s.libcBase === 'B7E00000' || s.libcBase === '0xB7E00000';
+    const libcBaseValid = libcBaseUpper === 'B7E00000';
     const systemAddrValid = s.sortValue2 === 0xB7E40190;
-    const binshAddrValid = s.eip === 'B7F60A24' || s.eip === '0xB7F60A24';
+    const binshAddrValid = eipUpper === 'B7F60A24';
     const aslrEnabled = s.debugDetected === true;
     const leakSuccess = s.isAdmin === true;
-    console.log('[LEVEL 35 DEBUG] baseAddress:', s.baseAddress, '| leakedValid:', leakedValid);
-    console.log('[LEVEL 35 DEBUG] sortValue1:', s.sortValue1, '(expect 299040) | printfOffsetValid:', printfOffsetValid);
-    console.log('[LEVEL 35 DEBUG] libcBase:', s.libcBase, '| libcBaseValid:', libcBaseValid);
-    console.log('[LEVEL 35 DEBUG] sortValue2:', s.sortValue2, '(expect 3085173136) | systemAddrValid:', systemAddrValid);
-    console.log('[LEVEL 35 DEBUG] eip:', s.eip, '| binshAddrValid:', binshAddrValid);
-    console.log('[LEVEL 35 DEBUG] debugDetected:', s.debugDetected, '| isAdmin:', s.isAdmin);
-    console.log('[LEVEL 35 DEBUG] Final result:', leakedValid && printfOffsetValid && libcBaseValid && systemAddrValid && binshAddrValid && aslrEnabled && leakSuccess);
+    
     return leakedValid && printfOffsetValid && libcBaseValid && systemAddrValid && binshAddrValid && aslrEnabled && leakSuccess;
   },
   hint: "Seven-stage ASLR bypass via format string info leak. Stage 1: Read LEAKED_ADDR (baseAddress, simulated format string leak, printf actual address: 0xB7E49020). Stage 2: Set PRINTF_OFFSET (sortValue1 decimal, known offset of printf in libc.so, value: 299040 / 0x49020). Stage 3: Calculate LIBC_BASE = LEAKED_ADDR - PRINTF_OFFSET (libcBase pointer, 0xB7E49020 - 0x49020 = 0xB7E00000). Stage 4: Calculate SYSTEM_ADDR = LIBC_BASE + 0x40190 (sortValue2 decimal, system() function, result: 3085173136). Stage 5: Calculate BINSH_ADDR = LIBC_BASE + 0x160A24 (eip pointer hex, '/bin/sh' string, result: 0xB7F60A24). Stage 6: Verify ASLR_ENABLED=true (debugDetected, auto-set). Stage 7: Verify LEAK_SUCCESS=true (isAdmin, auto-triggers when all calculations correct). Real exploit: printf(user_input) with %p tokens → Leak libc pointer from stack → Calculate base → Combine with ret2libc. Use Memory Scanner to read LEAKED_ADDR, then calculate offsets using ExploitWorkshop/MemoryScanner. Formula: BASE = LEAKED - OFFSET, TARGET = BASE + TARGET_OFFSET.",
