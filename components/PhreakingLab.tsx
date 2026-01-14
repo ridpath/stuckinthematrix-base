@@ -191,6 +191,155 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
     }
 };
 
+// BBS ANSI ART WELCOME SCREENS
+const BBS_WELCOME_SCREENS: Record<string, string[]> = {
+    "5169386722": [ // Plovernet
+        "╔══════════════════════════════════════════════════════════════════════╗",
+        "║                         P L O V E R N E T                            ║",
+        "║                    The Original RBBS-PC System                       ║",
+        "║                  Est. 1978 - Ward Christensen                        ║",
+        "╠══════════════════════════════════════════════════════════════════════╣",
+        "║  Running: RBBS-PC v17.4                     Baud Rate: 300           ║",
+        "║  Sysop: Ward Christensen                    Node: 1 of 1            ║",
+        "║  Files: 1,247                               Users: 847               ║",
+        "╚══════════════════════════════════════════════════════════════════════╝",
+        "",
+        "Welcome to the birthplace of BBS culture.",
+        "Type your command at the prompt.",
+        ""
+    ],
+    "9148331171": [ // Sherwood Forest
+        "    _____ _                                   _   _____                   _   ",
+        "   / ____| |                                 | | |  ___|                 | |  ",
+        "  | (___ | |__   ___ _ ____      _____   ___| | | |__ ___  _ __ ___  ___| |_ ",
+        "   \\___ \\| '_ \\ / _ \\ '__\\ \\ /\\ / / _ \\ / _ \\ | |  __/ _ \\| '__/ _ \\/ __| __|",
+        "   ____) | | | |  __/ |   \\ V  V / (_) | (_) | | | ||  __/| | |  __/\\__ \\ |_ ",
+        "  |_____/|_| |_|\\___|_|    \\_/\\_/ \\___/ \\___/|_| |_| \\___||_|  \\___||___/\\__|",
+        "",
+        "═══════════════════════════════════════════════════════════════════════",
+        "        The Original Phone Phreak Repository - Est. 1981               ",
+        "        Sysop: The Sheriff          |  Running: Custom BBS             ",
+        "        Blue Box Capital of America |  300 Baud                        ",
+        "═══════════════════════════════════════════════════════════════════════",
+        ""
+    ],
+    "4154943716": [ // 8BBS
+        "   ___  ___  ___  ___ ",
+        "  / _ \\| _ )| _ )/ __|",
+        " | (_) | _ \\| _ \\\\__ \\",
+        "  \\___/|___/|___/|___/",
+        "",
+        "╔════════════════════════════════════════════╗",
+        "║  The Apple II Underground - Since 1980     ║",
+        "║  Running: 8-Bit BBS v3.1 | 300 Baud        ║",
+        "║  Wozniak Was Here.                         ║",
+        "╚════════════════════════════════════════════╝",
+        ""
+    ],
+    "2013341507": [ // The Stronghold
+        "▀█▀ █░█ █▀▀   █▀ ▀█▀ █▀█ █▀█ █▄░█ █▀▀ █░█ █▀█ █░░ █▀▄",
+        "░█░ █▀█ ██▄   ▄█ ░█░ █▀▄ █▄█ █░▀█ █▄█ █▀█ █▄█ █▄▄ █▄▀",
+        "",
+        "═══════════════════════════════════════════════════════════",
+        "    ▄▄▄▄▄ LEGION OF DOOM ELITE ACCESS ONLY ▄▄▄▄▄         ",
+        "═══════════════════════════════════════════════════════════",
+        "   Running: PCBoard v14.2 @ 1200 Baud                     ",
+        "   Sysop: Lex Luthor | Erik Bloodaxe | Acid Phreak        ",
+        "   WARNING: All activity monitored. No handles recorded.  ",
+        "═══════════════════════════════════════════════════════════",
+        ""
+    ],
+    "3144320756": [ // The Metal Shop
+        "╔═══════════════════════════════════════════════════════════╗",
+        "║  ▀█▀ █░█ █▀▀   █▀▄▀█ █▀▀ ▀█▀ ▄▀█ █░░   █▀ █░█ █▀█ █▀█  ║",
+        "║  ░█░ █▀█ ██▄   █░▀░█ ██▄ ░█░ █▀█ █▄▄   ▄█ █▀█ █▄█ █▀▀  ║",
+        "╠═══════════════════════════════════════════════════════════╣",
+        "║  Hardware Hacking & Kernel Exploitation Hub               ║",
+        "║  Running: WWIV v4.12 | 2400 Baud | Node 1/4               ║",
+        "║  Sysop: [REDACTED] | Est. 1984                            ║",
+        "╚═══════════════════════════════════════════════════════════╝",
+        ""
+    ],
+    "4147894210": [ // Exec-PC
+        "█▀▀ ▀▄▀ █▀▀ █▀▀ ▄▄ █▀█ █▀▀",
+        "██▄ █░█ ██▄ █▄▄ ░░ █▀▀ █▄▄",
+        "",
+        "═══════════════════════════════════════════════════════════════════",
+        "         The World's Largest BBS - 300 Lines - 100GB Storage       ",
+        "═══════════════════════════════════════════════════════════════════",
+        "  Running: PCBoard v15.3                    Baud Rate: 9600        ",
+        "  Sysop: Bob Mahoney                        Milwaukee, WI          ",
+        "  Online Users: 247 / 300                   Files: 1,892,441       ",
+        "═══════════════════════════════════════════════════════════════════",
+        ""
+    ],
+    "4153326106": [ // The Well
+        "╔══════════════════════════════════════════════════════════════╗",
+        "║  ▀█▀ █░█ █▀▀   █░█░█ █▀▀ █░░ █░░                            ║",
+        "║  ░█░ █▀█ ██▄   ▀▄▀▄▀ ██▄ █▄▄ █▄▄                            ║",
+        "║                                                              ║",
+        "║  Whole Earth 'Lectronic Link - The Heart of Hacker Culture  ║",
+        "╠══════════════════════════════════════════════════════════════╣",
+        "║  Running: Custom UNIX | 2400 Baud | Sausalito, CA           ║",
+        "║  'You own your own words'                                    ║",
+        "╚══════════════════════════════════════════════════════════════╝",
+        ""
+    ],
+    "7183618664": [ // The Pits
+        "▀█▀ █░█ █▀▀   █▀█ █ ▀█▀ █▀",
+        "░█░ █▀█ ██▄   █▀▀ █ ░█░ ▄█",
+        "",
+        "═══════════════════════════════════════════════════════",
+        "   ⚠ ELITE WAREZ - PIRATE SOFTWARE - CRACKZ ⚠        ",
+        "═══════════════════════════════════════════════════════",
+        "   Running: Wildcat! v3.0 @ 1200 Baud                 ",
+        "   Sysop: The Fixer | Brooklyn, NY                    ",
+        "   Latest Upload: crack_tools_v3.zip (2 hours ago)    ",
+        "═══════════════════════════════════════════════════════",
+        ""
+    ],
+    "3104740421": [ // Shadowland
+        "   ██████╗██╗  ██╗ █████╗ ██████╗  ██████╗ ██╗    ██╗██╗      █████╗ ███╗   ██╗██████╗ ",
+        "  ██╔════╝██║  ██║██╔══██╗██╔══██╗██╔═══██╗██║    ██║██║     ██╔══██╗████╗  ██║██╔══██╗",
+        "  ╚█████╗ ███████║███████║██║  ██║██║   ██║██║ █╗ ██║██║     ███████║██╔██╗ ██║██║  ██║",
+        "   ╚═══██╗██╔══██║██╔══██║██║  ██║██║   ██║██║███╗██║██║     ██╔══██║██║╚██╗██║██║  ██║",
+        "  ██████╔╝██║  ██║██║  ██║██████╔╝╚██████╔╝╚███╔███╔╝███████╗██║  ██║██║ ╚████║██████╔╝",
+        "  ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝  ╚══╝╚══╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═══╝╚═════╝ ",
+        "",
+        "  Neuromancer Aesthetic | Masters of Deception Territory | WWIV v4.23 @ 2400 Baud",
+        "  'The matrix has its roots in primitive arcade games...'",
+        ""
+    ],
+    "2026539911": [ // FBI Sting
+        "██████╗ ███████╗██╗    ██╗ █████╗ ██████╗ ███████╗",
+        "██╔══██╗██╔════╝██║    ██║██╔══██╗██╔══██╗██╔════╝",
+        "██████╔╝█████╗  ██║ █╗ ██║███████║██████╔╝█████╗  ",
+        "██╔══██╗██╔══╝  ██║███╗██║██╔══██║██╔══██╗██╔══╝  ",
+        "██████╔╝███████╗╚███╔███╔╝██║  ██║██║  ██║███████╗",
+        "╚═════╝ ╚══════╝ ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝",
+        "",
+        "═════════════════════════════════════════════════════════════",
+        "   ** OPERATION SUN DEVIL - LEGITIMATE HACKING TOOLS **     ",
+        "   Running: Renegade v10-05 @ 2400 Baud                     ",
+        "   Sysop: [REDACTED] | Files: ALL YOUR FAVORITE EXPLOITS    ",
+        "═════════════════════════════════════════════════════════════",
+        ""
+    ],
+    "7145228800": [ // The Outer Limits
+        "  ▀█▀ █░█ █▀▀   █▀█ █░█ ▀█▀ █▀▀ █▀█",
+        "  ░█░ █▀█ ██▄   █▄█ █▄█ ░█░ ██▄ █▀▄",
+        "  █░░ █ █▀▄▀█ █ ▀█▀ █▀",
+        "  █▄▄ █ █░▀░█ █ ░█░ ▄█",
+        "",
+        "════════════════════════════════════════════════",
+        "   PCBoard v14.5 | 1200 Baud | Orange County    ",
+        "   [NOTICE: THIS BOARD WAS RAIDED IN 1987]      ",
+        "   Historical Archive - Educational Purposes    ",
+        "════════════════════════════════════════════════",
+        ""
+    ]
+};
+
 // GOD NUMBERS - Special phreaking sequences (Blue Box MF)
 type GodNumber = {
     sequence: string;      // MF sequence like "KP011390669825T"
@@ -238,6 +387,13 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const [sysopChallengeActive, setSysopChallengeActive] = useState(false);
   const [sysopInput, setSysopInput] = useState("");
   const [sysopTimer, setSysopTimer] = useState(10);
+  
+  const [wardialerActive, setWardialerActive] = useState(false);
+  const [wardialerPrefix, setWardialerPrefix] = useState("");
+  const [wardialerProgress, setWardialerProgress] = useState(0);
+  const [wardialerCurrent, setWardialerCurrent] = useState("");
+  const [wardialerFound, setWardialerFound] = useState<string[]>([]);
+  const wardialerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const ctxRef = useRef<AudioContext | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -273,6 +429,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
     
     return () => { 
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      if (wardialerIntervalRef.current) clearInterval(wardialerIntervalRef.current);
       ctxRef.current?.close(); 
     };
   }, []);
@@ -436,6 +593,200 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       audio.play().catch(err => {
           console.error(`[AUDIO] Failed to play ${audioFile}:`, err);
       });
+  };
+  
+  // Play modem handshake audio based on baud rate
+  const playModemHandshake = (baudRate: 300 | 1200 | 2400 | 9600, onComplete: () => void) => {
+      let audioFile = '/audio/modem_2400.mp3';
+      if (baudRate === 300) audioFile = '/audio/modem_300.mp3';
+      
+      const modemAudio = new Audio(audioFile);
+      modemAudio.volume = 0.35;
+      modemAudio.play().catch(err => {
+          console.log('[MODEM] Audio file not found:', err);
+      });
+      
+      modemAudio.onended = () => {
+          onComplete();
+      };
+      
+      // Fallback if audio doesn't load
+      setTimeout(() => {
+          if (modemAudio.paused) {
+              onComplete();
+          }
+      }, baudRate === 300 ? 6000 : 3000);
+  };
+  
+  // Display BBS welcome screen with baud rate throttling
+  const displayBBSWelcome = (bbs: BBSEntry, number: string) => {
+      const welcomeScreen = BBS_WELCOME_SCREENS[number];
+      if (!welcomeScreen) {
+          addLog(">> BBS ERROR: WELCOME SCREEN NOT FOUND");
+          return;
+      }
+      
+      // Calculate character delay based on baud rate
+      const charDelay = bbs.baudRate === 300 ? 33 : (bbs.baudRate === 1200 ? 8 : (bbs.baudRate === 2400 ? 4 : 1));
+      
+      // Clear log for BBS session
+      setLog(["[SYSTEM] PhreakOS v2.0 Loaded...", "[SYSTEM] Connected to BBS."]);
+      
+      let lineIndex = 0;
+      let charIndex = 0;
+      let currentLine = "";
+      
+      const typeInterval = setInterval(() => {
+          if (lineIndex >= welcomeScreen.length) {
+              clearInterval(typeInterval);
+              addLog(">> ");
+              addLog("═════════════════════════════════════════════════════════");
+              addLog("  [1] FILE AREA    [2] MESSAGE BASE    [3] USER LIST");
+              addLog("  [4] LOGOFF");
+              addLog("═════════════════════════════════════════════════════════");
+              addLog(">> Command: _");
+              return;
+          }
+          
+          const line = welcomeScreen[lineIndex];
+          if (charIndex >= line.length) {
+              addLog(currentLine);
+              currentLine = "";
+              lineIndex++;
+              charIndex = 0;
+          } else {
+              currentLine += line[charIndex];
+              charIndex++;
+          }
+      }, charDelay);
+  };
+  
+  // Trigger sysop break-in challenge
+  const triggerSysopChallenge = () => {
+      setSysopChallengeActive(true);
+      setSysopTimer(10);
+      addLog(">> ");
+      addLog(">> !!!! SYSOP BREAK-IN !!!!");
+      addLog(">> ");
+      addLog(">> SYSOP: 'I don't recognize your ANI. Who gave you the login?'");
+      addLog(">> [SE CHALLENGE] Type a historical hacker name (10 seconds):");
+      addLog(">> (Lex Luthor, Erik Bloodaxe, The Mentor, Phiber Optik, Acid Phreak)");
+      addLog(">> ");
+      
+      const timerInterval = setInterval(() => {
+          setSysopTimer(prev => {
+              if (prev <= 1) {
+                  clearInterval(timerInterval);
+                  if (sysopChallengeActive) {
+                      addLog(">> SYSOP: 'Time's up. Initiating remote trace.'");
+                      addLog(">> [!!!] WATCHDOG HEAT +45% [!!!]");
+                      const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + 45);
+                      onApplyHack('watchdogHeat', newHeat);
+                      setSysopChallengeActive(false);
+                      setBbsSessionState('disconnected');
+                      setConnState('dial_tone');
+                  }
+                  return 0;
+              }
+              return prev - 1;
+          });
+      }, 1000);
+  };
+  
+  // Handle sysop challenge response
+  const handleSysopResponse = () => {
+      const input = sysopInput.toLowerCase();
+      const validNames = ['lex luthor', 'erik bloodaxe', 'the mentor', 'phiber optik', 'acid phreak'];
+      
+      if (validNames.some(name => input.includes(name.toLowerCase().replace(' ', '')))) {
+          addLog(`>> YOU: "${sysopInput}"`);
+          addLog(">> SYSOP: 'Ah yes, good friend of mine. Come on in.'");
+          addLog(">> [SUCCESS] Elite access granted.");
+          setSysopChallengeActive(false);
+          setSysopInput("");
+          if (currentBBS) {
+              displayBBSWelcome(currentBBS, currentBBSNumber);
+          }
+      } else {
+          addLog(`>> YOU: "${sysopInput}"`);
+          addLog(">> SYSOP: 'Never heard of them. You're a fed, aren't you?'");
+          addLog(">> [FAIL] Remote trace initiated.");
+          addLog(">> [!!!] WATCHDOG HEAT +45% [!!!]");
+          const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + 45);
+          onApplyHack('watchdogHeat', newHeat);
+          setSysopChallengeActive(false);
+          setSysopInput("");
+          setBbsSessionState('disconnected');
+          setConnState('dial_tone');
+      }
+  };
+  
+  // WARDIALER - Auto-scan phone numbers to discover BBS boards
+  const startWardialer = (prefix: string) => {
+      if (prefix.length < 6) {
+          addLog(">> ERROR: Prefix must be at least 6 digits (e.g., 516938)");
+          return;
+      }
+      
+      setWardialerActive(true);
+      setWardialerPrefix(prefix);
+      setWardialerProgress(0);
+      setWardialerFound([]);
+      addLog(">> ");
+      addLog(">> WARDIALER ACTIVATED");
+      addLog(`>> Scanning: ${prefix}-XXXX (10,000 numbers)`);
+      addLog(">> [WARN] High-speed scanning will increase heat");
+      addLog(">> ");
+      
+      let scanned = 0;
+      const totalNumbers = 10000;
+      
+      wardialerIntervalRef.current = setInterval(() => {
+          scanned += 1;
+          const suffix = String(scanned).padStart(4, '0');
+          const fullNumber = prefix + suffix;
+          setWardialerCurrent(fullNumber);
+          setWardialerProgress(Math.floor((scanned / totalNumbers) * 100));
+          
+          playTone(DTMF_FREQS[suffix[3 % 10]], 0.05);
+          
+          const bbsEntry = BBS_DIRECTORY[fullNumber];
+          if (bbsEntry && bbsEntry.discoverable) {
+              addLog(`>> [HIT] ${fullNumber} - CARRIER DETECTED`);
+              addLog(`>>       ${bbsEntry.name} (${bbsEntry.baudRate} baud)`);
+              setWardialerFound(prev => [...prev, fullNumber]);
+              
+              if (!discoveredBBS.includes(fullNumber)) {
+                  setDiscoveredBBS(prev => [...prev, fullNumber]);
+              }
+          }
+          
+          if (scanned % 100 === 0) {
+              const heatIncrease = 25;
+              const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
+              onApplyHack('watchdogHeat', newHeat);
+              addLog(`>> [${scanned}/${totalNumbers}] +${heatIncrease}% HEAT`);
+          }
+          
+          if (scanned >= totalNumbers) {
+              if (wardialerIntervalRef.current) clearInterval(wardialerIntervalRef.current);
+              setWardialerActive(false);
+              addLog(">> ");
+              addLog(">> WARDIALER COMPLETE");
+              addLog(`>> Total scanned: ${scanned}`);
+              addLog(`>> BBS found: ${wardialerFound.length}`);
+              addLog(">> ");
+          }
+      }, 50);
+  };
+  
+  const stopWardialer = () => {
+      if (wardialerIntervalRef.current) {
+          clearInterval(wardialerIntervalRef.current);
+          wardialerIntervalRef.current = null;
+      }
+      setWardialerActive(false);
+      addLog(">> WARDIALER STOPPED");
   };
   
   // Trigger network error audio with state changes
@@ -814,7 +1165,149 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               }
           }
       } 
-      else if (activeBox === 'silver' || activeBox === 'beige') {
+      
+      // BBS MENU NAVIGATION - Handle 1-4 commands when in BBS session
+      if (bbsSessionState === 'menu' && currentBBS && ['1', '2', '3', '4'].includes(key)) {
+          const cmdNum = parseInt(key);
+          setBbsMenuSelection(cmdNum);
+          
+          if (cmdNum === 1) {
+              setBbsSessionState('file_area');
+              addLog(">> ");
+              addLog(">> FILE AREA");
+              addLog("═════════════════════════════════════════════════════════");
+              currentBBS.files.forEach((file, idx) => {
+                  addLog(`  [${idx + 1}] ${file}`);
+              });
+              addLog("═════════════════════════════════════════════════════════");
+              addLog(">> Enter file number to download, or [M]enu to return");
+              addLog(">> Command: _");
+          } else if (cmdNum === 2) {
+              setBbsSessionState('message_base');
+              addLog(">> ");
+              addLog(">> MESSAGE BASE");
+              addLog("═════════════════════════════════════════════════════════");
+              addLog("  From: Lex Luthor          Date: 03/12/1985");
+              addLog("  Subject: LOD Manifesto");
+              addLog("  ---");
+              addLog("  'We explore, and you call us criminals.'");
+              addLog("  ---");
+              addLog("  From: The Mentor          Date: 01/08/1986");
+              addLog("  Subject: Hacker Manifesto");
+              addLog("  ---");
+              addLog("  'This is our world now. The world of the electron.'");
+              addLog("═════════════════════════════════════════════════════════");
+              addLog(">> Press [M] to return to menu");
+              addLog(">> Command: _");
+          } else if (cmdNum === 3) {
+              setBbsSessionState('user_list');
+              addLog(">> ");
+              addLog(">> USER LIST - CURRENTLY ONLINE");
+              addLog("═════════════════════════════════════════════════════════");
+              const users = ['Phiber Optik', 'Acid Phreak', 'The Prophet', 'Knight Lightning'];
+              users.forEach((user, idx) => {
+                  addLog(`  [Node ${idx + 1}] ${user} - Idle: ${Math.floor(Math.random() * 30)}m`);
+              });
+              addLog("═════════════════════════════════════════════════════════");
+              addLog(">> Press [M] to return to menu");
+              addLog(">> Command: _");
+          } else if (cmdNum === 4) {
+              addLog(">> ");
+              addLog(">> LOGGING OFF...");
+              addLog(">> Thank you for calling " + currentBBS.name);
+              addLog(">> [CARRIER LOST]");
+              setBbsSessionState('disconnected');
+              setCurrentBBS(null);
+              setCurrentBBSNumber("");
+              setConnState('dial_tone');
+              setDialBuffer("");
+          }
+          return;
+      }
+      
+      // BBS FILE DOWNLOAD - Handle numeric selection in file area
+      if (bbsSessionState === 'file_area' && currentBBS && key.match(/^\d$/)) {
+          const fileIdx = parseInt(key) - 1;
+          if (fileIdx >= 0 && fileIdx < currentBBS.files.length) {
+              const file = currentBBS.files[fileIdx];
+              setDownloadingFile(file);
+              setBbsSessionState('downloading');
+              addLog(">> ");
+              addLog(`>> DOWNLOADING: ${file}`);
+              addLog(">> Protocol: XMODEM-1K");
+              addLog(">> ");
+              
+              let progress = 0;
+              const downloadInterval = setInterval(() => {
+                  progress += 10;
+                  setDownloadProgress(progress);
+                  
+                  if (progress >= 100) {
+                      clearInterval(downloadInterval);
+                      addLog(`>> TRANSFER COMPLETE: ${file}`);
+                      addLog(">> [SUCCESS] File saved to /downloads/");
+                      
+                      const heatIncrease = 5;
+                      const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
+                      onApplyHack('watchdogHeat', newHeat);
+                      addLog(`>> [!!!] WATCHDOG HEAT +${heatIncrease}% [!!!]`);
+                      
+                      if (currentBBS.reward) {
+                          setTimeout(() => {
+                              addLog(`>> [REWARD] ${currentBBS.reward} UNLOCKED`);
+                              
+                              if (currentBBS.reward === 'MANUAL_OF_PHREAKING') {
+                                  onApplyHack('phreakingUnlocks', { 
+                                      ...(gameState.phreakingUnlocks || {}), 
+                                      manualOfPhreaking: true 
+                                  });
+                                  addLog(">> +20% Blue Box effectiveness");
+                              } else if (currentBBS.reward === 'BLUE_BOX_SCHEMATIC') {
+                                  onApplyHack('phreakingUnlocks', { 
+                                      ...(gameState.phreakingUnlocks || {}), 
+                                      blueBoxSchematic: true 
+                                  });
+                                  addLog(">> Blue Box precision improved");
+                              } else if (currentBBS.reward === 'LEVEL_44_OFFSET') {
+                                  onApplyHack('intel', [...(gameState.intel || []), 'LEVEL_44_KERNEL_OFFSET']);
+                                  addLog(">> Intel added: Level 44 kernel exploit offset");
+                              } else if (currentBBS.reward === 'LEVEL_39_ENCRYPTION_KEY') {
+                                  onApplyHack('intel', [...(gameState.intel || []), 'LEVEL_39_ENCRYPTION']);
+                                  addLog(">> Intel added: Level 39 encryption bypass key");
+                              }
+                          }, 500);
+                      }
+                      
+                      setTimeout(() => {
+                          setBbsSessionState('menu');
+                          setDownloadProgress(0);
+                          setDownloadingFile("");
+                          addLog(">> ");
+                          addLog("═════════════════════════════════════════════════════════");
+                          addLog("  [1] FILE AREA    [2] MESSAGE BASE    [3] USER LIST");
+                          addLog("  [4] LOGOFF");
+                          addLog("═════════════════════════════════════════════════════════");
+                          addLog(">> Command: _");
+                      }, 1500);
+                  }
+              }, 300);
+          }
+          return;
+      }
+      
+      // BBS RETURN TO MENU - Handle M key in sub-menus
+      if ((bbsSessionState === 'file_area' || bbsSessionState === 'message_base' || bbsSessionState === 'user_list') && key.toUpperCase() === 'M') {
+          setBbsSessionState('menu');
+          addLog(">> ");
+          addLog("═════════════════════════════════════════════════════════");
+          addLog("  [1] FILE AREA    [2] MESSAGE BASE    [3] USER LIST");
+          addLog("  [4] LOGOFF");
+          addLog("═════════════════════════════════════════════════════════");
+          addLog(">> Command: _");
+          return;
+      }
+      
+      if (activeBox === 'silver' || activeBox === 'beige') {
           // Standard DTMF
           const dtmf = DTMF_FREQS[key];
           if (dtmf) {
@@ -1030,6 +1523,126 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                   }, 1500);
               }
               
+              // BBS DIRECTORY - Bulletin Board System Detection
+              const bbsMatch = BBS_DIRECTORY[newBuf];
+              if (bbsMatch && newBuf.length >= 7) {
+                  // Check if discovered, if not add to list
+                  if (!discoveredBBS.includes(newBuf) && bbsMatch.discoverable) {
+                      setDiscoveredBBS(prev => [...prev, newBuf]);
+                      onApplyHack('discoveredBBS', [...discoveredBBS, newBuf]);
+                  }
+                  
+                  // Check requirements (e.g., LOD invite for The Stronghold)
+                  if (bbsMatch.requirement) {
+                      if (bbsMatch.requirement === "archiveTutorial39Completed" && !gameState.archiveTutorial39Completed) {
+                          addLog(">> RINGING... (90V)");
+                          setTimeout(() => {
+                              addLog(">> ACCESS DENIED: LOD ELITE ACCESS ONLY");
+                              addLog(">> [REQUIREMENT] Complete Archive Tutorial #39");
+                              setConnState('dial_tone');
+                              playTone([480, 620], 0.5);
+                          }, 1500);
+                          return;
+                      }
+                      if (bbsMatch.requirement === "MANUAL_OF_PHREAKING" && !gameState.phreakingUnlocks?.manualOfPhreaking) {
+                          addLog(">> RINGING... (90V)");
+                          setTimeout(() => {
+                              addLog(">> SYSTEM: LOGIN REQUIRES PHREAKING MANUAL");
+                              addLog(">> [HINT] Dial Plovernet first (516-938-6722)");
+                              setConnState('dial_tone');
+                              playTone([480, 620], 0.5);
+                          }, 1500);
+                          return;
+                      }
+                  }
+                  
+                  // FBI Honeypot trap check
+                  if (bbsMatch.isTrap && bbsMatch.trapEffect === "IMMEDIATE_ANI_LOG") {
+                      addLog(">> RINGING... (90V)");
+                      setTimeout(() => {
+                          setLineVoltage(10);
+                          setBbsSessionState('connecting');
+                          setCurrentBBS(bbsMatch);
+                          setCurrentBBSNumber(newBuf);
+                          addLog(">> [MODEM] CARRIER DETECTED...");
+                          playModemHandshake(bbsMatch.baudRate, () => {
+                              addLog(`>> [MODEM] CONNECT ${bbsMatch.baudRate}`);
+                              addLog(">> ");
+                              // Play 2 seconds of handshake, then SILENCE
+                              setTimeout(() => {
+                                  addLog(">> !!!! CONNECTION TERMINATED !!!!!");
+                                  addLog(">> ");
+                                  playVoiceClip('/audio/semiangryoperator.wav');
+                                  addLog(">> OPERATOR: 'We've logged your ANI, kid. Don't move.'");
+                                  addLog(">> ");
+                                  addLog(">> [!!!] WATCHDOG HEAT +50% [!!!]");
+                                  const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + 50);
+                                  onApplyHack('watchdogHeat', newHeat);
+                                  // Give 5-second window to hit 2600Hz escape
+                                  addLog(">> [HINT] Blue Box 2600Hz = Emergency Escape");
+                                  setTimeout(() => {
+                                      if (connState !== 'dial_tone') {
+                                          triggerNetworkError('RAID');
+                                      }
+                                  }, 5000);
+                              }, 2000);
+                          });
+                      }, 1500);
+                      return;
+                  }
+                  
+                  // Outer Limits trap (RECOGNITION_ERROR)
+                  if (bbsMatch.isTrap && bbsMatch.trapEffect === "RECOGNITION_ERROR") {
+                      // Subtle warning - visual flicker
+                      addLog(">> RINGING... (90V)");
+                      addLog(">> [WARN] Signal anomaly detected...");
+                      setTimeout(() => {
+                          setLineVoltage(10);
+                          setBbsSessionState('connecting');
+                          setCurrentBBS(bbsMatch);
+                          setCurrentBBSNumber(newBuf);
+                          addLog(">> [MODEM] CARRIER DETECTED...");
+                          playModemHandshake(bbsMatch.baudRate, () => {
+                              addLog(`>> [MODEM] CONNECT ${bbsMatch.baudRate}`);
+                              // Connect normally but increase heat
+                              addLog(`>> [!!!] WATCHDOG HEAT +15% (Monitored Line) [!!!]`);
+                              const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + 15);
+                              onApplyHack('watchdogHeat', newHeat);
+                              setBbsSessionState('menu');
+                              displayBBSWelcome(bbsMatch, newBuf);
+                          });
+                      }, 1500);
+                      return;
+                  }
+                  
+                  // Normal BBS connection
+                  addLog(">> RINGING... (90V)");
+                  setTimeout(() => {
+                      setLineVoltage(10);
+                      setBbsSessionState('connecting');
+                      setCurrentBBS(bbsMatch);
+                      setCurrentBBSNumber(newBuf);
+                      addLog(">> [MODEM] CARRIER DETECTED...");
+                      
+                      // Play modem handshake based on baud rate
+                      playModemHandshake(bbsMatch.baudRate, () => {
+                          addLog(`>> [MODEM] CONNECT ${bbsMatch.baudRate}`);
+                          setBbsSessionState('menu');
+                          setConnState('connected');
+                          
+                          // Check for sysop challenge (10% chance for elite boards)
+                          if ((bbsMatch.name === "The Stronghold" || bbsMatch.name === "Shadowland") && Math.random() < 0.1) {
+                              setTimeout(() => {
+                                  triggerSysopChallenge();
+                              }, 2000);
+                          } else {
+                              displayBBSWelcome(bbsMatch, newBuf);
+                          }
+                      });
+                  }, 1500);
+                  return;
+              }
+              
               // HIGH-RISK AREA CODE DETECTION (202/301/703 - DC Metro)
               if (isHighRiskAreaCode(newBuf) && newBuf.length >= 3) {
                   if (highRiskStartTimeRef.current === 0) {
@@ -1212,6 +1825,25 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                 }}>
                     {log.map((l, i) => <div key={i}>{l}</div>)}
                 </div>
+                
+                {/* XMODEM Download Progress Bar */}
+                {bbsSessionState === 'downloading' && downloadingFile && (
+                    <div className="mb-4 bg-zinc-900 border border-zinc-700 p-3 relative z-20">
+                        <div className="text-[9px] text-green-400 mb-2 flex justify-between">
+                            <span>XMODEM-1K: {downloadingFile}</span>
+                            <span>{downloadProgress}%</span>
+                        </div>
+                        <div className="w-full bg-zinc-800 h-3 rounded-sm overflow-hidden border border-zinc-700">
+                            <div 
+                                className="h-full bg-gradient-to-r from-green-600 to-green-400 transition-all duration-300"
+                                style={{width: `${downloadProgress}%`, boxShadow: '0 0 5px rgba(34, 197, 94, 0.8)'}}
+                            />
+                        </div>
+                        <div className="mt-1 text-[8px] text-zinc-500">
+                            [{Array(Math.floor(downloadProgress / 5)).fill('█').join('')}{Array(20 - Math.floor(downloadProgress / 5)).fill('░').join('')}]
+                        </div>
+                    </div>
+                )}
                 
                 {/* Visualizer for Line Status */}
                 <div className="h-24 bg-zinc-900 border border-zinc-700 p-2 relative">
@@ -1398,6 +2030,50 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                             >
                                 TOGGLE LINE
                             </button>
+                            
+                            <div className="mt-4 border-t-2 border-zinc-400 pt-4">
+                                <div className="text-[9px] text-center mb-2 font-black tracking-widest text-red-800">WARDIALER</div>
+                                <input 
+                                    type="text" 
+                                    value={wardialerPrefix}
+                                    onChange={(e) => setWardialerPrefix(e.target.value)}
+                                    placeholder="Prefix (e.g., 516938)"
+                                    disabled={wardialerActive}
+                                    className="w-full bg-black border border-zinc-500 text-green-400 px-2 py-1 text-[10px] rounded outline-none focus:border-green-500 mb-2 font-mono disabled:opacity-50"
+                                />
+                                {wardialerActive ? (
+                                    <>
+                                        <div className="bg-black p-2 rounded mb-2">
+                                            <div className="text-[8px] text-green-400 mb-1 font-mono">
+                                                Scanning: {wardialerCurrent}
+                                            </div>
+                                            <div className="w-full bg-zinc-800 h-2 rounded-sm overflow-hidden border border-zinc-700">
+                                                <div 
+                                                    className="h-full bg-gradient-to-r from-red-600 to-red-400"
+                                                    style={{width: `${wardialerProgress}%`}}
+                                                />
+                                            </div>
+                                            <div className="text-[8px] text-zinc-400 mt-1">
+                                                {wardialerProgress}% - Found: {wardialerFound.length}
+                                            </div>
+                                        </div>
+                                        <button 
+                                            onClick={stopWardialer}
+                                            className="w-full py-2 rounded font-bold text-xs bg-red-700 text-white hover:bg-red-600"
+                                        >
+                                            STOP SCAN
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button 
+                                        onClick={() => startWardialer(wardialerPrefix)}
+                                        disabled={wardialerPrefix.length < 6}
+                                        className="w-full py-2 rounded font-bold text-xs bg-red-800 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        START SCAN
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     )}
 
