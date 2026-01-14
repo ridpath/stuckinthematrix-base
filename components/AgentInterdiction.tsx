@@ -334,8 +334,15 @@ const AgentInterdiction: React.FC<AgentInterdictionProps> = ({ gameState, onSucc
 
         {/* Right: The Response Terminal */}
         <div className="flex flex-col h-full gap-4">
+            {/* Context Data Block - MOVED TO TOP */}
+            <CustomScrollbar className="border" maxHeight="400px">
+              <div className={`p-2 font-mono whitespace-pre-wrap ${mode === 'CRYPTO' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-zinc-900 text-green-500 border-zinc-800'}`} style={{ fontSize: 'calc(0.7rem + 0.1vw)' }}>
+                {currentLab.data}
+              </div>
+            </CustomScrollbar>
+
             {/* Terminal Output Log */}
-            <div className={`flex-1 border p-4 font-mono text-xs overflow-auto custom-scrollbar shadow-inner relative transition-colors duration-500 ${mode === 'CRYPTO' ? 'bg-white border-blue-200 text-blue-900' : 'bg-black border-zinc-800 text-zinc-400'}`}>
+            <div className={`flex-1 border p-4 font-mono text-xs overflow-auto custom-scrollbar shadow-inner relative transition-colors duration-500 min-h-[100px] ${mode === 'CRYPTO' ? 'bg-white border-blue-200 text-blue-900' : 'bg-black border-zinc-800 text-zinc-400'}`}>
                 {terminalLog.map((log, i) => (
                     <div key={i} className="mb-1 border-b border-current/10 pb-1">
                         {log}
@@ -379,13 +386,6 @@ const AgentInterdiction: React.FC<AgentInterdictionProps> = ({ gameState, onSucc
                     </button>
                 </form>
             </div>
-            
-            {/* Context Data Block */}
-            <CustomScrollbar className="border" maxHeight="600px">
-              <div className={`p-2 font-mono whitespace-pre-wrap ${mode === 'CRYPTO' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-zinc-900 text-green-500 border-zinc-800'}`} style={{ fontSize: 'calc(0.7rem + 0.1vw)' }}>
-                {currentLab.data}
-              </div>
-            </CustomScrollbar>
         </div>
       </div>
 
