@@ -3227,7 +3227,6 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                       addLog(">> [INFO] Wardialed numbers don't require payment");
                   }
                   addLog(">> ");
-                  playVoiceClip('/audio/operator.wav');
                   return; // Stop processing until payment deposited
               }
               
@@ -3571,6 +3570,20 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
 
   const handleRedBoxCoin = (type: 'nickel' | 'dime' | 'quarter') => {
       if (activeBox !== 'red') return;
+      
+      // NEW PAYMENT SYSTEM: Handle payment deposit in dial_tone state
+      if (connState === 'dial_tone' && bbsSessionState === 'idle') {
+          if (type === 'quarter') {
+              playRedBoxQuarter();
+              return;
+          } else {
+              addLog(`>> [PAYPHONE] ${type === 'nickel' ? '5¢' : '10¢'} deposited`);
+              addLog(">> [PAYPHONE] Please deposit 25¢ for this call");
+              return;
+          }
+      }
+      
+      // LEGACY OPERATOR SYSTEM: Handle coin deposit when connected to operator
       if (connState !== 'operator') {
           addLog(">> No operator requesting coins.");
           return;
