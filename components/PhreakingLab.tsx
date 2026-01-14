@@ -54,6 +54,13 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose }) => {
 
   const addLog = (msg: string) => {
       setLog(prev => [...prev.slice(-12), msg]);
+      
+      // Play audio cue for VOICE messages
+      if (msg.includes('[VOICE]')) {
+          synth.playSuccess();
+      } else if (msg.includes('OPERATOR:')) {
+          synth.playGlitch();
+      }
   };
 
   const playTone = (freqs: [number, number], duration: number = 0.2, type: 'sine' | 'triangle' = 'sine') => {
@@ -343,8 +350,8 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose }) => {
                     
                     {/* BEIGE BOX (Lineman Set) */}
                     {activeBox === 'beige' && (
-                        <div className="w-48 bg-[#f5f5dc] border-4 border-[#e0e0b0] rounded-xl p-4 shadow-xl relative">
-                            <div className="absolute -top-6 left-1/2 -translate-x-1/2 w-4 h-20 bg-black rounded-t-full"></div>
+                        <div className="w-48 bg-[#f5f5dc] border-4 border-[#e0e0b0] rounded-xl p-4 shadow-xl relative mt-8">
+                            <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-4 h-20 bg-black rounded-t-full"></div>
                             <div className="grid grid-cols-3 gap-2 mb-4">
                                 {['1','2','3','4','5','6','7','8','9','*','0','#'].map(k => (
                                     <button key={k} onMouseDown={() => handleKeypad(k)} className="w-10 h-10 bg-zinc-800 rounded-full text-white font-bold shadow-md active:bg-black active:translate-y-0.5">{k}</button>
