@@ -825,6 +825,363 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
         users: [
             { handle: "[SEIZED]", location: "[REDACTED]", lastCall: "05/08/1987", calls: 0, status: "offline" }
         ]
+    },
+    "3125352761": {
+        name: "Great Escape",
+        software: "WWIV",
+        era: "1987-1990",
+        baudRate: 1200,
+        sysop: "Jedi",
+        location: "Chicago, IL",
+        lore: "Pirate home board. Warez central & cracking tutorials.",
+        reward: "PIRATE_MANIFEST",
+        discoverable: true,
+        messageBoards: [
+            { name: "Pirate Philosophy", description: "Ethics and community", access: "public", messages: [
+                { from: "Jedi", to: "All", subject: "Welcome to the Great Escape", date: "06/15/1989", body: ["This is the home board for PIRATE magazine.", "We believe in sharing knowledge, not bootlegging.", "Read our manifesto in the files section.", "Keep the dream alive. - Jedi"] },
+                { from: "Spanky", to: "All", subject: "Pirates vs Bootleggers", date: "07/22/1989", body: ["Remember: Pirates SHARE, Bootleggers SELL.", "We're hobbyists, not criminals.", "If you're selling warez, you're not welcome here.", "This is about freedom of information."] },
+                { from: "Hatchet Molly", to: "All", subject: "RE: Software Publishers", date: "08/14/1989", body: ["The $4 billion piracy claim is propaganda.", "Most of us wouldn't buy this stuff anyway.", "Piracy is actually free advertising for quality software.", "We buy what we use - that's the pirate code."] }
+            ]},
+            { name: "Warez Trading Floor", description: "Latest releases and requests", access: "public", messages: [
+                { from: "Maxx Cougar", to: "All", subject: "Leisure Suit Larry 3 - CRACKED", date: "09/01/1989", body: ["Just cracked the latest Sierra adventure game.", "Removed the age verification nonsense.", "Download from Warez section.", "Enjoy! - Maxx"] },
+                { from: "Chris Robin", to: "All", subject: "WANTED: WordPerfect 5.1", date: "09/12/1989", body: ["Anyone got WP 5.1 with docs?", "Will trade Lotus 1-2-3 r3.0 + manual scans.", "Call me on Underground: (201) 957-1976"] },
+                { from: "The Man", to: "All", subject: "Cracking Tutorial Series", date: "10/05/1989", body: ["Starting a tutorial series on copy protection.", "Part 1: Understanding disk encryption schemes.", "Part 2: Defeating hardware dongles.", "Files uploaded to Tutorial section."] }
+            ]},
+            { name: "BBS Network News", description: "Scene happenings and gossip", access: "public", messages: [
+                { from: "Knight Lightning", to: "All", subject: "Phrack Issue 27 Released", date: "09/20/1989", body: ["New Phrack is out on Metal Shop.", "Features article on NYNEX switching systems.", "Also covers the LOD/MOD war escalation.", "Required reading for phreaks."] },
+                { from: "Taran King", to: "All", subject: "Sycamore Elite Back Online", date: "10/01/1989", body: ["Sycamore Elite is back up after the raid scare.", "New sysop, same great content.", "Call (815) 895-5733 for access.", "Password: WAREZ4LIFE"] },
+                { from: "Flint", to: "All", subject: "Pacific Alliance BBScon", date: "10/15/1989", body: ["Pacific Alliance hosting BBScon in December.", "Meet other sysops and elite users IRL.", "LA area - call (818) 280-5710 for details.", "Bring your best warez on 5.25 floppies."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "PIRATE Magazine", description: "Official publication archives", files: [
+                { name: "pirate_vol1_issue1.txt", size: "45K", uploader: "Jedi", date: "06/15/1989", desc: "First issue - philosophy and ethics" },
+                { name: "pirate_manifesto.txt", size: "12K", uploader: "Spanky", date: "06/20/1989", desc: "Why software ownership is bad for society" },
+                { name: "copyright_law_analysis.txt", size: "34K", uploader: "Chris Robin", date: "07/01/1989", desc: "Legal analysis of piracy laws" }
+            ]},
+            { name: "Cracked Warez", description: "Latest releases", files: [
+                { name: "leisure_larry_3_crk.zip", size: "1.2M", uploader: "Maxx Cougar", date: "09/01/1989", desc: "Leisure Suit Larry 3 - Sierra AGI crack" },
+                { name: "wordperfect_5.1.zip", size: "2.4M", uploader: "Jim Richards", date: "09/15/1989", desc: "WordPerfect 5.1 with doc scans" },
+                { name: "lotus_123_r3.zip", size: "1.8M", uploader: "Chris Robin", date: "08/22/1989", desc: "Lotus 1-2-3 Release 3.0" },
+                { name: "autocad_r10.zip", size: "3.1M", uploader: "The Man", date: "10/12/1989", desc: "AutoCAD R10 - dongle removed" }
+            ]},
+            { name: "Cracking Tutorials", description: "Learn the art", files: [
+                { name: "crack_tutorial_pt1.txt", size: "28K", uploader: "The Man", date: "10/05/1989", desc: "Disk encryption schemes explained" },
+                { name: "crack_tutorial_pt2.txt", size: "31K", uploader: "The Man", date: "10/12/1989", desc: "Hardware dongle bypass techniques" },
+                { name: "debug_guide.txt", size: "19K", uploader: "Hatchet Molly", date: "09/08/1989", desc: "Using DEBUG.EXE for copy protection" }
+            ]}
+        ],
+        users: [
+            { handle: "Jedi", location: "Chicago, IL", lastCall: "Today 14:22", calls: 6234, status: "online" },
+            { handle: "Spanky", location: "Chicago, IL", lastCall: "Today 13:08", calls: 5892, status: "online" },
+            { handle: "Hatchet Molly", location: "Milwaukee, WI", lastCall: "Today 11:42", calls: 4521, status: "offline" },
+            { handle: "Chris Robin", location: "DeKalb, IL", lastCall: "2 hours ago", calls: 3764, status: "offline" },
+            { handle: "Maxx Cougar", location: "Chicago, IL", lastCall: "Yesterday", calls: 4123, status: "offline" },
+            { handle: "The Man", location: "Evanston, IL", lastCall: "Today 09:15", calls: 5234, status: "offline" },
+            { handle: "Knight Lightning", location: "St. Louis, MO", lastCall: "3 days ago", calls: 2341, status: "offline" },
+            { handle: "Taran King", location: "St. Louis, MO", lastCall: "5 days ago", calls: 1892, status: "offline" }
+        ]
+    },
+    "8158955733": {
+        name: "Sycamore Elite",
+        software: "PCBoard",
+        era: "1987-1990",
+        baudRate: 1200,
+        sysop: "Shadowhawk",
+        location: "Sycamore, IL",
+        lore: "Elite warez and phreaking. Pirate network hub.",
+        reward: "ELITE_ACCESS_GRANTED",
+        discoverable: true,
+        messageBoards: [
+            { name: "Elite Access", description: "High-level warez trading", access: "elite", messages: [
+                { from: "Shadowhawk", to: "Elite Users", subject: "New Upload Requirements", date: "08/15/1989", body: ["Starting immediately, ratio is 1:5.", "Upload 1 quality file, download 5.", "No more leechers - elite status earned.", "Upload to \\INCOMING for verification."] },
+                { from: "Dark Fiber", to: "All", subject: "0-Day Releases This Week", date: "09/22/1989", body: ["Got my hands on pre-release AutoCAD R11.", "Also: Borland C++ compiler beta.", "Windows 3.0 RC2 (before retail).", "Elite section only - prove your worth."] }
+            ]},
+            { name: "Phreaking Central", description: "Blue box and toll fraud", access: "public", messages: [
+                { from: "Voltage", to: "All", subject: "New MCI Codes - October Batch", date: "10/01/1989", body: ["Fresh MCI authorization codes.", "Tested working as of 10/01/89 12:00 AM.", "Use sparingly - don't burn them in a week.", "Download from Phreaking Files section."] },
+                { from: "Redbox Rebel", to: "All", subject: "Fortress Payphone Defeated", date: "09/18/1989", body: ["Finally cracked the new Fortress phones.", "Red box tones still work with modification.", "Need to pulse at 1750Hz instead of 1700Hz.", "Full details in tutorial file."] }
+            ]},
+            { name: "Scene Drama", description: "Gossip and flame wars", access: "public", messages: [
+                { from: "Gossip Girl", to: "All", subject: "LOD vs MOD Heating Up", date: "09/25/1989", body: ["Heard Phiber Optik switched from LOD to MOD.", "Lex Luthor is pissed - calling him a traitor.", "Expect some serious board wars soon.", "Stock up on popcorn, this will be good."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "0-Day Elite Warez", description: "Pre-release software", files: [
+                { name: "autocad_r11_beta.zip", size: "4.2M", uploader: "Dark Fiber", date: "09/22/1989", desc: "AutoCAD R11 pre-release beta" },
+                { name: "borland_cpp_beta.zip", size: "2.8M", uploader: "Dark Fiber", date: "09/20/1989", desc: "Borland C++ compiler beta" },
+                { name: "windows_3.0_rc2.zip", size: "5.1M", uploader: "Shadowhawk", date: "09/18/1989", desc: "Windows 3.0 Release Candidate 2" }
+            ]},
+            { name: "Phreaking Files", description: "Codes, boxes, and exploits", files: [
+                { name: "mci_codes_oct89.txt", size: "8K", uploader: "Voltage", date: "10/01/1989", desc: "October 1989 MCI authorization codes" },
+                { name: "fortress_redbox.txt", size: "15K", uploader: "Redbox Rebel", date: "09/18/1989", desc: "Defeating Fortress payphones" },
+                { name: "sprint_fon_card_gen.exe", size: "24K", uploader: "Phreaker Elite", date: "08/30/1989", desc: "Sprint FON card generator" }
+            ]},
+            { name: "Scene News", description: "Newsletters and intel", files: [
+                { name: "phrack_issue_27.txt", size: "156K", uploader: "Knight Lightning", date: "09/20/1989", desc: "Phrack Magazine Issue 27" },
+                { name: "lod_mod_war_intel.txt", size: "23K", uploader: "Gossip Girl", date: "09/25/1989", desc: "LOD vs MOD intelligence report" }
+            ]}
+        ],
+        users: [
+            { handle: "Shadowhawk", location: "Sycamore, IL", lastCall: "Today 16:45", calls: 7234, status: "online" },
+            { handle: "Dark Fiber", location: "Chicago, IL", lastCall: "Today 15:22", calls: 6123, status: "online" },
+            { handle: "Voltage", location: "Rockford, IL", lastCall: "Today 12:08", calls: 5421, status: "offline" },
+            { handle: "Redbox Rebel", location: "DeKalb, IL", lastCall: "3 hours ago", calls: 4892, status: "offline" },
+            { handle: "Gossip Girl", location: "Aurora, IL", lastCall: "Yesterday", calls: 3234, status: "offline" }
+        ]
+    },
+    "2019571976": {
+        name: "The Underground",
+        software: "Renegade",
+        era: "1987-1990",
+        baudRate: 1200,
+        sysop: "Terminus",
+        location: "Newark, NJ",
+        lore: "East Coast elite. LOD affiliates and carding.",
+        reward: "UNDERGROUND_ACCESS",
+        discoverable: true,
+        messageBoards: [
+            { name: "Legion Territory", description: "LOD affiliated discussions", access: "elite", messages: [
+                { from: "Terminus", to: "LOD Members", subject: "New York Telco Intel", date: "09/14/1989", body: ["Got access to NYNEX ESS switching manuals.", "Complete documentation on 1AESS systems.", "This is the holy grail for tandem routing.", "LOD members only - do not redistribute."] },
+                { from: "Erik Bloodaxe", to: "All", subject: "RE: MOD Skript Kiddies", date: "09/28/1989", body: ["These MOD punks don't know real hacking.", "They're just using our tools and exploits.", "LOD pioneered this scene - show some respect.", "War is coming if they don't back down."] }
+            ]},
+            { name: "Carding & Fraud", description: "Credit card discussion", access: "elite", messages: [
+                { from: "Master Carder", to: "All", subject: "AmEx Gold Cards - New Algo", date: "10/03/1989", body: ["Cracked the new AmEx card number algorithm.", "Can generate valid Gold card numbers.", "Verification database is the real challenge.", "Use for verification testing only."] },
+                { from: "Blue Archer", to: "All", subject: "WARNING: Increased Security", date: "10/10/1989", body: ["Banks are implementing new fraud detection.", "Neural networks analyzing purchase patterns.", "Keep transactions small and local.", "Heat is on - be careful out there."] }
+            ]},
+            { name: "Underground News", description: "Scene intel and updates", access: "public", messages: [
+                { from: "Terminus", to: "All", subject: "Welcome to The Underground", date: "08/01/1989", body: ["This board is for serious hackers only.", "No script kiddies, no posers, no feds.", "Contribute or get lost.", "- Terminus"] }
+            ]}
+        ],
+        fileSections: [
+            { name: "LOD Technical Journals", description: "Legion of Doom publications", files: [
+                { name: "lod_tech_journal_1.txt", size: "234K", uploader: "Lex Luthor", date: "01/01/1987", desc: "LOD Technical Journal Issue 1" },
+                { name: "lod_tech_journal_2.txt", size: "267K", uploader: "Lex Luthor", date: "05/15/1987", desc: "LOD Technical Journal Issue 2" },
+                { name: "nynex_ess_manual.pdf", size: "1.8M", uploader: "Terminus", date: "09/14/1989", desc: "NYNEX ESS switching system manual" }
+            ]},
+            { name: "Carding Tools", description: "Credit card utilities", files: [
+                { name: "amex_card_gen.exe", size: "18K", uploader: "Master Carder", date: "10/03/1989", desc: "AmEx card number generator" },
+                { name: "card_bin_database.txt", size: "89K", uploader: "Blue Archer", date: "09/22/1989", desc: "Bank identification number database" },
+                { name: "fraud_prevention.txt", size: "34K", uploader: "Blue Archer", date: "10/10/1989", desc: "Avoiding fraud detection systems" }
+            ]},
+            { name: "Exploit Collection", description: "Hacking tools and exploits", files: [
+                { name: "unix_rootkit_v2.tar.gz", size: "124K", uploader: "Terminus", date: "08/15/1989", desc: "Unix rootkit for persistent access" },
+                { name: "vax_vms_exploits.txt", size: "45K", uploader: "Erik Bloodaxe", date: "09/05/1989", desc: "VAX/VMS vulnerability collection" }
+            ]}
+        ],
+        users: [
+            { handle: "Terminus", location: "Newark, NJ", lastCall: "Today 18:34", calls: 8234, status: "online" },
+            { handle: "Erik Bloodaxe", location: "Houston, TX", lastCall: "Today 16:22", calls: 7123, status: "online" },
+            { handle: "Blue Archer", location: "Boston, MA", lastCall: "Today 14:45", calls: 6421, status: "offline" },
+            { handle: "Master Carder", location: "Philadelphia, PA", lastCall: "5 hours ago", calls: 5234, status: "offline" },
+            { handle: "Lex Luthor", location: "Miami, FL", lastCall: "Yesterday", calls: 9234, status: "offline" }
+        ]
+    },
+    "8182805710": {
+        name: "Pacific Alliance",
+        software: "PCBoard",
+        era: "1987-1990",
+        baudRate: 1200,
+        sysop: "Lord Digital",
+        location: "Los Angeles, CA",
+        lore: "West Coast elite hub. LOD West division.",
+        reward: "PACIFIC_INTEL",
+        discoverable: true,
+        messageBoards: [
+            { name: "West Coast Legion", description: "LOD West Coast operations", access: "elite", messages: [
+                { from: "Lord Digital", to: "LOD West", subject: "Pacific Bell ESS Access", date: "09/10/1989", body: ["Got working credentials for PacBell COSMOS.", "Can manipulate Class of Service codes.", "This opens up unlimited possibilities.", "West Coast LOD only - need-to-know basis."] },
+                { from: "The Mentor", to: "All", subject: "The Conscience of a Hacker", date: "01/08/1986", body: ["My manifesto 'The Hacker Manifesto' is complete.", "It explains who we are and why we do this.", "Not criminals - explorers of digital frontiers.", "Download from Philosophy section."] }
+            ]},
+            { name: "Telco Exploration", description: "Pacific Bell hacking", access: "public", messages: [
+                { from: "Doctor Who", to: "All", subject: "COSMOS Database Structure", date: "08/22/1989", body: ["Mapped out the COSMOS database schema.", "Customer records, line assignments, everything.", "Can change anyone's phone service level.", "Tutorial uploaded to Telco Files."] },
+                { from: "Agent Steal", to: "All", subject: "DMS-100 Switch Hacking", date: "09/15/1989", body: ["The new digital switches are tougher to crack.", "But they're networked - that's their weakness.", "Got into one DMS-100 in Pasadena.", "Full write-up coming soon."] }
+            ]},
+            { name: "BBScon Planning", description: "IRL meetup organization", access: "public", messages: [
+                { from: "Lord Digital", to: "All", subject: "BBScon December 1989", date: "10/15/1989", body: ["Hosting BBScon at my place in December.", "West Coast sysops and elite users invited.", "Bring your best warez on floppies.", "RSVP via private message."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "Hacker Philosophy", description: "Manifestos and culture", files: [
+                { name: "hacker_manifesto.txt", size: "8K", uploader: "The Mentor", date: "01/08/1986", desc: "The Conscience of a Hacker" },
+                { name: "digital_frontier.txt", size: "15K", uploader: "Lord Digital", date: "07/22/1989", desc: "Exploring the digital frontier" }
+            ]},
+            { name: "Telco Files", description: "Pacific Bell intel", files: [
+                { name: "cosmos_database_map.txt", size: "67K", uploader: "Doctor Who", date: "08/22/1989", desc: "COSMOS database structure" },
+                { name: "pacbell_ess_access.txt", size: "34K", uploader: "Lord Digital", date: "09/10/1989", desc: "PacBell ESS access methods" },
+                { name: "dms100_exploit.txt", size: "45K", uploader: "Agent Steal", date: "09/15/1989", desc: "DMS-100 switch exploitation" }
+            ]},
+            { name: "LOD Archives", description: "Legion of Doom files", files: [
+                { name: "lod_tech_journal_3.txt", size: "289K", uploader: "Lex Luthor", date: "09/01/1988", desc: "LOD Technical Journal Issue 3" },
+                { name: "lod_west_intel.txt", size: "56K", uploader: "Lord Digital", date: "10/01/1989", desc: "LOD West Coast intelligence" }
+            ]}
+        ],
+        users: [
+            { handle: "Lord Digital", location: "Los Angeles, CA", lastCall: "Today 20:12", calls: 8934, status: "online" },
+            { handle: "The Mentor", location: "Houston, TX", lastCall: "Today 18:45", calls: 7823, status: "online" },
+            { handle: "Doctor Who", location: "San Diego, CA", lastCall: "Today 15:22", calls: 6234, status: "offline" },
+            { handle: "Agent Steal", location: "Pasadena, CA", lastCall: "4 hours ago", calls: 5421, status: "offline" }
+        ]
+    },
+    "5124488950": {
+        name: "IOCOM",
+        software: "WWIV",
+        era: "1980-1983",
+        baudRate: 300,
+        sysop: "Lex Luthor",
+        location: "Houston, TX",
+        lore: "LOD headquarters. Lex Luthor's domain. Technical excellence.",
+        reward: "LOD_TECHNICAL_JOURNAL_01",
+        discoverable: true,
+        messageBoards: [
+            { name: "LOD Command Center", description: "Legion of Doom leadership", access: "sysop", messages: [
+                { from: "Lex Luthor", to: "LOD Members", subject: "Welcome to the Legion", date: "07/04/1984", body: ["Welcome to IOCOM - Legion of Doom headquarters.", "This is where technical excellence meets audacity.", "We document everything. Knowledge is power.", "Read the Technical Journals. Learn. Contribute."] },
+                { from: "Karl Marx", to: "LOD", subject: "Technical Documentation Standards", date: "08/15/1984", body: ["All exploits must be properly documented.", "Write clearly - assume reader is intelligent but uninformed.", "Include: technical details, risks, countermeasures.", "LOD sets the standard for the entire scene."] }
+            ]},
+            { name: "Switching Systems", description: "Telco infrastructure", access: "elite", messages: [
+                { from: "Mark Tabas", to: "All", subject: "ESS5 Switching Office Map - Texas", date: "09/20/1984", body: ["Completed mapping of ESS5 offices in 713/512/817.", "Older relay systems - easier to manipulate.", "Avoid the new DMS-100 digital switches.", "Map file uploaded to Technical Files."] },
+                { from: "Agrajag the Prolonged", to: "All", subject: "SS7 Signaling Protocol", date: "11/03/1984", body: ["The new SS7 protocol is fascinating.", "Separates voice and signaling channels.", "This is the future of telephone networks.", "Full analysis in LOD Tech Journal #1."] }
+            ]},
+            { name: "The Legion Philosophy", description: "LOD culture and ethics", access: "public", messages: [
+                { from: "The Mentor", to: "All", subject: "Knowledge vs Destruction", date: "12/01/1985", body: ["LOD is about understanding systems, not breaking them.", "We're explorers, not vandals.", "Document everything. Share knowledge freely.", "This is how we change the world."] },
+                { from: "King Blotto", to: "All", subject: "RE: MOD Upstarts", date: "09/15/1989", body: ["Heard about these MOD kids in New York.", "They're skilled, but reckless.", "LOD built this scene - they should remember that.", "Let's see if they can live up to the legacy."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "LOD Technical Journals", description: "The legendary publications", files: [
+                { name: "lod_tech_journal_1.txt", size: "234K", uploader: "Lex Luthor", date: "01/01/1987", desc: "LOD/H Technical Journal Vol 1 Issue 1" },
+                { name: "lod_tech_journal_2.txt", size: "267K", uploader: "Lex Luthor", date: "05/15/1987", desc: "LOD/H Technical Journal Vol 1 Issue 2" },
+                { name: "lod_tech_journal_3.txt", size: "289K", uploader: "Lex Luthor", date: "09/01/1988", desc: "LOD/H Technical Journal Vol 1 Issue 3" },
+                { name: "lod_tech_journal_4.txt", size: "312K", uploader: "Lex Luthor", date: "02/15/1989", desc: "LOD/H Technical Journal Vol 1 Issue 4" }
+            ]},
+            { name: "Switching System Intel", description: "Telco documentation", files: [
+                { name: "ess5_texas_map.txt", size: "45K", uploader: "Mark Tabas", date: "09/20/1984", desc: "ESS5 office locations in Texas" },
+                { name: "ss7_protocol_analysis.pdf", size: "178K", uploader: "Agrajag", date: "11/03/1984", desc: "SS7 signaling protocol documentation" },
+                { name: "att_trunk_routing.txt", size: "89K", uploader: "Blue Archer", date: "01/15/1985", desc: "AT&T trunk routing tables" }
+            ]},
+            { name: "Historical Archives", description: "LOD legacy documents", files: [
+                { name: "lod_founding_charter.txt", size: "12K", uploader: "Lex Luthor", date: "07/04/1984", desc: "The founding document of LOD" },
+                { name: "lod_member_list.txt", size: "8K", uploader: "Lex Luthor", date: "12/01/1988", desc: "LOD membership roster (historical)" },
+                { name: "phrack_lod_special.txt", size: "156K", uploader: "Knight Lightning", date: "06/01/1986", desc: "Phrack special issue on LOD" }
+            ]}
+        ],
+        users: [
+            { handle: "Lex Luthor", location: "Houston, TX", lastCall: "Today 22:45", calls: 12234, status: "online" },
+            { handle: "Karl Marx", location: "Houston, TX", lastCall: "Today 21:12", calls: 9823, status: "online" },
+            { handle: "Mark Tabas", location: "Dallas, TX", lastCall: "Today 19:34", calls: 8234, status: "offline" },
+            { handle: "Agrajag the Prolonged", location: "Austin, TX", lastCall: "Today 18:22", calls: 7421, status: "offline" },
+            { handle: "King Blotto", location: "Houston, TX", lastCall: "5 hours ago", calls: 6789, status: "offline" },
+            { handle: "The Mentor", location: "Houston, TX", lastCall: "Yesterday", calls: 8934, status: "offline" },
+            { handle: "Blue Archer", location: "San Antonio, TX", lastCall: "2 days ago", calls: 5421, status: "offline" }
+        ]
+    },
+    "2123944449": {
+        name: "The Toll Center",
+        software: "PCBoard",
+        era: "1987-1990",
+        baudRate: 1200,
+        sysop: "Phiber Optik",
+        location: "New York, NY",
+        lore: "MOD elite headquarters. NYNEX switching expertise.",
+        reward: "MOD_TANDEM_STACKING",
+        requirement: "Elite access or MOD reputation",
+        discoverable: true,
+        messageBoards: [
+            { name: "MOD Command", description: "Masters of Deception leadership", access: "elite", messages: [
+                { from: "Phiber Optik", to: "MOD", subject: "Welcome to The Toll Center", date: "06/01/1989", body: ["This is MOD territory. NYNEX is our playground.", "We don't share knowledge with script kiddies.", "Elite status is earned through skill and loyalty.", "Show us what you've got or get lost."] },
+                { from: "Scorpion", to: "MOD", subject: "Tandem Stacking Technique", date: "07/15/1989", body: ["Perfected the tandem stacking exploit.", "Can route calls through multiple switches for free.", "NYNEX is clueless - we own their network.", "Tutorial uploaded for MOD members only."] }
+            ]},
+            { name: "NYNEX Exploitation", description: "New York telephone hacking", access: "elite", messages: [
+                { from: "Acid Phreak", to: "All", subject: "COSMOS Access Update", date: "08/22/1989", body: ["Got new COSMOS credentials this week.", "Can modify Class of Service on any line in NYC.", "Turn payphones into free phones instantly.", "This is why MOD runs New York."] },
+                { from: "HAC", to: "All", subject: "5ESS Switch Root Access", date: "09/10/1989", body: ["Gained root access to a 5ESS switch in Brooklyn.", "Complete control over call routing in that CO.", "Can intercept calls, redirect, whatever we want.", "LOD wishes they had this level of access."] }
+            ]},
+            { name: "The War Room", description: "LOD vs MOD conflict", access: "public", messages: [
+                { from: "Netw1z", to: "All", subject: "RE: LOD Old Guard", date: "09/28/1989", body: ["LOD thinks they're the original elite.", "But they're stuck in the 80s with their blue boxes.", "MOD is the new generation - we own digital switches.", "The future belongs to us, not them."] },
+                { from: "Outlaw", to: "All", subject: "Phiber vs Lex Luthor", date: "10/05/1989", body: ["The tension between Phiber and Lex is escalating.", "Phiber left LOD because they were too conservative.", "MOD is about action, not just documentation.", "War is inevitable at this point."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "MOD Techniques", description: "Elite MOD exploits", files: [
+                { name: "tandem_stacking_guide.txt", size: "45K", uploader: "Scorpion", date: "07/15/1989", desc: "Tandem stacking for free calls" },
+                { name: "nynex_cosmos_access.txt", size: "34K", uploader: "Acid Phreak", date: "08/22/1989", desc: "COSMOS database access methods" },
+                { name: "5ess_root_exploit.txt", size: "67K", uploader: "HAC", date: "09/10/1989", desc: "5ESS switch root access technique" }
+            ]},
+            { name: "War Intel", description: "LOD vs MOD intelligence", files: [
+                { name: "lod_weaknesses.txt", size: "23K", uploader: "Phiber Optik", date: "09/15/1989", desc: "Analysis of LOD vulnerabilities" },
+                { name: "mod_manifesto.txt", size: "15K", uploader: "Scorpion", date: "06/01/1989", desc: "MOD philosophy and goals" }
+            ]},
+            { name: "NYC Telco Maps", description: "New York infrastructure", files: [
+                { name: "nynex_central_offices.txt", size: "89K", uploader: "Netw1z", date: "07/22/1989", desc: "NYNEX CO locations and types" },
+                { name: "manhattan_switch_map.pdf", size: "156K", uploader: "Outlaw", date: "08/15/1989", desc: "Manhattan switching office map" }
+            ]}
+        ],
+        users: [
+            { handle: "Phiber Optik", location: "New York, NY", lastCall: "Today 23:12", calls: 11234, status: "online" },
+            { handle: "Scorpion", location: "New York, NY", lastCall: "Today 22:45", calls: 9823, status: "online" },
+            { handle: "Acid Phreak", location: "New York, NY", lastCall: "Today 21:22", calls: 8934, status: "online" },
+            { handle: "HAC", location: "Brooklyn, NY", lastCall: "Today 19:45", calls: 7421, status: "offline" },
+            { handle: "Netw1z", location: "Queens, NY", lastCall: "4 hours ago", calls: 6234, status: "offline" },
+            { handle: "Outlaw", location: "Bronx, NY", lastCall: "Yesterday", calls: 5421, status: "offline" }
+        ]
+    },
+    "2128611224": {
+        name: "The Plague's Board",
+        software: "Renegade",
+        era: "1987-1990",
+        baudRate: 1200,
+        sysop: "The Plague",
+        location: "New York, NY",
+        lore: "MOD private elite board. Invitation only. Virus research.",
+        reward: "PLAGUE_VIRUS_COLLECTION",
+        requirement: "MOD elite status required",
+        discoverable: false,
+        messageBoards: [
+            { name: "MOD Inner Circle", description: "Top secret MOD operations", access: "sysop", messages: [
+                { from: "The Plague", to: "MOD Elite", subject: "Private Board Rules", date: "08/01/1989", body: ["This board is MOD elite only.", "What is discussed here stays here.", "We're working on projects LOD can't even imagine.", "Trust no one outside this circle."] },
+                { from: "Corrupt", to: "Elite", subject: "Operation Shockwave Planning", date: "10/01/1989", body: ["Planning major operation against LOD boards.", "Will deface their sites and steal their files.", "Show them who really runs the underground.", "Details at the IRL meetup next week."] }
+            ]},
+            { name: "Virus Research", description: "Malware development", access: "elite", messages: [
+                { from: "The Plague", to: "All", subject: "Jerusalem Virus Analysis", date: "09/15/1989", body: ["Analyzed the Jerusalem virus payload.", "Activates on Friday the 13th.", "Elegant code - we can learn from this.", "Building improved version for 'research'."] },
+                { from: "Dark Avenger", to: "All", subject: "Polymorphic Engine", date: "10/10/1989", body: ["Working on polymorphic virus engine.", "Changes signature with each infection.", "Antivirus software will be useless.", "This is the future of malware."] }
+            ]},
+            { name: "Black Ops", description: "Questionable activities", access: "elite", messages: [
+                { from: "Corrupt", to: "All", subject: "LOD Board Recon", date: "09/20/1989", body: ["Mapped all LOD affiliated boards.", "Found vulnerabilities in their security.", "Operation Shockwave is ready to launch.", "Waiting for Phiber's go-ahead."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "Virus Collection", description: "Malware samples and source", files: [
+                { name: "jerusalem_virus.asm", size: "34K", uploader: "The Plague", date: "09/15/1989", desc: "Jerusalem virus source code" },
+                { name: "polymorphic_engine.asm", size: "45K", uploader: "Dark Avenger", date: "10/10/1989", desc: "Polymorphic virus engine" },
+                { name: "brain_virus.asm", size: "23K", uploader: "The Plague", date: "08/22/1989", desc: "Brain virus (first PC virus) source" }
+            ]},
+            { name: "Operation Shockwave", description: "LOD attack plans", files: [
+                { name: "lod_board_recon.txt", size: "56K", uploader: "Corrupt", date: "09/20/1989", desc: "LOD board vulnerabilities" },
+                { name: "attack_timeline.txt", size: "12K", uploader: "Phiber Optik", date: "10/05/1989", desc: "Operation timeline and targets" }
+            ]},
+            { name: "MOD Elite Files", description: "Top secret techniques", files: [
+                { name: "switch_backdoors.txt", size: "78K", uploader: "Phiber Optik", date: "09/01/1989", desc: "Persistent backdoors in NYNEX switches" },
+                { name: "level_28_aslr_bypass.txt", size: "34K", uploader: "HAC", date: "10/12/1989", desc: "ASLR bypass technique for Level 28" }
+            ]}
+        ],
+        users: [
+            { handle: "The Plague", location: "New York, NY", lastCall: "Today 23:45", calls: 8234, status: "online" },
+            { handle: "Corrupt", location: "New York, NY", lastCall: "Today 22:12", calls: 7123, status: "online" },
+            { handle: "Dark Avenger", location: "Sofia, Bulgaria", lastCall: "Today 15:34", calls: 5421, status: "offline" },
+            { handle: "Phiber Optik", location: "New York, NY", lastCall: "2 hours ago", calls: 9234, status: "offline" }
+        ]
+    },
+    "2125553207": {
+        name: "MOD Placeholder",
+        software: "Trap",
+        era: "1987-1990",
+        baudRate: 2400,
+        sysop: "SYSTEM",
+        location: "Unknown",
+        lore: "555 Exchange trap. All circuit are busy.",
+        isTrap: true,
+        trapEffect: "PLAY_SORRY_AUDIO",
+        discoverable: false,
+        messageBoards: [],
+        fileSections: [],
+        users: []
     }
 };
 
