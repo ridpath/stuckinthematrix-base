@@ -75,10 +75,19 @@ type BBSMessageBoard = {
     messages: BBSMessage[];
 };
 
+type BBSFile = {
+    name: string;
+    size: string;
+    uploader: string;
+    date: string;
+    desc: string;
+    contentPath?: string; // Path to actual file in /docs for readable files
+};
+
 type BBSFileSection = {
     name: string;
     description: string;
-    files: { name: string; size: string; uploader: string; date: string; desc: string }[];
+    files: BBSFile[];
 };
 
 type BBSUser = {
@@ -586,7 +595,7 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
                 files: [
                     { name: "lod_manifest.txt", size: "23K", uploader: "Lex Luthor", date: "07/04/1984", desc: "The Legion of Doom founding document" },
                     { name: "hacker_manifesto.txt", size: "8K", uploader: "The Mentor", date: "01/08/1986", desc: "The Conscience of a Hacker" },
-                    { name: "phrack_07.txt", size: "124K", uploader: "Erik Bloodaxe", date: "10/15/1985", desc: "Phrack issue #7 with LOD feature" }
+                    { name: "phrack_07.txt", size: "124K", uploader: "Erik Bloodaxe", date: "10/15/1985", desc: "Phrack issue #7 with LOD feature", contentPath: "PHRACK/PHRACK-7.txt" }
                 ]
             },
             {
@@ -855,7 +864,7 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
         ],
         fileSections: [
             { name: "PIRATE Magazine", description: "Official publication archives", files: [
-                { name: "pirate_vol1_issue1.txt", size: "45K", uploader: "Jedi", date: "06/15/1989", desc: "First issue - philosophy and ethics" },
+                { name: "pirate_vol1_issue1.txt", size: "45K", uploader: "Jedi", date: "06/15/1989", desc: "First issue - philosophy and ethics", contentPath: "pirate-1.txt" },
                 { name: "pirate_manifesto.txt", size: "12K", uploader: "Spanky", date: "06/20/1989", desc: "Why software ownership is bad for society" },
                 { name: "copyright_law_analysis.txt", size: "34K", uploader: "Chris Robin", date: "07/01/1989", desc: "Legal analysis of piracy laws" }
             ]},
@@ -917,7 +926,7 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
                 { name: "sprint_fon_card_gen.exe", size: "24K", uploader: "Phreaker Elite", date: "08/30/1989", desc: "Sprint FON card generator" }
             ]},
             { name: "Scene News", description: "Newsletters and intel", files: [
-                { name: "phrack_issue_27.txt", size: "156K", uploader: "Knight Lightning", date: "09/20/1989", desc: "Phrack Magazine Issue 27" },
+                { name: "phrack_issue_27.txt", size: "156K", uploader: "Knight Lightning", date: "09/20/1989", desc: "Phrack Magazine Issue 27", contentPath: "PHRACK/PHRACK-1.txt" },
                 { name: "lod_mod_war_intel.txt", size: "23K", uploader: "Gossip Girl", date: "09/25/1989", desc: "LOD vs MOD intelligence report" }
             ]}
         ],
@@ -954,8 +963,8 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
         ],
         fileSections: [
             { name: "LOD Technical Journals", description: "Legion of Doom publications", files: [
-                { name: "lod_tech_journal_1.txt", size: "234K", uploader: "Lex Luthor", date: "01/01/1987", desc: "LOD Technical Journal Issue 1" },
-                { name: "lod_tech_journal_2.txt", size: "267K", uploader: "Lex Luthor", date: "05/15/1987", desc: "LOD Technical Journal Issue 2" },
+                { name: "lod_tech_journal_1.txt", size: "234K", uploader: "Lex Luthor", date: "01/01/1987", desc: "LOD Technical Journal Issue 1", contentPath: "LOD/lod-1.txt" },
+                { name: "lod_tech_journal_2.txt", size: "267K", uploader: "Lex Luthor", date: "05/15/1987", desc: "LOD Technical Journal Issue 2", contentPath: "LOD/lod-2.txt" },
                 { name: "nynex_ess_manual.pdf", size: "1.8M", uploader: "Terminus", date: "09/14/1989", desc: "NYNEX ESS switching system manual" }
             ]},
             { name: "Carding Tools", description: "Credit card utilities", files: [
@@ -1047,10 +1056,10 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
         ],
         fileSections: [
             { name: "LOD Technical Journals", description: "The legendary publications", files: [
-                { name: "lod_tech_journal_1.txt", size: "234K", uploader: "Lex Luthor", date: "01/01/1987", desc: "LOD/H Technical Journal Vol 1 Issue 1" },
-                { name: "lod_tech_journal_2.txt", size: "267K", uploader: "Lex Luthor", date: "05/15/1987", desc: "LOD/H Technical Journal Vol 1 Issue 2" },
-                { name: "lod_tech_journal_3.txt", size: "289K", uploader: "Lex Luthor", date: "09/01/1988", desc: "LOD/H Technical Journal Vol 1 Issue 3" },
-                { name: "lod_tech_journal_4.txt", size: "312K", uploader: "Lex Luthor", date: "02/15/1989", desc: "LOD/H Technical Journal Vol 1 Issue 4" }
+                { name: "lod_tech_journal_1.txt", size: "234K", uploader: "Lex Luthor", date: "01/01/1987", desc: "LOD/H Technical Journal Vol 1 Issue 1", contentPath: "LOD/lod-1.txt" },
+                { name: "lod_tech_journal_2.txt", size: "267K", uploader: "Lex Luthor", date: "05/15/1987", desc: "LOD/H Technical Journal Vol 1 Issue 2", contentPath: "LOD/lod-2.txt" },
+                { name: "lod_tech_journal_3.txt", size: "289K", uploader: "Lex Luthor", date: "09/01/1988", desc: "LOD/H Technical Journal Vol 1 Issue 3", contentPath: "LOD/lod-3.txt" },
+                { name: "lod_tech_journal_4.txt", size: "312K", uploader: "Lex Luthor", date: "02/15/1989", desc: "LOD/H Technical Journal Vol 1 Issue 4", contentPath: "LOD/lod-4.txt" }
             ]},
             { name: "Switching System Intel", description: "Telco documentation", files: [
                 { name: "ess5_texas_map.txt", size: "45K", uploader: "Mark Tabas", date: "09/20/1984", desc: "ESS5 office locations in Texas" },
@@ -1060,7 +1069,7 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
             { name: "Historical Archives", description: "LOD legacy documents", files: [
                 { name: "lod_founding_charter.txt", size: "12K", uploader: "Lex Luthor", date: "07/04/1984", desc: "The founding document of LOD" },
                 { name: "lod_member_list.txt", size: "8K", uploader: "Lex Luthor", date: "12/01/1988", desc: "LOD membership roster (historical)" },
-                { name: "phrack_lod_special.txt", size: "156K", uploader: "Knight Lightning", date: "06/01/1986", desc: "Phrack special issue on LOD" }
+                { name: "phrack_lod_special.txt", size: "156K", uploader: "Knight Lightning", date: "06/01/1986", desc: "Phrack special issue on LOD", contentPath: "PHRACK/PHRACK-2.txt" }
             ]}
         ],
         users: [
@@ -2398,93 +2407,155 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               addLog(`>> ${section.name.toUpperCase()}`);
               addLog("═════════════════════════════════════════════════════════");
               section.files.forEach((file, idx) => {
-                  addLog(`  [${idx + 1}] ${file.name.padEnd(25)} ${file.size.padStart(8)}`);
+                  const action = file.contentPath ? '[R]ead' : '[D]ownload';
+                  addLog(`  [${idx + 1}] ${file.name.padEnd(25)} ${file.size.padStart(8)} ${action}`);
                   addLog(`      Uploaded: ${file.date}  By: ${file.uploader}`);
                   addLog(`      ${file.desc}`);
                   addLog("");
               });
               addLog("═════════════════════════════════════════════════════════");
-              addLog(">> Enter file number to download, or [B]ack to sections");
+              addLog(">> Enter file number, or [B]ack to sections");
               addLog(">> Command: _");
           }
           return;
       }
       
-      // BBS FILE DOWNLOAD - Handle numeric selection in file section
+      // BBS FILE READ/DOWNLOAD - Handle numeric selection in file section
       if (bbsSessionState === 'file_section' && currentBBS && selectedFileSection >= 0 && key.match(/^\d$/)) {
           const section = currentBBS.fileSections[selectedFileSection];
           const fileIdx = parseInt(key) - 1;
           if (fileIdx >= 0 && fileIdx < section.files.length) {
               const file = section.files[fileIdx];
-              setDownloadingFile(file.name);
-              setBbsSessionState('downloading');
-              addLog(">> ");
-              addLog(`>> DOWNLOADING: ${file.name}`);
-              addLog(">> Size: " + file.size);
-              addLog(">> Protocol: XMODEM-1K");
-              addLog(">> ");
               
-              let progress = 0;
-              const downloadInterval = setInterval(() => {
-                  progress += 10;
-                  setDownloadProgress(progress);
+              // If file has content path, READ it instead of downloading
+              if (file.contentPath) {
+                  setBbsSessionState('reading');
+                  addLog(">> ");
+                  addLog(`>> READING: ${file.name}`);
+                  addLog(">> ");
                   
-                  if (progress >= 100) {
-                      clearInterval(downloadInterval);
-                      addLog(`>> TRANSFER COMPLETE: ${file.name}`);
-                      addLog(">> [SUCCESS] File saved to /downloads/");
-                      
-                      const heatIncrease = 5;
-                      const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
-                      onApplyHack('watchdogHeat', newHeat);
-                      addLog(`>> [!!!] WATCHDOG HEAT +${heatIncrease}% [!!!]`);
-                      
-                      if (currentBBS.reward) {
-                          setTimeout(() => {
-                              addLog(`>> [REWARD] ${currentBBS.reward} UNLOCKED`);
-                              
-                              if (currentBBS.reward === 'MANUAL_OF_PHREAKING') {
-                                  onApplyHack('phreakingUnlocks', { 
-                                      ...(gameState.phreakingUnlocks || {}), 
-                                      manualOfPhreaking: true 
-                                  });
-                                  addLog(">> +20% Blue Box effectiveness");
-                              } else if (currentBBS.reward === 'BLUE_BOX_SCHEMATIC') {
-                                  onApplyHack('phreakingUnlocks', { 
-                                      ...(gameState.phreakingUnlocks || {}), 
-                                      blueBoxSchematic: true 
-                                  });
-                                  addLog(">> Blue Box precision improved");
-                              } else if (currentBBS.reward === 'LEVEL_44_OFFSET') {
-                                  onApplyHack('intel', [...(gameState.intel || []), 'LEVEL_44_KERNEL_OFFSET']);
-                                  addLog(">> Intel added: Level 44 kernel exploit offset");
-                              } else if (currentBBS.reward === 'LEVEL_39_ENCRYPTION_KEY') {
-                                  onApplyHack('intel', [...(gameState.intel || []), 'LEVEL_39_ENCRYPTION']);
-                                  addLog(">> Intel added: Level 39 encryption bypass key");
-                              }
-                          }, 500);
-                      }
-                      
-                      setTimeout(() => {
-                          setBbsSessionState('file_section');
-                          setDownloadProgress(0);
-                          setDownloadingFile("");
-                          addLog(">> ");
-                          addLog(`>> ${section.name.toUpperCase()}`);
-                          addLog("═════════════════════════════════════════════════════════");
-                          section.files.forEach((f, idx) => {
-                              addLog(`  [${idx + 1}] ${f.name.padEnd(25)} ${f.size.padStart(8)}`);
-                              addLog(`      Uploaded: ${f.date}  By: ${f.uploader}`);
-                              addLog(`      ${f.desc}`);
-                              addLog("");
+                  // Fetch file content from /docs directory
+                  fetch(`/docs/${file.contentPath}`)
+                      .then(response => response.text())
+                      .then(content => {
+                          // Strip email addresses (pattern: word@domain.ext)
+                          const cleanedContent = content.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g, '[email removed]');
+                          
+                          // Display content line by line (max 500 lines to avoid terminal overflow)
+                          const lines = cleanedContent.split('\n').slice(0, 500);
+                          lines.forEach(line => {
+                              addLog(line.substring(0, 120)); // Trim long lines to 120 chars
                           });
-                          addLog("═════════════════════════════════════════════════════════");
-                          addLog(">> Enter file number to download, or [B]ack to sections");
-                          addLog(">> Command: _");
-                      }, 1500);
-                  }
-              }, 300);
+                          
+                          if (cleanedContent.split('\n').length > 500) {
+                              addLog(">> ");
+                              addLog(">> [File truncated - first 500 lines shown]");
+                          }
+                          
+                          addLog(">> ");
+                          addLog(">> [END OF FILE]");
+                          addLog(">> Press any key to return to file list...");
+                          setBbsSessionState('file_read_complete');
+                      })
+                      .catch(err => {
+                          addLog(">> [ERROR] File not found on server");
+                          addLog(`>> ${err.message}`);
+                          addLog(">> Press any key to return to file list...");
+                          setBbsSessionState('file_read_complete');
+                      });
+              } else {
+                  // DOWNLOAD simulation for binary/warez files
+                  setDownloadingFile(file.name);
+                  setBbsSessionState('downloading');
+                  addLog(">> ");
+                  addLog(`>> DOWNLOADING: ${file.name}`);
+                  addLog(">> Size: " + file.size);
+                  addLog(">> Protocol: XMODEM-1K");
+                  addLog(">> ");
+                  
+                  let progress = 0;
+                  const downloadInterval = setInterval(() => {
+                      progress += 10;
+                      setDownloadProgress(progress);
+                      
+                      if (progress >= 100) {
+                          clearInterval(downloadInterval);
+                          addLog(`>> TRANSFER COMPLETE: ${file.name}`);
+                          addLog(">> [SUCCESS] File saved to /downloads/");
+                          
+                          const heatIncrease = 5;
+                          const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
+                          onApplyHack('watchdogHeat', newHeat);
+                          addLog(`>> [!!!] WATCHDOG HEAT +${heatIncrease}% [!!!]`);
+                          
+                          if (currentBBS.reward) {
+                              setTimeout(() => {
+                                  addLog(`>> [REWARD] ${currentBBS.reward} UNLOCKED`);
+                                  
+                                  if (currentBBS.reward === 'MANUAL_OF_PHREAKING') {
+                                      onApplyHack('phreakingUnlocks', { 
+                                          ...(gameState.phreakingUnlocks || {}), 
+                                          manualOfPhreaking: true 
+                                      });
+                                      addLog(">> +20% Blue Box effectiveness");
+                                  } else if (currentBBS.reward === 'BLUE_BOX_SCHEMATIC') {
+                                      onApplyHack('phreakingUnlocks', { 
+                                          ...(gameState.phreakingUnlocks || {}), 
+                                          blueBoxSchematic: true 
+                                      });
+                                      addLog(">> Blue Box precision improved");
+                                  } else if (currentBBS.reward === 'LEVEL_44_OFFSET') {
+                                      onApplyHack('intel', [...(gameState.intel || []), 'LEVEL_44_KERNEL_OFFSET']);
+                                      addLog(">> Intel added: Level 44 kernel exploit offset");
+                                  } else if (currentBBS.reward === 'LEVEL_39_ENCRYPTION_KEY') {
+                                      onApplyHack('intel', [...(gameState.intel || []), 'LEVEL_39_ENCRYPTION']);
+                                      addLog(">> Intel added: Level 39 encryption bypass key");
+                                  }
+                              }, 500);
+                          }
+                          
+                          setTimeout(() => {
+                              setBbsSessionState('file_section');
+                              setDownloadProgress(0);
+                              setDownloadingFile("");
+                              addLog(">> ");
+                              addLog(`>> ${section.name.toUpperCase()}`);
+                              addLog("═════════════════════════════════════════════════════════");
+                              section.files.forEach((f, idx) => {
+                                  const action = f.contentPath ? '[R]ead' : '[D]ownload';
+                                  addLog(`  [${idx + 1}] ${f.name.padEnd(25)} ${f.size.padStart(8)} ${action}`);
+                                  addLog(`      Uploaded: ${f.date}  By: ${f.uploader}`);
+                                  addLog(`      ${f.desc}`);
+                                  addLog("");
+                              });
+                              addLog("═════════════════════════════════════════════════════════");
+                              addLog(">> Enter file number, or [B]ack to sections");
+                              addLog(">> Command: _");
+                          }, 1500);
+                      }
+                  }, 300);
+              }
           }
+          return;
+      }
+      
+      // BBS FILE READ COMPLETE - Return to file section
+      if (bbsSessionState === 'file_read_complete' && currentBBS && selectedFileSection >= 0) {
+          const section = currentBBS.fileSections[selectedFileSection];
+          setBbsSessionState('file_section');
+          addLog(">> ");
+          addLog(`>> ${section.name.toUpperCase()}`);
+          addLog("═════════════════════════════════════════════════════════");
+          section.files.forEach((f, idx) => {
+              const action = f.contentPath ? '[R]ead' : '[D]ownload';
+              addLog(`  [${idx + 1}] ${f.name.padEnd(25)} ${f.size.padStart(8)} ${action}`);
+              addLog(`      Uploaded: ${f.date}  By: ${f.uploader}`);
+              addLog(`      ${f.desc}`);
+              addLog("");
+          });
+          addLog("═════════════════════════════════════════════════════════");
+          addLog(">> Enter file number, or [B]ack to sections");
+          addLog(">> Command: _");
           return;
       }
       
