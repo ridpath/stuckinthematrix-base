@@ -3753,8 +3753,8 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const handleRedBoxCoin = (type: 'nickel' | 'dime' | 'quarter') => {
       if (activeBox !== 'red') return;
       
-      // NEW PAYMENT SYSTEM: Handle payment deposit in dial_tone state
-      if (connState === 'dial_tone' && bbsSessionState === 'idle') {
+      // NEW PAYMENT SYSTEM: Handle payment deposit for pending calls
+      if (pendingDialNumber || (connState === 'dial_tone' && bbsSessionState === 'idle')) {
           if (type === 'quarter') {
               playRedBoxQuarter();
               return;
