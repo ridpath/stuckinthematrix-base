@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GameState } from '../types';
+import { ircBotService } from '../src/services/ircBotService';
 
 interface IRCClientProps {
   gameState: GameState;
@@ -411,6 +412,8 @@ const IRCClient: React.FC<IRCClientProps> = ({ gameState }) => {
   const _er = useRef<HTMLDivElement>(null);
   const [_js, _sjs] = useState<'JimJones' | 'the_ut' | 'offline'>('JimJones');
   const [_ds, _sds] = useState<'DarkTangent' | 'DT'>('DarkTangent');
+  const [_input, _setInput] = useState<string>('');
+  const _inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const _iv = setInterval(() => {
@@ -451,6 +454,18 @@ const IRCClient: React.FC<IRCClientProps> = ({ gameState }) => {
         let real_u = (_u === 'DT') ? 'DarkTangent' : _u;
         _tx = _0x_pc[real_u] ? _0x_pc[real_u][Math.floor(Math.random() * _0x_pc[real_u].length)] : ["Vim > Emacs.", "el8 is just a rumor.", "OpenBSD is the only secure OS.", "Install Gentoo.", "Real hackers use ed.", "Did you see the new Phrack?", "Milw0rm archive is legendary.", "Rhino9 owns this sector.", "w00w00 is basically a startup incubator now.", "Dead[Protocol]Society the good ole days of #dps.","Full disclosure is the only way vendors listen.", "Security through obscurity is trash.", "Anyone have the warez for Quake 3?", "My uptime is 400 days.", "Segfault in line 40.", "Check the heap header.", "ROP chains are just programming with other people's code."][Math.floor(Math.random()*16)];
       }
+      else if (_r < 0.55) {
+        const botMsg = ircBotService.generateMessage(gameState);
+        if (botMsg) {
+          _u = botMsg.bot;
+          _tx = botMsg.message;
+          _ie = botMsg.isEducational;
+          _is = botMsg.isSystem;
+        } else {
+          _u = [..._0x_sc, ..._0x_df, ..._0x_pa, ..._0x_nu, ..._0x_fm][Math.floor(Math.random() * ([..._0x_sc, ..._0x_df, ..._0x_pa, ..._0x_nu, ..._0x_fm].length))];
+          _tx = _0x_df.includes(_u) ? ["The stack grows downwards on x86.", "XOR is reversible.", "ASLR randomizes base addresses.", "Heap spraying relies on precision.", "Don't forget to check the return value."][Math.floor(Math.random()*5)] : ["General chatter..."][0];
+        }
+      }
       else {
         _u = [..._0x_sc, ..._0x_df, ..._0x_pa, ..._0x_nu, ..._0x_fm][Math.floor(Math.random() * ([..._0x_sc, ..._0x_df, ..._0x_pa, ..._0x_nu, ..._0x_fm].length))];
         _tx = _0x_df.includes(_u) ? ["The stack grows downwards on x86.", "XOR is reversible.", "ASLR randomizes base addresses.", "Heap spraying relies on precision.", "Don't forget to check the return value."][Math.floor(Math.random()*5)] : ["Dude, the pool at Defcon...", "I'm still hungover from the CTF afterparty.", "Quark's bar tab was insane.", "Wrapping people in cat5 needs to be a sport.","Man, that Jolt Cola all-nighter at HOPE '98, coding exploits while buzzed on caffeine.","Remember sneaking into the 2600 party at SummerCon, phreaking free drinks all night.","Dude, dropped acid at Phreaknic and thought I was in the matrix, hacking payphones for real.","That time at Black Hat, tried 'Wanna decrypt my heart?' on that cute cryptographer – epic fail.","Pounding beers with the l0pht crew, discussing cracks till dawn.","Ecstasy at Rubi-Con, dancing while plotting wardriving routes.","Hungover from PumpCon, still managed to win the lockpicking contest.","Smoked weed at Beyond HOPE, came up with the wildest social engineering schemes.","That wild night at H2K, wrapping someone in ethernet cable as a prank.","Chugging Mountain Dew at Defcon, pulling all-nighters in the CTF room.","Cocaine lines at a secret cDc afterparty, talking backdoors and trojans.","Passed out at LayerOne after too many shots, woke up with a new tattoo of a binary code.","Hitting on phreakers at 2600 meetings with 'You must be a blue box, cuz you're calling my heart'.","LSD trip at Notacon, visualized the entire ARPANET in my mind.","Beer pong at ShmooCon, using hacked gadgets to cheat.","That epic rave at ToorCon, MDMA and trance while discussing rootkits.","Wasted at CodeCon, tried pickup line 'Are you a buffer? Cuz I'd overflow you' – got laughed at.","Smoking joints at the Hackers on Planet Earth afterparty.","Jagerbombs at Recon, bragging about old school BBS exploits.","That time at Interz0ne, got so drunk I tried hacking the hotel vending machine.","Amphetamines at VirusCon to stay up for 48-hour coding marathon.","Flirting at SummerCon with 'Wanna share my private key?' – actually worked once.","Hallucinogens at The Last HOPE, saw firewalls as literal walls of fire.","Tequila shots at BSides, ending up in a heated debate over Vim vs Emacs.","That underground party at Phreaknic, coke and conversations about phone fraud.","Hungover coding session at QuahogCon, fixed a bug while nursing a Bloody Mary.","Ecstasy-fueled dance at Defcon's Black and White Ball, networking with elites.","Tried 'You turn my floppy into a hard drive' at a 90s con – classic.","Weed brownies at Notacon, led to paranoid discussions on surveillance.","Whiskey neat at Black Hat briefings, schmoozing with vendors.","That wild LSD experience at H2K2, thought I could telepathically hack systems.","Beer runs during CTF at PumpCon, fueling the team with liquid courage.","MDMA at Rubi-Con, bonding over shared exploit stories.","Passed out at LayerOne afterparty, woke up spooning a server rack.","Smoked pot at Beyond HOPE, brainstormed anonymous remailers.","Jello shots at ShmooCon, prank calling from hacked PBX.","Coked up at secret l0pht gathering, plotting world domination... or just cracks.","Flirting fail at HOPE with 'Is your port open? Cuz I'd like to connect'.","Hallucinating at ToorCon after shrooms, saw code flowing like rivers.","Vodka tonics at CodeCon, toasting to open source victories.","That epic bender at Interz0ne, ended up wardriving the city wasted.","Speed at VirusCon to keep up with the virus writing contest.","Pickup attempt at Recon with 'You must be root, cuz you've got all privileges in my heart'.","Tripping balls at The Fifth HOPE, envisioned the perfect zero-day.","Rum and cokes at BSides, hacking the DJ's playlist.","Underground rave at Phreaknic, ecstasy and blue boxing demos.","Hungover at QuahogCon, still pwned the CTF competition."][Math.floor(Math.random()*54)];
@@ -458,9 +473,65 @@ const IRCClient: React.FC<IRCClientProps> = ({ gameState }) => {
       _sm(_p => [..._p.slice(-25), JSON.stringify({ t: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), u: _u, m: _tx, e: _ie, s: _is })]);
     }, 3000);
     return () => clearInterval(_iv);
-  }, [gameState.level, _js, _ds]);
+  }, [gameState.level, gameState.levelStartTime, gameState.attemptHistory, _js, _ds]);
 
   useEffect(() => { if (_er.current) _er.current.scrollIntoView({ behavior: 'smooth' }); }, [_m]);
+
+  const handleInputSubmit = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && _input.trim()) {
+      const trimmedInput = _input.trim();
+      
+      if (trimmedInput.startsWith('@')) {
+        const mention = trimmedInput.substring(1);
+        const response = ircBotService.handleMention(mention, gameState);
+        
+        if (response) {
+          _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+            t: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), 
+            u: 'player', 
+            m: trimmedInput, 
+            e: false, 
+            s: false 
+          })]);
+          
+          setTimeout(() => {
+            _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+              t: response.timestamp, 
+              u: response.bot, 
+              m: response.message, 
+              e: response.isEducational, 
+              s: response.isSystem 
+            })]);
+          }, 500);
+        }
+      } else if (trimmedInput.startsWith('/')) {
+        const command = trimmedInput.toLowerCase();
+        if (command === '/help' || command === '/hint') {
+          const hints = gameState.attemptHistory.hintsUsed || 0;
+          const response = ircBotService.handleMention('hint help', gameState);
+          if (response) {
+            _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+              t: response.timestamp, 
+              u: response.bot, 
+              m: response.message, 
+              e: response.isEducational, 
+              s: false 
+            })]);
+          }
+        }
+      } else {
+        _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+          t: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), 
+          u: 'player', 
+          m: trimmedInput, 
+          e: false, 
+          s: false 
+        })]);
+      }
+      
+      _setInput('');
+    }
+  };
 
   if (gameState.agentInterdictionActive || gameState.isGameOver || gameState.phreakingActive) return null;
 
@@ -498,7 +569,15 @@ const IRCClient: React.FC<IRCClientProps> = ({ gameState }) => {
       </div>
       <div className="bg-black border-t border-zinc-700 p-1 flex gap-1">
         <span className="text-cyan-600 font-bold">[{gameState.baseAddress.substring(0, 4)}@matrix] #</span>
-        <input type="text" className="bg-transparent border-none outline-none flex-1 text-white" disabled placeholder="..." />
+        <input 
+          ref={_inputRef}
+          type="text" 
+          className="bg-transparent border-none outline-none flex-1 text-white text-[10px]" 
+          placeholder="Type message or @mention bot for help..." 
+          value={_input}
+          onChange={(e) => _setInput(e.target.value)}
+          onKeyDown={handleInputSubmit}
+        />
       </div>
     </div>
   );
