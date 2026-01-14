@@ -18,6 +18,7 @@ export class LevelValidator {
     this.checkHazardPlacement(level, issues, warnings);
     this.checkMemoryLayout(level, issues, warnings);
     this.checkEducationalClarity(level, issues, warnings);
+    this.checkBufferOverflowMath(level, issues, warnings);
 
     return {
       levelId: level.id,
@@ -261,6 +262,182 @@ export class LevelValidator {
 
     if (level.description.length < 20) {
       warnings.push('Description is very short - may lack context');
+    }
+  }
+
+  private static checkBufferOverflowMath(level: Level, issues: string[], warnings: string[]): void {
+    // Only check buffer overflow levels (31-45)
+    if (level.id < 31 || level.id > 45) return;
+
+    const testState = this.createTestState(level);
+
+    // Level 31: Stack Canary - verify offset calculations
+    if (level.id === 31) {
+      const bufferSize = 16;
+      const canaryOffset = 16;
+      const ebpOffset = 20;
+      const retOffset = 24;
+      const totalOverflow = 28;
+      
+      if (testState.sortValue1 !== 0 && testState.sortValue1 !== bufferSize) {
+        warnings.push(`Level 31: BUFFER_SIZE should be ${bufferSize}, currently ${testState.sortValue1}`);
+      }
+    }
+
+    // Level 32: EIP Hijacking - verify payload length
+    if (level.id === 32) {
+      const bufferSize = 72;
+      const payloadLength = 76; // Buffer + EBP
+      
+      if (testState.sortValue1 !== 0 && testState.sortValue1 !== bufferSize) {
+        warnings.push(`Level 32: BUFFER_SIZE should be ${bufferSize}`);
+      }
+      if (testState.sortValue2 !== 0 && testState.sortValue2 !== payloadLength) {
+        warnings.push(`Level 32: PAYLOAD_LENGTH should be ${payloadLength}`);
+      }
+    }
+
+    // Level 33: Shellcode - verify buffer size
+    if (level.id === 33) {
+      const bufferSize = 128;
+      const shellcodeLen = 9;
+      
+      if (testState.sortValue1 !== 0 && testState.sortValue1 !== bufferSize) {
+        warnings.push(`Level 33: BUFFER_SIZE should be ${bufferSize}`);
+      }
+    }
+
+    // Level 34: Ret2Libc - verify address calculations
+    if (level.id === 34) {
+      const libcBase = 0xB7E00000;
+      const systemOffset = 0x40190;
+      const binshOffset = 0x160A24;
+      
+      const expectedSystem = libcBase + systemOffset;
+      const expectedBinsh = libcBase + binshOffset;
+      
+      if (testState.libcBase && testState.libcBase !== 'B7E00000' && testState.libcBase !== '0xB7E00000') {
+        warnings.push(`Level 34: LIBC_BASE should be B7E00000`);
+      }
+    }
+
+    // Level 35: Info Leak - verify offset calculation
+    if (level.id === 35) {
+      const leakedAddr = 0xB7E49020;
+      const printfOffset = 0x49020;
+      const expectedBase = leakedAddr - printfOffset;
+      
+      if (expectedBase !== 0xB7E00000) {
+        issues.push(`Level 35: Math error - LEAKED - OFFSET should equal 0xB7E00000`);
+      }
+    }
+
+    // Level 36: Stack Canary - verify canary offset
+    if (level.id === 36) {
+      const bufferSize = 64;
+      const canaryOffset = 64;
+      const canaryValue = 0xDEADBEEF;
+      
+      if (testState.sortValue1 !== canaryValue) {
+        warnings.push(`Level 36: CANARY_VALUE should be 0xDEADBEEF (${canaryValue})`);
+      }
+    }
+
+    // Level 37: ROP Chain - verify gadget count
+    if (level.id === 37) {
+      const minGadgets = 3;
+      const eaxValue = 0xDEADBEEF;
+      
+      if (testState.sortValue1 !== 0 && testState.sortValue1 !== eaxValue) {
+        warnings.push(`Level 37: EAX_VALUE should be 0xDEADBEEF`);
+      }
+    }
+
+    // Level 38: Use-After-Free - verify address reuse
+    if (level.id === 38) {
+      const freedObj = 0xB7F00000;
+      const objectSize = 64;
+      
+      if (testState.baseAddress !== 'B7F00000' && testState.baseAddress !== '0xB7F00000') {
+        warnings.push(`Level 38: FREED_OBJ should be 0xB7F00000`);
+      }
+    }
+
+    // Level 39: Double Free - verify chunk address
+    if (level.id === 39) {
+      const chunkA = 0x08100000;
+      const fastbinSize = 64;
+      
+      if (testState.baseAddress !== '08100000' && testState.baseAddress !== '0x08100000') {
+        warnings.push(`Level 39: CHUNK_A should be 0x08100000`);
+      }
+    }
+
+    // Level 40: Integer Overflow - verify wraparound
+    if (level.id === 40) {
+      const maxUint32 = 4294967295;
+      const overflowThreshold = 4000000000;
+      
+      // Integer overflow should wrap values > 4 billion
+      if (testState.sortValue1 > maxUint32) {
+        warnings.push(`Level 40: Values should wrap at 32-bit boundary (${maxUint32})`);
+      }
+    }
+
+    // Level 41: Format String - verify target address
+    if (level.id === 41) {
+      const targetAddr = 0x08049A10;
+      const minWrite = 100;
+      const maxWrite = 65535;
+      
+      // Verify write value is in valid range
+      if (testState.sortValue1 !== 0 && (testState.sortValue1 < minWrite || testState.sortValue1 > maxWrite)) {
+        warnings.push(`Level 41: WRITE_VALUE should be ${minWrite}-${maxWrite}`);
+      }
+    }
+
+    // Level 42: Stack Pivot - verify address ranges
+    if (level.id === 42) {
+      const heapRangeStart = 0x00500000;
+      const heapRangeEnd = 0x00600000;
+      
+      if (testState.sortValue1 !== 0 && (testState.sortValue1 < heapRangeStart || testState.sortValue1 > heapRangeEnd)) {
+        warnings.push(`Level 42: HEAP_ADDR should be in range 0x500000-0x600000`);
+      }
+    }
+
+    // Level 43: RELRO - verify hook addresses
+    if (level.id === 43) {
+      const mallocHook = 0xB7E5C768;
+      const freeHook = 0xB7E5C770;
+      const overwriteSize = 8;
+      
+      if (testState.sortValue2 !== 0 && testState.sortValue2 !== overwriteSize) {
+        warnings.push(`Level 43: OVERWRITE_SIZE should be ${overwriteSize} bytes`);
+      }
+    }
+
+    // Level 44: Kernel - verify credential structure
+    if (level.id === 44) {
+      const kernelMemoryRange = 0xFFFF0000;
+      
+      // Verify kernel address is in kernel space
+      if (testState.baseAddress && !testState.baseAddress.toUpperCase().startsWith('FFFF')) {
+        warnings.push(`Level 44: CRED_STRUCT should be in kernel memory (0xFFFF8800+)`);
+      }
+    }
+
+    // Level 45: Full Chain - verify all components
+    if (level.id === 45) {
+      const canaryValue = 0xDEADBEEF;
+      const minRopLength = 6;
+      
+      if (testState.sortValue1 !== 0 && testState.sortValue1 !== canaryValue) {
+        warnings.push(`Level 45: CANARY_VALUE should be 0xDEADBEEF`);
+      }
+      if (testState.sortValue2 !== 0 && testState.sortValue2 < minRopLength) {
+        warnings.push(`Level 45: ROP_LENGTH should be at least ${minRopLength}`);
+      }
     }
   }
 

@@ -23,8 +23,8 @@ const Fuzzer: React.FC<FuzzerProps> = ({ gameState, onApplyHack }) => {
         let newLog = [...gameState.fuzzer.log];
         let newCoverage = gameState.fuzzer.coverage;
 
-        // Level 25-specific buffer overflow fuzzing
-        if (gameState.level === 25) {
+        // Level 25 and buffer overflow levels (31-45) fuzzing
+        if (gameState.level === 25 || (gameState.level >= 31 && gameState.level <= 45)) {
             // Simulate finding buffer overflow crashes
             if (Math.random() > 0.92) {
                 newCoverage = Math.min(100, newCoverage + (Math.random() * 3));
@@ -32,19 +32,35 @@ const Fuzzer: React.FC<FuzzerProps> = ({ gameState, onApplyHack }) => {
             
             if (Math.random() > (0.96 - (gameState.fuzzer.mutationRate * 0.08))) {
                 newCrashes++;
-                const offset = 16 + Math.floor(Math.random() * 20); // 16-36 bytes
-                const eipValue = ['0x41414141', '0x42424242', '0x43434343', '0x44444444'][Math.floor(Math.random() * 4)];
+                
+                // Determine buffer characteristics based on level
+                let bufferSize = 16;
+                let retOffset = 24;
+                if (gameState.level === 32) { bufferSize = 72; retOffset = 76; }
+                else if (gameState.level === 33) { bufferSize = 128; retOffset = 132; }
+                else if (gameState.level === 36) { bufferSize = 64; retOffset = 72; }
+                
+                const offset = bufferSize + Math.floor(Math.random() * 20); // Variable overflow
+                const eipValue = ['0x41414141', '0x42424242', '0x43434343', '0x44444144'][Math.floor(Math.random() * 4)];
+                
                 newLog.unshift(`[CRASH #${newCrashes}] SIGSEGV @ ProcessInput+0x1B`);
                 newLog.unshift(`[ANALYSIS] Buffer overflow detected. Offset: ${offset} bytes`);
                 newLog.unshift(`[REGISTERS] EIP=${eipValue}, ESP=0xBFFFD000, EBP=${eipValue.replace('41', '42')}`);
                 
-                if (offset >= 24) {
+                // Bad character detection
+                const badChars = ['\\x00', '\\x0a', '\\x0d', '\\xff'];
+                if (Math.random() > 0.7) {
+                    const foundBad = badChars[Math.floor(Math.random() * badChars.length)];
+                    newLog.unshift(`[BADCHARS] Detected: ${foundBad} at offset ${offset - 4}. Payload truncated.`);
+                }
+                
+                if (offset >= retOffset) {
                     newLog.unshift(`[SUCCESS] Return address overwritten! EIP control achieved.`);
-                    newLog.unshift(`[EXPLOIT] Offset ${offset} writes to RET. Canary @ +16, EBP @ +20, RET @ +24`);
-                } else if (offset >= 20) {
-                    newLog.unshift(`[PARTIAL] EBP overwritten. Need +4 more bytes to reach RET.`);
-                } else if (offset > 16) {
-                    newLog.unshift(`[WARNING] Stack canary corrupted @ offset ${offset}. __stack_chk_fail triggered.`);
+                    newLog.unshift(`[EXPLOIT] Offset ${offset} writes to RET. Buffer @ +0, EBP @ +${bufferSize}, RET @ +${retOffset}`);
+                } else if (offset >= bufferSize + 4) {
+                    newLog.unshift(`[PARTIAL] EBP overwritten. Need +${retOffset - offset} more bytes to reach RET.`);
+                } else if (offset > bufferSize) {
+                    newLog.unshift(`[WARNING] Stack canary/metadata corrupted @ offset ${offset}. Protection triggered.`);
                 }
             } else {
                 if (Math.random() > 0.7) {
