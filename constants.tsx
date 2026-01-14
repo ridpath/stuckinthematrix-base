@@ -135,5 +135,74 @@ export const CODEX_ENTRIES: CodexEntry[] = [
         category: "KER",
         requiredLevel: 44,
         content: "User Mode (Ring 3) is a simulation. Kernel Mode (Ring 0) is the hardware reality. There are no protections in Ring 0. If you corrupt the kernel, the simulation ends. You become the hardware."
+    },
+    // MEMORY LOOT ENTRIES - Hidden in unused memory
+    {
+        id: 'loot_phrack',
+        title: "Phrack Magazine Archive",
+        category: "MEM",
+        requiredLevel: 1,
+        content: "Phrack Magazine (1985-present) was the voice of the underground. Issue 49, Article 14: 'Smashing The Stack For Fun And Profit' by Aleph One changed exploit development forever. The knowledge was free, the impact was immeasurable."
+    },
+    {
+        id: 'loot_cuckoo',
+        title: "The Cuckoo's Egg",
+        category: "NET",
+        requiredLevel: 1,
+        content: "In 1986, astronomer Cliff Stoll discovered a 75-cent accounting error that led to catching a KGB hacker. His patience and attention to detail became the foundation of modern intrusion detection. Sometimes the smallest anomaly reveals the largest breach."
+    },
+    {
+        id: 'loot_morris',
+        title: "The Morris Worm",
+        category: "NET",
+        requiredLevel: 1,
+        content: "November 2, 1988: Robert Tappan Morris released the first internet worm. It exploited finger daemon, sendmail, and weak passwords. 6,000 machines crashed (10% of the internet). He didn't intend destruction, but proved that networked systems are fragile ecosystems."
+    },
+    {
+        id: 'loot_bluebox',
+        title: "The Blue Box Chronicles",
+        category: "NET",
+        requiredLevel: 1,
+        content: "1971: John Draper (Captain Crunch) discovered a toy whistle that generated a perfect 2600Hz tone, seizing AT&T trunk lines. Steve Jobs and Steve Wozniak sold blue boxes before Apple. Phreaking was the precursor to hacking - exploiting systems by understanding their language."
+    },
+    {
+        id: 'loot_jargon',
+        title: "The Jargon File",
+        category: "MEM",
+        requiredLevel: 1,
+        content: "Started at MIT in 1975, the Jargon File documented hacker culture's vocabulary. It wasn't just slang - it was philosophy. Terms like 'hack', 'kludge', and 'wizard' carried deep meaning about elegance, craftsmanship, and the joy of mastery."
+    },
+    {
+        id: 'loot_l0pht',
+        title: "L0pht Heavy Industries",
+        category: "ASM",
+        requiredLevel: 1,
+        content: "1992-2000: Seven hackers in a Boston loft changed security. They testified to Congress (1998) that they could take down the internet in 30 minutes. L0phtCrack, AntiSniff, and their research forced vendors to take security seriously. The underground became the vanguard."
+    },
+    {
+        id: 'loot_def_con',
+        title: "DEF CON Origins",
+        category: "NET",
+        requiredLevel: 1,
+        content: "June 1993: The Dark Tangent organized DEF CON 1 at the Sands Hotel, Las Vegas. 100 hackers. No rules. Total chaos. It became the world's largest hacker convention. What happens in Vegas... gets documented in conference proceedings."
+    },
+    {
+        id: 'loot_2600',
+        title: "2600: The Hacker Quarterly",
+        category: "NET",
+        requiredLevel: 1,
+        content: "1984: Emmanuel Goldstein founded 2600 Magazine. The name came from the phreaking tone. Every issue was a manifesto: information wants to be free, systems want to be understood, authority wants to be questioned. The meetings still happen, first Friday of every month."
     }
 ];
+
+// Memory Loot Map - Associates memory addresses with codex entry IDs
+export const MEMORY_LOOT_MAP: Record<number, string> = {
+    0xFA: 'loot_phrack',      // Address 250
+    0xFB: 'loot_cuckoo',      // Address 251
+    0xFC: 'loot_morris',      // Address 252
+    0xFD: 'loot_bluebox',     // Address 253
+    0xFE: 'loot_jargon',      // Address 254
+    0xF5: 'loot_l0pht',       // Address 245
+    0xF6: 'loot_def_con',     // Address 246
+    0xF7: 'loot_2600',        // Address 247
+};

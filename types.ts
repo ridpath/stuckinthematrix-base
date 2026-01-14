@@ -199,6 +199,10 @@ export interface GameState {
   bsodActive: boolean; // Blue Screen Prank
   ghostMode: boolean; // Fourth wall break
   damageTakenTotal: number; // To track 0 damage runs
+  activeTheme?: 'matrix' | 'phosphor' | 'kernel_gold' | 'midnight'; // UI Theme
+  unlockedThemes?: string[]; // Array of unlocked theme IDs
+  mentorChannelUnlocked?: boolean; // Secret IRC channel
+  sacBridgeUnlocked?: boolean; // Sacramento Bridge IRC
 
   // --- LEARNING VALIDATION ---
   attemptHistory: {

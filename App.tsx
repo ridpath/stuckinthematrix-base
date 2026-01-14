@@ -18,6 +18,7 @@ import Fuzzer from './components/Fuzzer';
 import IRCClient from './components/IRCClient';
 import BSODScreen from './components/BSODScreen';
 import AscensionScreen from './components/AscensionScreen';
+import { ThemeSelector } from './components/ThemeSelector';
 import { GameState } from './types';
 import { CURRICULUM } from './levels';
 import { SIDE_QUESTS } from './sideQuests';
@@ -177,6 +178,10 @@ const App: React.FC = () => {
     bsodActive: false,
     ghostMode: false,
     damageTakenTotal: 0,
+    activeTheme: 'matrix',
+    unlockedThemes: ['matrix', 'midnight'],
+    mentorChannelUnlocked: false,
+    sacBridgeUnlocked: false,
     // Fuzzer State
     fuzzer: {
         isRunning: false,
@@ -313,6 +318,50 @@ const App: React.FC = () => {
           }
       });
   }, [gameState.level, gameState.unlockedCodex]);
+  
+  // --- CHECK THEME UNLOCKS ---
+  useEffect(() => {
+      const unlockedThemes = gameState.unlockedThemes || ['matrix', 'midnight'];
+      let newThemes = [...unlockedThemes];
+      
+      // Unlock Phosphor Green at level 11 (Batch 2 complete)
+      if (gameState.level >= 11 && !unlockedThemes.includes('phosphor')) {
+          newThemes.push('phosphor');
+          addNotification('NEW THEME UNLOCKED: Phosphor Green', 'success');
+          synth.playSuccess();
+      }
+      
+      // Unlock Kernel Gold at level 37 (Batch 5 start)
+      if (gameState.level >= 37 && !unlockedThemes.includes('kernel_gold')) {
+          newThemes.push('kernel_gold');
+          addNotification('NEW THEME UNLOCKED: Kernel Gold', 'success');
+          synth.playSuccess();
+      }
+      
+      if (newThemes.length !== unlockedThemes.length) {
+          setGameState(prev => ({ ...prev, unlockedThemes: newThemes }));
+      }
+  }, [gameState.level]);
+  
+  // --- APPLY ACTIVE THEME CSS ---
+  useEffect(() => {
+      const theme = gameState.activeTheme || 'matrix';
+      const themeColors: Record<string, { primary: string; bg: string; accent: string; text: string }> = {
+          matrix: { primary: '#00ff00', bg: '#0a0a0a', accent: '#00aa00', text: '#00ff00' },
+          midnight: { primary: '#60a5fa', bg: '#0c1323', accent: '#3b82f6', text: '#93c5fd' },
+          phosphor: { primary: '#33ff33', bg: '#001100', accent: '#22aa22', text: '#33ff33' },
+          kernel_gold: { primary: '#fbbf24', bg: '#1a0f00', accent: '#f59e0b', text: '#fcd34d' }
+      };
+      
+      const colors = themeColors[theme];
+      if (colors) {
+          document.documentElement.style.setProperty('--theme-primary', colors.primary);
+          document.documentElement.style.setProperty('--theme-bg', colors.bg);
+          document.documentElement.style.setProperty('--theme-accent', colors.accent);
+          document.documentElement.style.setProperty('--theme-text', colors.text);
+          document.body.style.backgroundColor = colors.bg;
+      }
+  }, [gameState.activeTheme]);
 
   // --- GLOBAL KEY LISTENER FOR CHEAT CODES ---
   useEffect(() => {
@@ -999,6 +1048,12 @@ const App: React.FC = () => {
           onRestart={() => window.location.reload()} 
         />
       )}
+
+      {/* Theme Selector */}
+      <ThemeSelector 
+        gameState={gameState} 
+        onThemeChange={(theme) => setGameState(prev => ({ ...prev, activeTheme: theme }))} 
+      />
 
       <header className="h-14 border-b border-zinc-900 bg-[#080808] px-8 flex items-center justify-between z-10 relative">
         <div className="flex items-center gap-4">

@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { GameState } from '../types';
-import { SYSTEM_BASE_ADDR } from '../constants';
+import { SYSTEM_BASE_ADDR, MEMORY_LOOT_MAP, CODEX_ENTRIES } from '../constants';
 import { CURRICULUM } from '../levels';
 import { SIDE_QUESTS } from '../sideQuests';
 
@@ -67,6 +67,12 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
      }
      return offsets;
   }, [currentLevel, memoryBank, currentSideQuest]);
+  
+  // Loot offsets (memory loot addresses)
+  const lootOffsets = useMemo(() => {
+      if (memoryBank !== 'main') return [];
+      return Object.keys(MEMORY_LOOT_MAP).map(k => parseInt(k));
+  }, [memoryBank]);
 
   const hexData = useMemo(() => {
     const bytes: string[] = [];
@@ -86,6 +92,19 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
           const inv = gameState.inventory[0] || "Empty";
           if (i >= 100 && i < 100 + inv.length) {
             byteValue = inv.charCodeAt(i - 100).toString(16).padStart(2, '0');
+          }
+          
+          // MEMORY LOOT - Plant flavor text hints at specific addresses
+          if (MEMORY_LOOT_MAP[i]) {
+              const lootId = MEMORY_LOOT_MAP[i];
+              const lootEntry = CODEX_ENTRIES.find(e => e.id === lootId);
+              if (lootEntry && !gameState.unlockedCodex.includes(lootId)) {
+                  // Plant a recognizable byte pattern (0xFE = "hidden knowledge marker")
+                  byteValue = "FE";
+              } else if (lootEntry && gameState.unlockedCodex.includes(lootId)) {
+                  // Already found - show as unlocked (0xAA)
+                  byteValue = "AA";
+              }
           }
       } else {
           // Inject ARCHIVE Memory values
@@ -195,7 +214,8 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
                       {row.map((byte, byteIndex) => {
                         const globalIndex = rowIndex * 16 + byteIndex;
                         const isTarget = targetOffsets.includes(globalIndex);
-                        const isFlux = !isTarget && (byteIndex % 3 === 0); 
+                        const isLoot = lootOffsets.includes(globalIndex);
+                        const isFlux = !isTarget && !isLoot && (byteIndex % 3 === 0); 
                         const isSelected = selectedByteIndex === globalIndex;
                         
                         return (
@@ -203,10 +223,25 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
                             key={byteIndex} 
                             className={`text-center cursor-pointer transition-colors ${
                               isSelected ? 'bg-white text-black font-bold' : 
+                              (isLoot ? 'bg-purple-900/40 text-purple-400 font-bold border border-purple-900/60 animate-pulse' : 
                               (isTarget ? 'bg-green-900/30 text-green-400 font-bold border border-green-900/50' : 
-                              (byte !== '00' ? (isFlux ? 'text-zinc-700' : 'text-blue-900') : 'text-zinc-800'))
+                              (byte !== '00' ? (isFlux ? 'text-zinc-700' : 'text-blue-900') : 'text-zinc-800')))
                             }`}
-                            onClick={() => setSelectedByteIndex(globalIndex)}
+                            onClick={() => {
+                                setSelectedByteIndex(globalIndex);
+                                // Check if this is a loot address
+                                if (isLoot && MEMORY_LOOT_MAP[globalIndex]) {
+                                    const lootId = MEMORY_LOOT_MAP[globalIndex];
+                                    const lootEntry = CODEX_ENTRIES.find(e => e.id === lootId);
+                                    if (lootEntry && !gameState.unlockedCodex.includes(lootId)) {
+                                        // Unlock the codex entry
+                                        onApplyHack('unlockedCodex', [...gameState.unlockedCodex, lootId]);
+                                        alert(`📚 MEMORY LOOT DISCOVERED!\n\n"${lootEntry.title}"\n\n${lootEntry.content}\n\n[Added to Codex]`);
+                                    } else if (lootEntry) {
+                                        alert(`📚 Already Discovered:\n\n"${lootEntry.title}"\n\n${lootEntry.content}`);
+                                    }
+                                }
+                            }}
                             onDoubleClick={() => {
                               const newVal = prompt("Write Hex:", byte);
                               if (newVal) {

@@ -41,7 +41,8 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose }) => {
   const [challenges, setChallenges] = useState({
       ani: false, // Automatic Number Identification (Who Am I?)
       operator: false, // Fool the operator
-      longDistance: false // Blue box routing
+      longDistance: false, // Blue box routing
+      mentorFound: false // Secret Mentor NPC
   });
 
   const ctxRef = useRef<AudioContext | null>(null);
@@ -125,8 +126,22 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose }) => {
                       addLog(">> Key Pulse (KP). Routing Logic Reset.");
                   } else if (key === 'ST') {
                       addLog(`>> Start (ST). Routing to: ${dialBuffer}`);
+                      // Check for Mentor sequence (916-689-9123)
+                      if (dialBuffer === '9166899123') {
+                          setChallenges(p => ({...p, mentorFound: true}));
+                          setConnState('connected');
+                          addLog(">> CONNECTION ESTABLISHED.");
+                          addLog(">> [VOICE]: 'Welcome, seeker. The underground awaits.'");
+                          addLog(">> [VOICE]: 'Your IRC access has been upgraded.'");
+                          addLog(">> [VOICE]: 'Join #the_underground when you're ready.'");
+                          addLog(">> [VOICE]: '0-day knowledge flows there. Use it wisely.'");
+                          // Unlock IRC channel
+                          if ((window as any).testSetGameState) {
+                              (window as any).testSetGameState({ mentorChannelUnlocked: true });
+                          }
+                      } 
                       // Check for success condition
-                      if (dialBuffer === '5550199') { // Target Long Distance
+                      else if (dialBuffer === '5550199') { // Target Long Distance
                           setChallenges(p => ({...p, longDistance: true}));
                           setConnState('connected');
                           addLog(">> TOLL BYPASS SUCCESSFUL. CONNECTED TO LONDON MAIN.");
@@ -166,6 +181,38 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose }) => {
                   }, 1500);
               }
 
+              // Easter Egg: Mike Jones Heat Reset (281-330-8004)
+              if (newBuf.endsWith('2813308004')) {
+                  setTimeout(() => {
+                      addLog(">> ROUTING TO HOUSTON, TX...");
+                      addLog(">> [VOICE]: 'Mike Jones! Who? Mike Jones!'");
+                      addLog(">> [SYSTEM]: HEAT RESET AUTHORIZED.");
+                      addLog(">> [SYSTEM]: Agent trace cleared. You have 60 more seconds.");
+                      // Reset the trace timer if game state is accessible
+                      if ((window as any).testSetGameState) {
+                          (window as any).testSetGameState({ 
+                              agentInterdictionActive: false,
+                              compliance: 0 
+                          });
+                      }
+                      setConnState('connected');
+                  }, 1500);
+              }
+              
+              // Easter Egg: Sacramento Bridge IRC Unlock (916-555-0001)
+              if (newBuf.endsWith('9165550001')) {
+                  setTimeout(() => {
+                      addLog(">> ROUTING TO SACRAMENTO, CA...");
+                      addLog(">> CONNECTION ESTABLISHED: TOWER BRIDGE RELAY");
+                      addLog(">> [VOICE]: 'The river flows beneath. IRC channel unlocked.'");
+                      addLog(">> IRC ACCESS: #sacramento_bridge now available.");
+                      if ((window as any).testSetGameState) {
+                          (window as any).testSetGameState({ sacBridgeUnlocked: true });
+                      }
+                      setConnState('connected');
+                  }, 1500);
+              }
+              
               // Easter Egg: Party Line (555-2600)
               if (newBuf.endsWith('5552600')) {
                   setTimeout(() => {
