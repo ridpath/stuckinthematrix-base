@@ -4081,24 +4081,8 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   
   // Handle box switching with BBS hangup
   const handleBoxSwitch = (box: BoxType) => {
-      // Hang up BBS if connected
-      if (currentBBS && bbsSessionState !== 'idle' && bbsSessionState !== 'disconnected') {
-          addLog(">> ");
-          addLog(">> [CARRIER LOST] - Line disconnected");
-          setBbsSessionState('disconnected');
-          setCurrentBBS(null);
-          setCurrentBBSNumber("");
-      }
-      
-      // Switch box and reset state
+      // Switch box without disrupting connection
       setActiveBox(box);
-      setDialBuffer("");
-      
-      // Reset connection state if switching from beige box
-      if (activeBox === 'beige' && connState !== 'idle') {
-          setConnState('idle');
-          setLineVoltage(48);
-      }
   };
   
   // Check overall victory
@@ -4244,7 +4228,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                 )}
                 
                 {/* BBS Command Input */}
-                {currentBBS && ['menu', 'file_area', 'file_section', 'message_base', 'message_board', 'message_read', 'user_list'].includes(bbsSessionState) && (
+                {currentBBS && ['welcome', 'menu', 'file_area', 'file_section', 'message_base', 'message_board', 'message_read', 'user_list'].includes(bbsSessionState) && (
                     <div className="mt-4 border border-green-800 bg-green-950/20 p-2 rounded">
                         <div className="text-[9px] text-green-500 font-bold mb-1 flex justify-between items-center">
                             <span>BBS COMMAND</span>
