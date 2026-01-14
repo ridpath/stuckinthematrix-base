@@ -131,6 +131,21 @@ class AudioSynth {
         osc.start();
         osc.stop(this.ctx.currentTime + 0.03);
     }
+
+    speak(text: string, pitch: number = 1.0, rate: number = 1.0) {
+        if (!('speechSynthesis' in window)) {
+            console.warn('Speech synthesis not supported');
+            return;
+        }
+        
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.pitch = pitch;
+        utterance.rate = rate;
+        utterance.volume = 0.7;
+        
+        window.speechSynthesis.cancel(); // Stop any ongoing speech
+        window.speechSynthesis.speak(utterance);
+    }
   }
   
   export const synth = new AudioSynth();
