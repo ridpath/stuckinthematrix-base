@@ -270,43 +270,105 @@ export function testSideQuestObjectives(): { total: number; passed: number; fail
       const testArchiveMemory = { ...quest.initialState };
 
       const questSpecificValues: Record<number, Record<string, any>> = {
+        // Quest 1: Nag Screen - Disable nag
         1: { showNag: false },
+        // Quest 2: Key Check - Set registered
+        2: { isRegistered: true, userInput: 'CRACKED' },
+        // Quest 3: Time Trial - Extend timer or freeze
+        3: { timer: 9999 },
+        // Quest 4: Disabled Menus - Enable features
+        4: { enableSave: true, enablePrint: true },
+        // Quest 5: CD-ROM Check - Fake CD presence
+        5: { cdFound: true },
+        // Quest 6: Splash Screen - Skip splash
         6: { splashTimer: 0 },
+        // Quest 7: Hardcoded Password - Unlock
+        7: { isUnlocked: true, inputAttempt: 'SECRET' },
+        // Quest 8: Shareware Counter - Set unlimited runs
+        8: { runsLeft: 9999 },
+        // Quest 9: VB Logic - Set winning value
         9: { result: 100 },
+        // Quest 10: Hidden Controls - Show admin button
+        10: { showAdminBtn: true },
+        // Quest 11: Packer - Unpack
         11: { isPacked: false },
+        // Quest 12: Random Nag - Disable probability
         12: { nagProbability: 0 },
+        // Quest 13: Inline String - Build correct password
+        13: { builtPassword: 'CRACKED' },
+        // Quest 14: SMC - Decrypt code
+        14: { isDecrypted: true },
+        // Quest 15: Checksum - Validate checksum (increase balance)
+        15: { balance: 9999, checksumValid: true },
+        // Quest 16: Registry - Reset trial days
+        16: { daysLeft: 9999 },
+        // Quest 17: Dongle - Fake dongle
+        17: { donglePresent: true },
+        // Quest 18: Polymorphic - Complete all layers
+        18: { layer: 5 },
+        // Quest 19: Code Cave - Inject code (requires >= 1000)
+        19: { counter: 1000 },
+        // Quest 20: Anti-Debug - Hide debugger
         20: { isDebuggerDetected: false },
+        // Quest 21: IAT Reconstruction
         21: {
           kernel32_MessageBoxA: 0x77D50120,
           kernel32_ExitProcess: 0x77D50340,
           iatValid: true
         },
+        // Quest 22: API Redirection
         22: {
           messageBoxTarget: 0x00410000,
           isRedirected: true
         },
+        // Quest 23: Stolen Bytes
         23: {
           entryPointBytes: '55 8B EC 83 EC 40',
           bytesRestored: true
         },
+        // Quest 24: Runtime Patcher
         24: {
           loaderActive: true,
           patchApplied: true,
           targetPID: 1234
         },
+        // Quest 25: Armadillo Unpacker
         25: {
           isPacked: false,
           oepFound: 0x00401000,
           iatRebuilt: true,
           isUnpacked: true
         },
+        // Quest 26: SEH Exploitation
+        26: { handlerPatched: true },
+        // Quest 27: Encrypted RAM - XOR decrypt to increase value
+        27: { storedGold: (9999 ^ 0xDEAD), displayGold: 9999 },
+        // Quest 28: Nanomites
+        28: { nanomitesResolved: true },
+        // Quest 29: TLS Callback
+        29: { tlsBypassed: true },
+        // Quest 30: Process Injection
+        30: { isInjected: true },
+        // Quest 31: Overlay Data
         31: { overlayKey: 'EXTRACTED' },
+        // Quest 32: Environment Variables
         32: { envValue: '1337' },
+        // Quest 33: Hardware Breakpoints
         33: { dr7Detected: false },
+        // Quest 34: Driver Check
         34: { driverFound: false },
+        // Quest 35: NTP Time
         35: { serverTime: '2023-12-31' },
-        36: { vmReg: 15 },
-        37: { inputAttempt: 'Pass' }
+        // Quest 36: VM Logic
+        36: { vmReg: 15, vEip: 3 },
+        // Quest 37: Stack Strings
+        37: { inputAttempt: 'Pass' },
+        // Quest 38: Code Signing
+        38: { isSigned: true },
+        // Quest 39: Control Flow Obfuscation
+        39: { flowRestored: true },
+        // Quest 40: The Architect - All stages
+        40: { stage1: true, stage2: true, stage3: true, stage4: true }
       };
 
       if (questSpecificValues[quest.id]) {
