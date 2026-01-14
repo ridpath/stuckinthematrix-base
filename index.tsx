@@ -3,6 +3,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { WindowManagerProvider } from './src/contexts/WindowManagerContext';
+import { PersistenceProvider } from './src/contexts/PersistenceContext';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -12,8 +13,10 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    <WindowManagerProvider>
-      <App />
-    </WindowManagerProvider>
+    <PersistenceProvider>
+      <WindowManagerProvider>
+        <App />
+      </WindowManagerProvider>
+    </PersistenceProvider>
   </React.StrictMode>
 );

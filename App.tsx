@@ -27,6 +27,7 @@ import { FeedbackSystem } from './utils/feedbackSystem';
 import { DraggableWindow } from './components/common/DraggableWindow';
 import { Taskbar } from './components/common/Taskbar';
 import { useWindowManager } from './src/hooks/useWindowManager';
+import { usePersistence } from './src/contexts/PersistenceContext';
 
 
 // Alert Component for Immersion
@@ -96,12 +97,14 @@ interface Toast {
 
 const App: React.FC = () => {
   const windowManager = useWindowManager();
+  const persistence = usePersistence();
   const [showIntro, setShowIntro] = useState(true);
   const [showBriefing, setShowBriefing] = useState(false);
   const [isBreaching, setIsBreaching] = useState(false);
   const [isAscended, setIsAscended] = useState(false);
   const prevHealthRef = useRef(100);
   const [shake, setShake] = useState(false);
+  const [isStateLoaded, setIsStateLoaded] = useState(false);
   
   // Timer for Interdiction Trigger
   const traceTimerRef = useRef(0);
@@ -112,7 +115,7 @@ const App: React.FC = () => {
   const [notifications, setNotifications] = useState<Toast[]>([]);
   const notifIdRef = useRef(0);
 
-  const [gameState, setGameState] = useState<GameState>(() => ({
+  const getInitialGameState = (): GameState => ({
     level: 1,
     playerX: 50,
     playerY: 200,
@@ -194,7 +197,9 @@ const App: React.FC = () => {
     levelStartTime: Date.now(),
     levelSolveTime: 0,
     perfectRun: true
-  }));
+  });
+
+  const [gameState, setGameState] = useState<GameState>(getInitialGameState);
 
   const currentLevel = CURRICULUM.find(l => l.id === gameState.level) || CURRICULUM[0];
 
@@ -217,11 +222,67 @@ const App: React.FC = () => {
 
   const addNotification = (text: string, type: 'success' | 'info' | 'warn' | 'codex' = 'info') => {
       const id = notifIdRef.current++;
-      setNotifications(prev => [...prev.slice(-4), { id, text, type }]); // Keep last 5
+      setNotifications(prev => [...prev.slice(-4), { id, text, type }]);
       setTimeout(() => {
           setNotifications(prev => prev.filter(n => n.id !== id));
       }, 5000);
   };
+
+  useEffect(() => {
+    const loadState = async () => {
+      if (!persistence.isInitialized) return;
+      
+      try {
+        const savedState = await persistence.loadGameState();
+        if (savedState) {
+          setGameState(savedState);
+          addNotification('GAME STATE RESTORED', 'info');
+        }
+        setIsStateLoaded(true);
+      } catch (e) {
+        console.error('Failed to load game state:', e);
+        setIsStateLoaded(true);
+      }
+    };
+
+    loadState();
+  }, [persistence.isInitialized]);
+
+  useEffect(() => {
+    if (!isStateLoaded || !persistence.isInitialized) return;
+
+    const saveState = async () => {
+      try {
+        await persistence.saveGameState(gameState);
+      } catch (e) {
+        console.error('Failed to save game state:', e);
+      }
+    };
+
+    const debounceTimeout = setTimeout(saveState, 1000);
+    return () => clearTimeout(debounceTimeout);
+  }, [gameState, isStateLoaded, persistence]);
+
+  useEffect(() => {
+    if (!persistence.isInitialized || !windowManager.isLoaded) return;
+
+    const autoSaveCallback = async () => {
+      try {
+        await persistence.createAutoSave(gameState, windowManager.windows);
+        console.log('[AUTO-SAVE] State saved at', new Date().toLocaleTimeString());
+      } catch (e) {
+        console.error('[AUTO-SAVE] Failed:', e);
+      }
+    };
+
+    persistence.registerAutoSaveCallback(autoSaveCallback);
+    persistence.startAutoSave(30000);
+
+    return () => {
+      persistence.unregisterAutoSaveCallback(autoSaveCallback);
+      persistence.stopAutoSave();
+    };
+  }, [persistence, gameState, windowManager, persistence.isInitialized, windowManager.isLoaded]);
 
   // --- TEST HOOKS FOR PLAYWRIGHT E2E TESTING ---
   useEffect(() => {

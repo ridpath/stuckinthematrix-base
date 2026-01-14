@@ -1,4 +1,5 @@
 import React, { createContext, useState, useCallback, useEffect } from 'react';
+import { persistenceService } from '../services/persistenceService';
 
 export type WindowID = 
   | 'memoryScanner' 
@@ -33,6 +34,7 @@ interface WindowManagerContextType {
   closeWindow: (id: WindowID) => void;
   getWindow: (id: WindowID) => WindowState | undefined;
   highestZIndex: number;
+  isLoaded: boolean;
 }
 
 const defaultPositions: Record<WindowID, { x: number; y: number }> = {
@@ -76,49 +78,61 @@ const windowTitles: Record<WindowID, string> = {
 
 export const WindowManagerContext = createContext<WindowManagerContextType | undefined>(undefined);
 
-const STORAGE_KEY = 'matrix-window-states';
 const BASE_Z_INDEX = 1000;
 
-export const WindowManagerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [windows, setWindows] = useState<Map<WindowID, WindowState>>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        const windowMap = new Map<WindowID, WindowState>();
-        Object.entries(parsed).forEach(([id, state]) => {
-          windowMap.set(id as WindowID, state as WindowState);
-        });
-        return windowMap;
-      } catch (e) {
-        console.warn('Failed to restore window states:', e);
-      }
-    }
-    
-    const initialWindows = new Map<WindowID, WindowState>();
-    (Object.keys(defaultPositions) as WindowID[]).forEach((id, index) => {
-      initialWindows.set(id, {
-        id,
-        title: windowTitles[id],
-        position: defaultPositions[id],
-        size: defaultSizes[id],
-        isMinimized: false,
-        isVisible: false,
-        zIndex: BASE_Z_INDEX + index,
-      });
+const createInitialWindows = (): Map<WindowID, WindowState> => {
+  const initialWindows = new Map<WindowID, WindowState>();
+  (Object.keys(defaultPositions) as WindowID[]).forEach((id, index) => {
+    initialWindows.set(id, {
+      id,
+      title: windowTitles[id],
+      position: defaultPositions[id],
+      size: defaultSizes[id],
+      isMinimized: false,
+      isVisible: false,
+      zIndex: BASE_Z_INDEX + index,
     });
-    return initialWindows;
   });
+  return initialWindows;
+};
 
+export const WindowManagerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [windows, setWindows] = useState<Map<WindowID, WindowState>>(createInitialWindows);
   const [highestZIndex, setHighestZIndex] = useState(BASE_Z_INDEX + 10);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const windowsObj: Record<string, WindowState> = {};
-    windows.forEach((state, id) => {
-      windowsObj[id] = state;
-    });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(windowsObj));
-  }, [windows]);
+    const loadWindowStates = async () => {
+      try {
+        await persistenceService.init();
+        const stored = await persistenceService.loadWindowStates();
+        if (stored && stored.size > 0) {
+          setWindows(stored);
+        }
+        setIsLoaded(true);
+      } catch (e) {
+        console.warn('Failed to restore window states:', e);
+        setIsLoaded(true);
+      }
+    };
+
+    loadWindowStates();
+  }, []);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    const saveWindowStates = async () => {
+      try {
+        await persistenceService.saveWindowStates(windows);
+      } catch (e) {
+        console.error('Failed to save window states:', e);
+      }
+    };
+
+    const debounceTimeout = setTimeout(saveWindowStates, 500);
+    return () => clearTimeout(debounceTimeout);
+  }, [windows, isLoaded]);
 
   const focusWindow = useCallback((id: WindowID) => {
     setWindows(prev => {
@@ -224,6 +238,7 @@ export const WindowManagerProvider: React.FC<{ children: React.ReactNode }> = ({
         closeWindow,
         getWindow,
         highestZIndex,
+        isLoaded,
       }}
     >
       {children}
