@@ -3396,19 +3396,25 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               }
 
               // PAYMENT REQUIREMENT CHECK - Red Box Quarter Deposit
-              // Check if the number requires payment and payment hasn't been deposited
-              if (requiresPayment(newBuf) && !paymentDeposited && newBuf.length >= 7) {
-                  // Block the call and request payment
-                  setPendingDialNumber(newBuf);
-                  setDialBuffer(""); // Clear buffer to prevent auto-dial
-                  addLog(">> ");
-                  addLog(">> [PAYPHONE] Please deposit 25¢ for this call");
-                  addLog(">> ");
-                  addLog(">> [HINT] Use Red Box to deposit quarter (press [Q] key)");
-                  if (discoveredBBS.includes(newBuf)) {
-                      addLog(">> [INFO] Wardialed numbers don't require payment");
+              // Check if this exact number exists in any directory
+              const matchedNumber = Object.keys(JUKEBOX_EGGS).find(num => newBuf === num) ||
+                                   Object.keys(HISTORICAL_BRIDGES).find(num => newBuf === num) ||
+                                   Object.keys(HVT_DIRECTORY).find(num => newBuf === num) ||
+                                   Object.keys(BBS_DIRECTORY).find(num => newBuf === num);
+              
+              if (matchedNumber && requiresPayment(matchedNumber) && !paymentDeposited) {
+                  // Block the call and request payment (only show message once)
+                  if (!pendingDialNumber) {
+                      setPendingDialNumber(matchedNumber);
+                      addLog(">> ");
+                      addLog(">> [PAYPHONE] Please deposit 25¢ for this call");
+                      addLog(">> ");
+                      addLog(">> [HINT] Use Red Box to deposit quarter (press [Q] key)");
+                      if (discoveredBBS.includes(matchedNumber)) {
+                          addLog(">> [INFO] Wardialed numbers don't require payment");
+                      }
+                      addLog(">> ");
                   }
-                  addLog(">> ");
                   return; // Stop processing until payment deposited
               }
               
