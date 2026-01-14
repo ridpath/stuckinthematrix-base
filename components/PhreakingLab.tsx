@@ -60,6 +60,35 @@ const HVT_DIRECTORY: Record<string, { agency: string, title: string, heat: numbe
 };
 
 // BBS DIRECTORY - Historical Bulletin Board Systems (1980-1990)
+type BBSMessage = {
+    from: string;
+    to: string;
+    subject: string;
+    date: string;
+    body: string[];
+};
+
+type BBSMessageBoard = {
+    name: string;
+    description: string;
+    access: 'public' | 'elite' | 'sysop';
+    messages: BBSMessage[];
+};
+
+type BBSFileSection = {
+    name: string;
+    description: string;
+    files: { name: string; size: string; uploader: string; date: string; desc: string }[];
+};
+
+type BBSUser = {
+    handle: string;
+    location: string;
+    lastCall: string;
+    calls: number;
+    status: 'online' | 'offline';
+};
+
 type BBSEntry = {
     name: string;
     software: string;
@@ -67,7 +96,11 @@ type BBSEntry = {
     baudRate: 300 | 1200 | 2400 | 9600;
     lore: string;
     reward?: string;
-    files: string[];
+    sysop: string;
+    location: string;
+    messageBoards: BBSMessageBoard[];
+    fileSections: BBSFileSection[];
+    users: BBSUser[];
     requirement?: string;
     isTrap?: boolean;
     trapEffect?: string;
@@ -80,114 +113,718 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
         software: "RBBS-PC",
         era: "1980-1983",
         baudRate: 300,
+        sysop: "Ward Christensen",
+        location: "Chicago, IL",
         lore: "The 'Grandfather' of hacker boards. Ward Christensen's creation.",
         reward: "MANUAL_OF_PHREAKING",
-        files: ["phreaking_manual.txt", "mf_frequencies.doc", "blue_box_theory.pdf"],
-        discoverable: true
+        discoverable: true,
+        messageBoards: [
+            {
+                name: "General Discussion",
+                description: "Public message area",
+                access: "public",
+                messages: [
+                    {
+                        from: "Ward Christensen",
+                        to: "All",
+                        subject: "Welcome to CBBS/Plovernet",
+                        date: "11/08/1978",
+                        body: [
+                            "Welcome to the world's first BBS.",
+                            "This system runs CBBS (Computerized Bulletin Board System).",
+                            "Feel free to leave messages and share files.",
+                            "- Ward"
+                        ]
+                    },
+                    {
+                        from: "Randy Suess",
+                        to: "All",
+                        subject: "S-100 Bus Modifications",
+                        date: "02/14/1979",
+                        body: [
+                            "Has anyone tried the new Cromemco Z-2D?",
+                            "I'm looking for advice on expansion cards.",
+                            "Call me at the CACHE user group meeting.",
+                            "73, Randy"
+                        ]
+                    },
+                    {
+                        from: "Tom Jennings",
+                        to: "Ward",
+                        subject: "RE: Modem Protocols",
+                        date: "05/22/1981",
+                        body: [
+                            "Your XMODEM protocol is brilliant!",
+                            "I'm implementing it in my FidoNet project.",
+                            "This will revolutionize file transfers.",
+                            "Thanks for making it public domain."
+                        ]
+                    }
+                ]
+            },
+            {
+                name: "Phreaking Techniques",
+                description: "Phone system exploration",
+                access: "public",
+                messages: [
+                    {
+                        from: "Captain Crunch",
+                        to: "All",
+                        subject: "2600Hz Tone Generation",
+                        date: "07/04/1980",
+                        body: [
+                            "The AT&T trunk seizure tone is exactly 2600Hz.",
+                            "A toy whistle from Cap'n Crunch cereal works perfectly.",
+                            "Hold it for 2-3 seconds to seize the line.",
+                            "Then use MF tones to route your call."
+                        ]
+                    },
+                    {
+                        from: "Joybubbles",
+                        to: "All",
+                        subject: "Loop-Around Pairs",
+                        date: "03/17/1981",
+                        body: [
+                            "Found a great loop in the 213 area code:",
+                            "Dial 213-xxx-9998 and 213-xxx-9999 simultaneously.",
+                            "You can talk to yourself or test equipment.",
+                            "Bell uses these for line testing."
+                        ]
+                    }
+                ]
+            }
+        ],
+        fileSections: [
+            {
+                name: "Phreaking Documentation",
+                description: "Technical manuals and guides",
+                files: [
+                    { name: "phreaking_manual.txt", size: "47K", uploader: "Cap'n Crunch", date: "09/12/1980", desc: "Complete guide to phone phreaking" },
+                    { name: "mf_frequencies.doc", size: "12K", uploader: "Joybubbles", date: "11/03/1980", desc: "Multi-frequency tone chart" },
+                    { name: "blue_box_theory.pdf", size: "89K", uploader: "Cheshire Catalyst", date: "06/15/1981", desc: "Blue box construction guide" }
+                ]
+            },
+            {
+                name: "CBBS Software",
+                description: "BBS source code and utilities",
+                files: [
+                    { name: "cbbs_v4.0.asm", size: "156K", uploader: "Ward Christensen", date: "01/20/1982", desc: "CBBS source code in 8080 assembly" },
+                    { name: "xmodem.c", size: "34K", uploader: "Ward Christensen", date: "08/02/1981", desc: "XMODEM file transfer protocol" }
+                ]
+            }
+        ],
+        users: [
+            { handle: "Ward Christensen", location: "Chicago, IL", lastCall: "Today 08:42", calls: 9847, status: "online" },
+            { handle: "Randy Suess", location: "Chicago, IL", lastCall: "Today 07:15", calls: 8234, status: "offline" },
+            { handle: "Captain Crunch", location: "San Jose, CA", lastCall: "Yesterday", calls: 342, status: "offline" },
+            { handle: "Joybubbles", location: "Memphis, TN", lastCall: "2 days ago", calls: 156, status: "offline" }
+        ]
     },
     "9148331171": {
         name: "Sherwood Forest",
         software: "Custom",
         era: "1980-1983",
         baudRate: 300,
+        sysop: "The Sheriff",
+        location: "White Plains, NY",
         lore: "Iconic NY phreaking repository. Home of the original phone phreaks.",
         reward: "BLUE_BOX_SCHEMATIC",
-        files: ["blue_box_schematic.pdf", "cap_n_crunch.txt", "2600hz_theory.doc"],
         requirement: "MANUAL_OF_PHREAKING",
-        discoverable: true
+        discoverable: true,
+        messageBoards: [
+            {
+                name: "Blue Box Central",
+                description: "Toll fraud techniques and schematics",
+                access: "public",
+                messages: [
+                    {
+                        from: "The Sheriff",
+                        to: "All",
+                        subject: "Welcome to Sherwood Forest",
+                        date: "06/01/1981",
+                        body: [
+                            "This board is dedicated to the art of phreaking.",
+                            "We redistribute wealth from Ma Bell to the people.",
+                            "Like Robin Hood, we take from the rich telecom monopoly.",
+                            "All are welcome. Share your knowledge freely."
+                        ]
+                    },
+                    {
+                        from: "Cheshire Catalyst",
+                        to: "All",
+                        subject: "TAP Magazine Issue #72",
+                        date: "08/15/1981",
+                        body: [
+                            "New issue of TAP (Technological American Party) is out!",
+                            "Features: ESS switching systems, COSMOS database access,",
+                            "and a complete schematic for a portable blue box.",
+                            "Download from Files section or send $2 to our PO box."
+                        ]
+                    },
+                    {
+                        from: "Mark Bernay",
+                        to: "Cheshire Catalyst",
+                        subject: "RE: Blue Box Schematics",
+                        date: "09/03/1981",
+                        body: [
+                            "I built the circuit from your TAP article.",
+                            "Works perfectly! Made a call to Tokyo for free.",
+                            "The 2600Hz oscillator is rock solid.",
+                            "Thanks for publishing this!"
+                        ]
+                    },
+                    {
+                        from: "High Voltage",
+                        to: "All",
+                        subject: "ESS5 Switching Office Locations",
+                        date: "10/12/1981",
+                        body: [
+                            "Mapped the ESS5 offices in the 212/718 area codes:",
+                            "These use the older relay systems - easier to manipulate.",
+                            "Avoid the new digital switches (DMS-100) - harder to crack.",
+                            "File uploaded to Technical Section."
+                        ]
+                    }
+                ]
+            },
+            {
+                name: "Pay Phone Hacking",
+                description: "Red box and coin deposit bypass",
+                access: "public",
+                messages: [
+                    {
+                        from: "Phreaker Bob",
+                        to: "All",
+                        subject: "Red Box Construction - 1700+2200Hz",
+                        date: "07/22/1982",
+                        body: [
+                            "Built a red box using a 555 timer and decade counter.",
+                            "Generates the ACTS tones: 1700Hz + 2200Hz.",
+                            "Nickel = 1 pulse, Dime = 2 pulses, Quarter = 5 pulses.",
+                            "Works on 90% of payphones. Avoid new Fortress phones."
+                        ]
+                    },
+                    {
+                        from: "The Marauder",
+                        to: "All",
+                        subject: "RCMAC Script for Operators",
+                        date: "11/08/1982",
+                        body: [
+                            "Discovered a killer social engineering script:",
+                            "Call the operator, claim you're from the Frame (central office).",
+                            "Say: 'COSMOS shows coin-supervisor bit error on this line.'",
+                            "Request they toggle CoS from Public Coin to Residence.",
+                            "Boom - free calls forever from that payphone!"
+                        ]
+                    }
+                ]
+            }
+        ],
+        fileSections: [
+            {
+                name: "Blue Box Schematics",
+                description: "Tone generation circuits and designs",
+                files: [
+                    { name: "blue_box_schematic.pdf", size: "234K", uploader: "Cheshire Catalyst", date: "08/15/1981", desc: "Complete blue box circuit with parts list" },
+                    { name: "cap_n_crunch.txt", size: "8K", uploader: "Captain Crunch", date: "07/04/1980", desc: "Story of the original 2600Hz whistle" },
+                    { name: "2600hz_theory.doc", size: "42K", uploader: "The Sheriff", date: "06/05/1981", desc: "Technical explanation of trunk seizure" },
+                    { name: "mf_tone_generator.asm", size: "67K", uploader: "High Voltage", date: "09/20/1981", desc: "Assembly code for portable MF generator" }
+                ]
+            },
+            {
+                name: "TAP Magazine Archive",
+                description: "Technological American Party newsletters",
+                files: [
+                    { name: "TAP_issue_69.txt", size: "89K", uploader: "Cheshire Catalyst", date: "05/12/1981", desc: "COSMOS database hacking" },
+                    { name: "TAP_issue_72.txt", size: "102K", uploader: "Cheshire Catalyst", date: "08/15/1981", desc: "ESS switching systems exposed" },
+                    { name: "TAP_issue_85.txt", size: "95K", uploader: "Cheshire Catalyst", date: "09/03/1982", desc: "Cellular phone cloning guide" }
+                ]
+            },
+            {
+                name: "Switch Office Maps",
+                description: "Telco infrastructure documentation",
+                files: [
+                    { name: "nyc_ess_map.txt", size: "24K", uploader: "High Voltage", date: "10/12/1981", desc: "ESS5 office locations in NYC" },
+                    { name: "trunk_routing.doc", size: "156K", uploader: "The Sheriff", date: "11/30/1981", desc: "AT&T trunk routing tables" }
+                ]
+            }
+        ],
+        users: [
+            { handle: "The Sheriff", location: "White Plains, NY", lastCall: "Today 14:22", calls: 4521, status: "online" },
+            { handle: "Cheshire Catalyst", location: "New York, NY", lastCall: "Today 12:08", calls: 3892, status: "online" },
+            { handle: "Captain Crunch", location: "San Jose, CA", lastCall: "3 hours ago", calls: 892, status: "offline" },
+            { handle: "High Voltage", location: "Brooklyn, NY", lastCall: "Yesterday", calls: 1247, status: "offline" },
+            { handle: "Phreaker Bob", location: "Queens, NY", lastCall: "2 days ago", calls: 634, status: "offline" },
+            { handle: "The Marauder", location: "Manhattan, NY", lastCall: "Today 09:15", calls: 428, status: "offline" }
+        ]
     },
     "4154943716": {
         name: "8BBS",
         software: "8-Bit BBS",
         era: "1980-1983",
         baudRate: 300,
+        sysop: "The Woz",
+        location: "Cupertino, CA",
         lore: "The haunt of early Apple II hackers. Woz was here.",
         reward: "WOZNIAK_DISCIPLE",
-        files: ["disk_utility_v1.dsk", "apple_dos_3.3_crack.txt", "woz_notes.txt"],
-        discoverable: true
+        discoverable: true,
+        messageBoards: [
+            {
+                name: "Apple II Underground",
+                description: "Disk cracking and hardware mods",
+                access: "public",
+                messages: [
+                    {
+                        from: "The Woz",
+                        to: "All",
+                        subject: "Welcome to 8BBS!",
+                        date: "04/01/1980",
+                        body: [
+                            "This BBS runs on an Apple II with a Sup'R'Terminal card.",
+                            "Share your disk cracks, copy protection bypasses, and hardware hacks.",
+                            "Remember: knowledge should be free!",
+                            "- Steve W."
+                        ]
+                    },
+                    {
+                        from: "Nibbler Supreme",
+                        to: "All",
+                        subject: "LOCKSMITH 5.0 Released!",
+                        date: "06/12/1980",
+                        body: [
+                            "The ultimate disk copy program is here.",
+                            "Defeats most copy protection including spiral tracks.",
+                            "Download from the Utils section.",
+                            "No more paying $40 for games!"
+                        ]
+                    },
+                    {
+                        from: "Crackshot",
+                        to: "All",
+                        subject: "Wizardry copy protection cracked",
+                        date: "09/15/1981",
+                        body: [
+                            "Spent 3 days tracing the protection routine.",
+                            "They use a custom RWTS with half-track reads.",
+                            "Patched 4 bytes at $B800 - boom, copyable.",
+                            "Deprotected disk uploaded. Enjoy!"
+                        ]
+                    }
+                ]
+            },
+            {
+                name: "Hardware Modifications",
+                description: "Apple II expansion and enhancement",
+                access: "public",
+                messages: [
+                    {
+                        from: "The Woz",
+                        to: "All",
+                        subject: "Disk II Speed Modification",
+                        date: "11/20/1980",
+                        body: [
+                            "You can speed up the Disk II drive by 30%:",
+                            "Replace the crystal oscillator with a 2.2MHz unit.",
+                            "Requires slight RWTS timing adjustments.",
+                            "Detailed guide uploaded to Hardware section."
+                        ]
+                    },
+                    {
+                        from: "SlotBuster",
+                        to: "All",
+                        subject: "80-Column Card Comparison",
+                        date: "03/08/1982",
+                        body: [
+                            "Tested 5 different 80-column cards for the //e:",
+                            "Winner: Videx VideoTerm - crisp display, fast scrolling.",
+                            "Runner-up: Sup'R'Terminal - cheaper, good quality.",
+                            "Avoid the Wesper card - terrible ghosting."
+                        ]
+                    }
+                ]
+            }
+        ],
+        fileSections: [
+            {
+                name: "Disk Utilities",
+                description: "Copy programs and disk tools",
+                files: [
+                    { name: "locksmith_5.0.dsk", size: "143K", uploader: "Nibbler Supreme", date: "06/12/1980", desc: "Advanced disk copy program" },
+                    { name: "copy_ii_plus.dsk", size: "124K", uploader: "Crackshot", date: "08/22/1980", desc: "Bit-copy utility with nibble editor" },
+                    { name: "disk_utility_v1.dsk", size: "89K", uploader: "The Woz", date: "04/15/1980", desc: "DOS 3.3 disk repair and analysis" }
+                ]
+            },
+            {
+                name: "Deprotected Software",
+                description: "Games with copy protection removed",
+                files: [
+                    { name: "wizardry_crack.dsk", size: "112K", uploader: "Crackshot", date: "09/15/1981", desc: "Wizardry with protection removed" },
+                    { name: "choplifter_crack.dsk", size: "48K", uploader: "Blade Runner", date: "12/03/1981", desc: "Choplifter deprotected version" },
+                    { name: "apple_dos_3.3_crack.txt", size: "14K", uploader: "The Woz", date: "05/20/1980", desc: "How to crack DOS 3.3 protection schemes" }
+                ]
+            },
+            {
+                name: "Hardware Schematics",
+                description: "Expansion card designs and mods",
+                files: [
+                    { name: "woz_notes.txt", size: "34K", uploader: "The Woz", date: "04/01/1980", desc: "Personal notes on Disk II controller design" },
+                    { name: "80col_schematic.pdf", size: "156K", uploader: "SlotBuster", date: "03/08/1982", desc: "80-column card circuit diagram" }
+                ]
+            }
+        ],
+        users: [
+            { handle: "The Woz", location: "Cupertino, CA", lastCall: "2 hours ago", calls: 2341, status: "offline" },
+            { handle: "Nibbler Supreme", location: "San Jose, CA", lastCall: "Today 16:45", calls: 1892, status: "online" },
+            { handle: "Crackshot", location: "Palo Alto, CA", lastCall: "Today 14:20", calls: 1456, status: "offline" },
+            { handle: "SlotBuster", location: "Mountain View, CA", lastCall: "Yesterday", calls: 823, status: "offline" },
+            { handle: "Blade Runner", location: "Berkeley, CA", lastCall: "3 days ago", calls: 567, status: "offline" }
+        ]
     },
     "2013341507": {
         name: "The Stronghold",
         software: "PCBoard",
         era: "1984-1986",
         baudRate: 1200,
+        sysop: "Lex Luthor",
+        location: "Undisclosed",
         lore: "Home of the Legion of Doom (LOD). Elite access only.",
         reward: "LOD_MEMBERSHIP",
-        files: ["lod_manifest.txt", "erik_bloodaxe_notes.txt", "lex_luthor_tools.zip"],
         requirement: "archiveTutorial39Completed",
-        discoverable: false
+        discoverable: false,
+        messageBoards: [
+            {
+                name: "LOD Private",
+                description: "Members-only discussion",
+                access: "elite",
+                messages: [
+                    {
+                        from: "Lex Luthor",
+                        to: "LOD Members",
+                        subject: "Welcome to The Stronghold",
+                        date: "07/04/1984",
+                        body: [
+                            "This is our fortress. Elite access only.",
+                            "We are the Legion of Doom. We explore, we learn, we conquer.",
+                            "Share exploits, but never techniques publicly.",
+                            "Trust no one outside LOD. The feds are watching."
+                        ]
+                    },
+                    {
+                        from: "Erik Bloodaxe",
+                        to: "LOD Members",
+                        subject: "Phrack Magazine Issue 7",
+                        date: "10/15/1985",
+                        body: [
+                            "New issue of Phrack is out with our LOD manifesto.",
+                            "Article on COSMOS phone switching systems - pure gold.",
+                            "Knight Lightning did great work on the layout.",
+                            "Download from Elite Files section."
+                        ]
+                    },
+                    {
+                        from: "Acid Phreak",
+                        to: "LOD Members",
+                        subject: "RE: TRW Credit Database Access",
+                        date: "02/22/1986",
+                        body: [
+                            "Got root on the TRW mainframe via default CICS passwords.",
+                            "Full access to 90 million credit reports.",
+                            "This is SERIOUS - keep it within LOD only.",
+                            "Feds will flip if this leaks."
+                        ]
+                    },
+                    {
+                        from: "Phiber Optik",
+                        to: "Lex Luthor",
+                        subject: "DMS-100 Switch Backdoor",
+                        date: "05/08/1986",
+                        body: [
+                            "Found a maintenance port on Northern Telecom switches.",
+                            "Telnet to port 23, default credentials still work on 40% of offices.",
+                            "Can reroute calls, tap lines, even crash the switch.",
+                            "This is power. Use it wisely."
+                        ]
+                    }
+                ]
+            },
+            {
+                name: "Exploit Exchange",
+                description: "Zero-days and exploits",
+                access: "elite",
+                messages: [
+                    {
+                        from: "The Mentor",
+                        to: "LOD Members",
+                        subject: "VAX/VMS Buffer Overflow",
+                        date: "11/12/1985",
+                        body: [
+                            "Discovered a stack overflow in VMS MAIL command.",
+                            "Crafted input grants SYSTEM privileges.",
+                            "Tested on VAX 11/780 - 100% reliable.",
+                            "Code uploaded. Happy hunting."
+                        ]
+                    },
+                    {
+                        from: "Sharp Razor",
+                        to: "LOD Members",
+                        subject: "Unix sendmail 8.6 Remote Root",
+                        date: "03/15/1986",
+                        body: [
+                            "sendmail has a nasty bug in the RCPT command.",
+                            "Pipe characters allow arbitrary shell execution.",
+                            "Works on 90% of Unix systems I've tested.",
+                            "This is apocalyptic. Keep it secret."
+                        ]
+                    }
+                ]
+            }
+        ],
+        fileSections: [
+            {
+                name: "LOD Manifestos",
+                description: "Official LOD documents",
+                files: [
+                    { name: "lod_manifest.txt", size: "23K", uploader: "Lex Luthor", date: "07/04/1984", desc: "The Legion of Doom founding document" },
+                    { name: "hacker_manifesto.txt", size: "8K", uploader: "The Mentor", date: "01/08/1986", desc: "The Conscience of a Hacker" },
+                    { name: "phrack_07.txt", size: "124K", uploader: "Erik Bloodaxe", date: "10/15/1985", desc: "Phrack issue #7 with LOD feature" }
+                ]
+            },
+            {
+                name: "Elite Exploits",
+                description: "Members-only zero-days",
+                files: [
+                    { name: "vms_overflow.c", size: "12K", uploader: "The Mentor", date: "11/12/1985", desc: "VAX/VMS privilege escalation exploit" },
+                    { name: "sendmail_remote.sh", size: "4K", uploader: "Sharp Razor", date: "03/15/1986", desc: "Unix sendmail remote root exploit" },
+                    { name: "dms100_backdoor.txt", size: "18K", uploader: "Phiber Optik", date: "05/08/1986", desc: "Northern Telecom switch access guide" },
+                    { name: "erik_bloodaxe_notes.txt", size: "45K", uploader: "Erik Bloodaxe", date: "12/20/1985", desc: "Personal exploit research notes" },
+                    { name: "lex_luthor_tools.zip", size: "234K", uploader: "Lex Luthor", date: "09/09/1985", desc: "LOD's private hacking toolkit" }
+                ]
+            },
+            {
+                name: "Intelligence Reports",
+                description: "Target reconnaissance",
+                files: [
+                    { name: "trw_access.doc", size: "67K", uploader: "Acid Phreak", date: "02/22/1986", desc: "TRW credit database infiltration report" },
+                    { name: "cosmos_db_map.txt", size: "89K", uploader: "Erik Bloodaxe", date: "08/30/1985", desc: "AT&T COSMOS database schema" }
+                ]
+            }
+        ],
+        users: [
+            { handle: "Lex Luthor", location: "???", lastCall: "Today 03:22", calls: 6841, status: "online" },
+            { handle: "Erik Bloodaxe", location: "Texas", lastCall: "Today 02:47", calls: 5923, status: "online" },
+            { handle: "Acid Phreak", location: "NYC", lastCall: "Today 01:15", calls: 4782, status: "offline" },
+            { handle: "Phiber Optik", location: "NYC", lastCall: "5 hours ago", calls: 4156, status: "offline" },
+            { handle: "The Mentor", location: "Houston", lastCall: "Yesterday", calls: 3892, status: "offline" },
+            { handle: "Sharp Razor", location: "Atlanta", lastCall: "2 days ago", calls: 2341, status: "offline" }
+        ]
     },
     "3144320756": {
         name: "The Metal Shop",
         software: "WWIV",
         era: "1984-1986",
         baudRate: 2400,
+        sysop: "[REDACTED]",
+        location: "St. Louis, MO",
         lore: "Technical hub for hardware hacking and kernel exploitation.",
         reward: "LEVEL_44_OFFSET",
-        files: ["kernel_exploit_level44.txt", "memory_offset_0xDEADBEEF.doc", "hardware_mods.pdf"],
-        discoverable: true
+        discoverable: true,
+        messageBoards: [
+            { name: "Kernel Exploits", description: "Low-level system hacking", access: "public", messages: [
+                { from: "MetalHead", to: "All", subject: "x86 Protected Mode Ring 0", date: "05/15/1985", body: ["Finally got ring 0 access on 386 processors.", "GDT manipulation is the key.", "Full write-up in files section."] }
+            ]},
+            { name: "Hardware Mods", description: "Physical device modifications", access: "public", messages: [
+                { from: "Solder King", to: "All", subject: "Hardwire JTAG Access", date: "08/22/1985", body: ["Exposed JTAG pins on Motorola boards.", "Direct memory access via boundary scan.", "Game changer for embedded systems."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "Exploit Code", description: "Kernel and system exploits", files: [
+                { name: "kernel_exploit_level44.txt", size: "45K", uploader: "MetalHead", date: "05/15/1985", desc: "Ring 0 privilege escalation for Level 44" },
+                { name: "memory_offset_0xDEADBEEF.doc", size: "23K", uploader: "MemDiver", date: "07/10/1985", desc: "Critical memory offset documentation" },
+                { name: "hardware_mods.pdf", size: "189K", uploader: "Solder King", date: "08/22/1985", desc: "JTAG and hardware debugging techniques" }
+            ]}
+        ],
+        users: [
+            { handle: "MetalHead", location: "St. Louis, MO", lastCall: "Today 11:34", calls: 2847, status: "online" },
+            { handle: "Solder King", location: "Kansas City, MO", lastCall: "Today 09:12", calls: 1923, status: "offline" },
+            { handle: "MemDiver", location: "Chicago, IL", lastCall: "Yesterday", calls: 1456, status: "offline" }
+        ]
     },
     "4147894210": {
         name: "Exec-PC",
         software: "PCBoard",
         era: "1987-1990",
         baudRate: 9600,
+        sysop: "Bob Mahoney",
+        location: "Milwaukee, WI",
         lore: "The 'Giant' of the 80s. 300 phone lines, 100GB storage.",
         reward: "MEM_SCANNER_V2",
-        files: ["mem_scanner_v2.exe", "multi_address_patcher.c", "exec_pc_utils.zip"],
-        discoverable: true
+        discoverable: true,
+        messageBoards: [
+            { name: "General Chat", description: "Community discussion", access: "public", messages: [
+                { from: "Bob Mahoney", to: "All", subject: "Node 247 Now Online!", date: "11/15/1989", body: ["Just brought our 247th phone line online.", "We are now the largest BBS in the world.", "Join us - long distance rates apply!"] }
+            ]},
+            { name: "Programming", description: "Code sharing and development", access: "public", messages: [
+                { from: "CodeWarrior", to: "All", subject: "Memory Scanner 2.0 Beta", date: "12/20/1989", body: ["New version with multi-address patching support.", "Scans running processes for value changes.", "Download from Utils section."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "Utilities", description: "General purpose tools", files: [
+                { name: "mem_scanner_v2.exe", size: "234K", uploader: "CodeWarrior", date: "12/20/1989", desc: "Advanced memory scanning and patching tool" },
+                { name: "multi_address_patcher.c", size: "67K", uploader: "HexMaster", date: "01/05/1990", desc: "Source code for multi-address patching" },
+                { name: "exec_pc_utils.zip", size: "456K", uploader: "Bob Mahoney", date: "11/15/1989", desc: "Exec-PC utility collection" }
+            ]}
+        ],
+        users: [
+            { handle: "Bob Mahoney", location: "Milwaukee, WI", lastCall: "Today 18:42", calls: 12847, status: "online" },
+            { handle: "CodeWarrior", location: "Chicago, IL", lastCall: "Today 17:22", calls: 8234, status: "online" },
+            { handle: "HexMaster", location: "Madison, WI", lastCall: "Today 16:05", calls: 5621, status: "offline" }
+        ]
     },
     "4153326106": {
         name: "The Well",
         software: "Custom/UNIX",
         era: "1987-1990",
         baudRate: 2400,
+        sysop: "Stewart Brand",
+        location: "Sausalito, CA",
         lore: "Heart of early hacker culture. Whole Earth 'Lectronic Link.",
         reward: "COMMUNITY_MASK",
-        files: ["whole_earth_codex.txt", "hacker_manifesto.txt", "community_guidelines.doc"],
-        discoverable: true
+        discoverable: true,
+        messageBoards: [
+            { name: "Hacker Ethics", description: "Philosophy and culture", access: "public", messages: [
+                { from: "The Mentor", to: "All", subject: "The Conscience of a Hacker", date: "01/08/1986", body: ["This is our world now... the world of the electron and the switch.", "We exist without skin color, without nationality, without religious bias.", "You build atomic bombs, you wage wars, you murder, cheat, and lie.", "And you call us criminals. Yes, I am a criminal. My crime is curiosity."] }
+            ]},
+            { name: "Community Guidelines", description: "You own your own words", access: "public", messages: [
+                { from: "Stewart Brand", to: "All", subject: "Welcome to The WELL", date: "04/01/1985", body: ["The Whole Earth 'Lectronic Link is a community.", "Rule #1: You own your own words.", "Rule #2: Respect the community.", "This is not just a BBS - it's a digital home."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "Philosophy", description: "Essays and manifestos", files: [
+                { name: "whole_earth_codex.txt", size: "124K", uploader: "Stewart Brand", date: "04/01/1985", desc: "The philosophy behind The WELL" },
+                { name: "hacker_manifesto.txt", size: "8K", uploader: "The Mentor", date: "01/08/1986", desc: "The Conscience of a Hacker" },
+                { name: "community_guidelines.doc", size: "34K", uploader: "Moderator", date: "06/15/1985", desc: "Community rules and expectations" }
+            ]}
+        ],
+        users: [
+            { handle: "Stewart Brand", location: "Sausalito, CA", lastCall: "Today 14:22", calls: 4521, status: "online" },
+            { handle: "The Mentor", location: "Houston, TX", lastCall: "Yesterday", calls: 3892, status: "offline" },
+            { handle: "Moderator", location: "San Francisco, CA", lastCall: "Today 12:08", calls: 6234, status: "online" }
+        ]
     },
     "7183618664": {
         name: "The Pits",
         software: "Wildcat!",
         era: "1984-1986",
         baudRate: 1200,
+        sysop: "The Fixer",
+        location: "Brooklyn, NY",
         lore: "Legendary Pirate/Hacking board. Warez central.",
         reward: "ELITE_WAREZ_TRADER",
-        files: ["level_29_lua_template.lua", "crack_tools_v3.zip", "pirate_manifest.txt"],
-        discoverable: true
+        discoverable: true,
+        messageBoards: [
+            { name: "Warez Trading", description: "Software exchange", access: "public", messages: [
+                { from: "The Fixer", to: "All", subject: "Lotus 1-2-3 v2.0 Cracked", date: "11/12/1985", body: ["Removed the dongle protection from Lotus 1-2-3.", "No more hardware key required!", "Download from Warez section.", "Ratio: 1:3 upload to download."] }
+            ]},
+            { name: "Crack Requests", description: "Request protection removal", access: "public", messages: [
+                { from: "CrackKing", to: "All", subject: "AutoCAD r2.5 - Need Crack", date: "03/08/1986", body: ["Anyone got a working crack for AutoCAD release 2.5?", "The dongle protection is brutal.", "Will trade dBASE III Plus crack."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "Cracked Software", description: "Protection-removed programs", files: [
+                { name: "level_29_lua_template.lua", size: "23K", uploader: "ScriptKiddie", date: "05/15/1986", desc: "Lua template for Level 29 exploits" },
+                { name: "crack_tools_v3.zip", size: "456K", uploader: "The Fixer", date: "11/12/1985", desc: "Complete cracking toolkit v3.0" },
+                { name: "pirate_manifest.txt", size: "12K", uploader: "BlackBeard", date: "01/20/1986", desc: "List of all available cracked software" }
+            ]}
+        ],
+        users: [
+            { handle: "The Fixer", location: "Brooklyn, NY", lastCall: "Today 22:14", calls: 5234, status: "online" },
+            { handle: "CrackKing", location: "Queens, NY", lastCall: "Today 20:42", calls: 4123, status: "online" },
+            { handle: "BlackBeard", location: "Manhattan, NY", lastCall: "Today 19:08", calls: 3456, status: "offline" }
+        ]
     },
     "3104740421": {
         name: "Shadowland",
         software: "WWIV",
         era: "1987-1990",
         baudRate: 2400,
+        sysop: "Neuromancer",
+        location: "Los Angeles, CA",
         lore: "References Neuromancer & MOD. Cyberpunk aesthetic.",
         reward: "LEVEL_39_ENCRYPTION_KEY",
-        files: ["encryption_key_level39.txt", "neuromancer_references.doc", "mod_intel.txt"],
-        discoverable: true
+        discoverable: true,
+        messageBoards: [
+            { name: "Cyberpunk Culture", description: "Gibson, Sterling, and the movement", access: "public", messages: [
+                { from: "Neuromancer", to: "All", subject: "The Matrix Has You", date: "04/15/1988", body: ["Read William Gibson's Neuromancer if you haven't.", "The matrix is real - we're living in it now.", "Cyberspace is not the future - it's the present.", "Welcome to Shadowland."] }
+            ]},
+            { name: "MOD Intel", description: "Masters of Deception", access: "public", messages: [
+                { from: "Corrupt", to: "All", subject: "RE: LOD vs MOD War", date: "09/12/1989", body: ["The war with LOD is heating up.", "They think they own the underground.", "MOD will show them what elite really means.", "Stay tuned for Operation Shockwave."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "Encryption Tools", description: "Crypto and security", files: [
+                { name: "encryption_key_level39.txt", size: "4K", uploader: "CipherPunk", date: "06/15/1989", desc: "Encryption bypass for Level 39" },
+                { name: "neuromancer_references.doc", size: "89K", uploader: "Neuromancer", date: "04/15/1988", desc: "Cyberpunk literature references" },
+                { name: "mod_intel.txt", size: "34K", uploader: "Corrupt", date: "09/12/1989", desc: "Masters of Deception intelligence report" }
+            ]}
+        ],
+        users: [
+            { handle: "Neuromancer", location: "Los Angeles, CA", lastCall: "Today 02:34", calls: 4892, status: "online" },
+            { handle: "Corrupt", location: "NYC", lastCall: "Today 01:42", calls: 3764, status: "online" },
+            { handle: "CipherPunk", location: "San Francisco, CA", lastCall: "Yesterday", calls: 2341, status: "offline" }
+        ]
     },
     "2026539911": {
         name: "FBI Sting",
         software: "Renegade",
         era: "1987-1990",
         baudRate: 2400,
+        sysop: "Agent_Smith",
+        location: "Quantico, VA",
         lore: "Operation Sun Devil honeypot. DO NOT ENTER.",
         isTrap: true,
         trapEffect: "IMMEDIATE_ANI_LOG",
-        files: ["legitimate_hacking_tools.zip", "definitely_not_a_trap.txt"],
-        discoverable: true
+        discoverable: true,
+        messageBoards: [
+            { name: "Totally Legit Hacking", description: "Definitely not a trap", access: "public", messages: [
+                { from: "Agent_Smith", to: "All", subject: "Free Exploits Here!", date: "05/08/1990", body: ["Welcome fellow hackers!", "Share your best exploits and credit card numbers here.", "We are definitely not the FBI.", "Please include your real name and address when registering."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "Legitimate Tools", description: "100% not a trap", files: [
+                { name: "legitimate_hacking_tools.zip", size: "666K", uploader: "Agent_Smith", date: "05/08/1990", desc: "Totally real hacking tools (not a virus)" },
+                { name: "definitely_not_a_trap.txt", size: "1K", uploader: "Agent_Smith", date: "05/08/1990", desc: "Trust us, this is legit" }
+            ]}
+        ],
+        users: [
+            { handle: "Agent_Smith", location: "Quantico, VA", lastCall: "Always", calls: 9999, status: "online" },
+            { handle: "Totally_Real_Hacker", location: "Langley, VA", lastCall: "Always", calls: 9999, status: "online" }
+        ]
     },
     "7145228800": {
         name: "The Outer Limits",
         software: "PCBoard",
         era: "1984-1986",
         baudRate: 1200,
+        sysop: "Dr. Cyclops",
+        location: "Orange County, CA",
         lore: "Historically raided board. Under surveillance.",
         isTrap: true,
         trapEffect: "RECOGNITION_ERROR",
-        files: ["exploit_collection.zip", "phreaker_database.txt"],
-        discoverable: true
+        discoverable: true,
+        messageBoards: [
+            { name: "General Discussion", description: "Public message area", access: "public", messages: [
+                { from: "Dr. Cyclops", to: "All", subject: "Board Notice", date: "06/15/1987", body: ["[REDACTED BY COURT ORDER]", "This board was raided on May 8, 1987.", "All user data was seized by federal agents.", "This is a historical archive only."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "Archived Files", description: "Pre-raid file collection", files: [
+                { name: "exploit_collection.zip", size: "342K", uploader: "Unknown", date: "05/07/1987", desc: "Exploits seized in raid" },
+                { name: "phreaker_database.txt", size: "89K", uploader: "Unknown", date: "05/07/1987", desc: "User database (evidence)" }
+            ]}
+        ],
+        users: [
+            { handle: "[SEIZED]", location: "[REDACTED]", lastCall: "05/08/1987", calls: 0, status: "offline" }
+        ]
     }
 };
 
@@ -376,13 +1013,16 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const [mfSequenceBuffer, setMfSequenceBuffer] = useState("");
 
   // BBS Session State
-  type BBSSessionState = 'idle' | 'connecting' | 'handshake' | 'connected' | 'menu' | 'file_area' | 'message_base' | 'user_list' | 'downloading' | 'disconnected';
+  type BBSSessionState = 'idle' | 'connecting' | 'handshake' | 'connected' | 'menu' | 'file_area' | 'file_section' | 'message_base' | 'message_board' | 'message_read' | 'user_list' | 'downloading' | 'disconnected';
   const [bbsSessionState, setBbsSessionState] = useState<BBSSessionState>('idle');
   const [currentBBS, setCurrentBBS] = useState<BBSEntry | null>(null);
   const [currentBBSNumber, setCurrentBBSNumber] = useState<string>("");
   const [bbsMenuSelection, setBbsMenuSelection] = useState<number>(0);
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [downloadingFile, setDownloadingFile] = useState<string>("");
+  const [selectedFileSection, setSelectedFileSection] = useState<number>(-1);
+  const [selectedMessageBoard, setSelectedMessageBoard] = useState<number>(-1);
+  const [selectedMessage, setSelectedMessage] = useState<number>(-1);
   const [discoveredBBS, setDiscoveredBBS] = useState<string[]>([]);
   const [sysopChallengeActive, setSysopChallengeActive] = useState(false);
   const [sysopInput, setSysopInput] = useState("");
@@ -1173,40 +1813,42 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           
           if (cmdNum === 1) {
               setBbsSessionState('file_area');
+              setSelectedFileSection(-1);
               addLog(">> ");
-              addLog(">> FILE AREA");
+              addLog(">> FILE AREA - SECTIONS");
               addLog("═════════════════════════════════════════════════════════");
-              currentBBS.files.forEach((file, idx) => {
-                  addLog(`  [${idx + 1}] ${file}`);
+              currentBBS.fileSections.forEach((section, idx) => {
+                  addLog(`  [${idx + 1}] ${section.name}`);
+                  addLog(`      ${section.description}`);
+                  addLog(`      Files: ${section.files.length}`);
               });
               addLog("═════════════════════════════════════════════════════════");
-              addLog(">> Enter file number to download, or [M]enu to return");
+              addLog(">> Enter section number to browse, or [M]enu to return");
               addLog(">> Command: _");
           } else if (cmdNum === 2) {
               setBbsSessionState('message_base');
+              setSelectedMessageBoard(-1);
+              setSelectedMessage(-1);
               addLog(">> ");
-              addLog(">> MESSAGE BASE");
+              addLog(">> MESSAGE BASE - BOARDS");
               addLog("═════════════════════════════════════════════════════════");
-              addLog("  From: Lex Luthor          Date: 03/12/1985");
-              addLog("  Subject: LOD Manifesto");
-              addLog("  ---");
-              addLog("  'We explore, and you call us criminals.'");
-              addLog("  ---");
-              addLog("  From: The Mentor          Date: 01/08/1986");
-              addLog("  Subject: Hacker Manifesto");
-              addLog("  ---");
-              addLog("  'This is our world now. The world of the electron.'");
+              currentBBS.messageBoards.forEach((board, idx) => {
+                  addLog(`  [${idx + 1}] ${board.name} ${board.access === 'elite' ? '[ELITE]' : board.access === 'sysop' ? '[SYSOP]' : ''}`);
+                  addLog(`      ${board.description}`);
+                  addLog(`      Messages: ${board.messages.length}`);
+              });
               addLog("═════════════════════════════════════════════════════════");
-              addLog(">> Press [M] to return to menu");
+              addLog(">> Enter board number to read, or [M]enu to return");
               addLog(">> Command: _");
           } else if (cmdNum === 3) {
               setBbsSessionState('user_list');
               addLog(">> ");
-              addLog(">> USER LIST - CURRENTLY ONLINE");
+              addLog(">> USER LIST");
               addLog("═════════════════════════════════════════════════════════");
-              const users = ['Phiber Optik', 'Acid Phreak', 'The Prophet', 'Knight Lightning'];
-              users.forEach((user, idx) => {
-                  addLog(`  [Node ${idx + 1}] ${user} - Idle: ${Math.floor(Math.random() * 30)}m`);
+              currentBBS.users.forEach((user) => {
+                  const statusStr = user.status === 'online' ? '[ONLINE]' : '[-----]';
+                  addLog(`  ${statusStr} ${user.handle.padEnd(20)} ${user.location}`);
+                  addLog(`           Calls: ${user.calls}  Last: ${user.lastCall}`);
               });
               addLog("═════════════════════════════════════════════════════════");
               addLog(">> Press [M] to return to menu");
@@ -1225,15 +1867,40 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           return;
       }
       
-      // BBS FILE DOWNLOAD - Handle numeric selection in file area
+      // BBS FILE SECTION SELECTION - Handle numeric selection in file area
       if (bbsSessionState === 'file_area' && currentBBS && key.match(/^\d$/)) {
+          const sectionIdx = parseInt(key) - 1;
+          if (sectionIdx >= 0 && sectionIdx < currentBBS.fileSections.length) {
+              const section = currentBBS.fileSections[sectionIdx];
+              setSelectedFileSection(sectionIdx);
+              setBbsSessionState('file_section');
+              addLog(">> ");
+              addLog(`>> ${section.name.toUpperCase()}`);
+              addLog("═════════════════════════════════════════════════════════");
+              section.files.forEach((file, idx) => {
+                  addLog(`  [${idx + 1}] ${file.name.padEnd(25)} ${file.size.padStart(8)}`);
+                  addLog(`      Uploaded: ${file.date}  By: ${file.uploader}`);
+                  addLog(`      ${file.desc}`);
+                  addLog("");
+              });
+              addLog("═════════════════════════════════════════════════════════");
+              addLog(">> Enter file number to download, or [B]ack to sections");
+              addLog(">> Command: _");
+          }
+          return;
+      }
+      
+      // BBS FILE DOWNLOAD - Handle numeric selection in file section
+      if (bbsSessionState === 'file_section' && currentBBS && selectedFileSection >= 0 && key.match(/^\d$/)) {
+          const section = currentBBS.fileSections[selectedFileSection];
           const fileIdx = parseInt(key) - 1;
-          if (fileIdx >= 0 && fileIdx < currentBBS.files.length) {
-              const file = currentBBS.files[fileIdx];
-              setDownloadingFile(file);
+          if (fileIdx >= 0 && fileIdx < section.files.length) {
+              const file = section.files[fileIdx];
+              setDownloadingFile(file.name);
               setBbsSessionState('downloading');
               addLog(">> ");
-              addLog(`>> DOWNLOADING: ${file}`);
+              addLog(`>> DOWNLOADING: ${file.name}`);
+              addLog(">> Size: " + file.size);
               addLog(">> Protocol: XMODEM-1K");
               addLog(">> ");
               
@@ -1244,7 +1911,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                   
                   if (progress >= 100) {
                       clearInterval(downloadInterval);
-                      addLog(`>> TRANSFER COMPLETE: ${file}`);
+                      addLog(`>> TRANSFER COMPLETE: ${file.name}`);
                       addLog(">> [SUCCESS] File saved to /downloads/");
                       
                       const heatIncrease = 5;
@@ -1279,19 +1946,132 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                       }
                       
                       setTimeout(() => {
-                          setBbsSessionState('menu');
+                          setBbsSessionState('file_section');
                           setDownloadProgress(0);
                           setDownloadingFile("");
                           addLog(">> ");
+                          addLog(`>> ${section.name.toUpperCase()}`);
                           addLog("═════════════════════════════════════════════════════════");
-                          addLog("  [1] FILE AREA    [2] MESSAGE BASE    [3] USER LIST");
-                          addLog("  [4] LOGOFF");
+                          section.files.forEach((f, idx) => {
+                              addLog(`  [${idx + 1}] ${f.name.padEnd(25)} ${f.size.padStart(8)}`);
+                              addLog(`      Uploaded: ${f.date}  By: ${f.uploader}`);
+                              addLog(`      ${f.desc}`);
+                              addLog("");
+                          });
                           addLog("═════════════════════════════════════════════════════════");
+                          addLog(">> Enter file number to download, or [B]ack to sections");
                           addLog(">> Command: _");
                       }, 1500);
                   }
               }, 300);
           }
+          return;
+      }
+      
+      // BBS MESSAGE BOARD SELECTION - Handle numeric selection in message base
+      if (bbsSessionState === 'message_base' && currentBBS && key.match(/^\d$/)) {
+          const boardIdx = parseInt(key) - 1;
+          if (boardIdx >= 0 && boardIdx < currentBBS.messageBoards.length) {
+              const board = currentBBS.messageBoards[boardIdx];
+              setSelectedMessageBoard(boardIdx);
+              setBbsSessionState('message_board');
+              addLog(">> ");
+              addLog(`>> ${board.name.toUpperCase()}`);
+              addLog(`>> ${board.description}`);
+              addLog("═════════════════════════════════════════════════════════");
+              board.messages.forEach((msg, idx) => {
+                  addLog(`  [${idx + 1}] From: ${msg.from.padEnd(20)} Date: ${msg.date}`);
+                  addLog(`      To: ${msg.to}`);
+                  addLog(`      Subject: ${msg.subject}`);
+                  addLog("");
+              });
+              addLog("═════════════════════════════════════════════════════════");
+              addLog(">> Enter message number to read, or [B]ack to boards");
+              addLog(">> Command: _");
+          }
+          return;
+      }
+      
+      // BBS MESSAGE READ - Handle numeric selection in message board
+      if (bbsSessionState === 'message_board' && currentBBS && selectedMessageBoard >= 0 && key.match(/^\d$/)) {
+          const board = currentBBS.messageBoards[selectedMessageBoard];
+          const msgIdx = parseInt(key) - 1;
+          if (msgIdx >= 0 && msgIdx < board.messages.length) {
+              const msg = board.messages[msgIdx];
+              setSelectedMessage(msgIdx);
+              setBbsSessionState('message_read');
+              addLog(">> ");
+              addLog("═════════════════════════════════════════════════════════");
+              addLog(`  From: ${msg.from}`);
+              addLog(`  To: ${msg.to}`);
+              addLog(`  Date: ${msg.date}`);
+              addLog(`  Subject: ${msg.subject}`);
+              addLog("─────────────────────────────────────────────────────────");
+              msg.body.forEach(line => {
+                  addLog(`  ${line}`);
+              });
+              addLog("═════════════════════════════════════════════════════════");
+              addLog(">> Press [B] to return to message list");
+              addLog(">> Command: _");
+          }
+          return;
+      }
+      
+      // BBS BACK NAVIGATION - Handle B key to go back from file section to file area
+      if (bbsSessionState === 'file_section' && currentBBS && key.toUpperCase() === 'B') {
+          setBbsSessionState('file_area');
+          setSelectedFileSection(-1);
+          addLog(">> ");
+          addLog(">> FILE AREA - SECTIONS");
+          addLog("═════════════════════════════════════════════════════════");
+          currentBBS.fileSections.forEach((section, idx) => {
+              addLog(`  [${idx + 1}] ${section.name}`);
+              addLog(`      ${section.description}`);
+              addLog(`      Files: ${section.files.length}`);
+          });
+          addLog("═════════════════════════════════════════════════════════");
+          addLog(">> Enter section number to browse, or [M]enu to return");
+          addLog(">> Command: _");
+          return;
+      }
+      
+      // BBS BACK NAVIGATION - Handle B key to go back from message read to message board
+      if (bbsSessionState === 'message_read' && currentBBS && selectedMessageBoard >= 0 && key.toUpperCase() === 'B') {
+          const board = currentBBS.messageBoards[selectedMessageBoard];
+          setBbsSessionState('message_board');
+          setSelectedMessage(-1);
+          addLog(">> ");
+          addLog(`>> ${board.name.toUpperCase()}`);
+          addLog(`>> ${board.description}`);
+          addLog("═════════════════════════════════════════════════════════");
+          board.messages.forEach((msg, idx) => {
+              addLog(`  [${idx + 1}] From: ${msg.from.padEnd(20)} Date: ${msg.date}`);
+              addLog(`      To: ${msg.to}`);
+              addLog(`      Subject: ${msg.subject}`);
+              addLog("");
+          });
+          addLog("═════════════════════════════════════════════════════════");
+          addLog(">> Enter message number to read, or [B]ack to boards");
+          addLog(">> Command: _");
+          return;
+      }
+      
+      // BBS BACK NAVIGATION - Handle B key to go back from message board to message base
+      if (bbsSessionState === 'message_board' && currentBBS && key.toUpperCase() === 'B') {
+          setBbsSessionState('message_base');
+          setSelectedMessageBoard(-1);
+          setSelectedMessage(-1);
+          addLog(">> ");
+          addLog(">> MESSAGE BASE - BOARDS");
+          addLog("═════════════════════════════════════════════════════════");
+          currentBBS.messageBoards.forEach((board, idx) => {
+              addLog(`  [${idx + 1}] ${board.name} ${board.access === 'elite' ? '[ELITE]' : board.access === 'sysop' ? '[SYSOP]' : ''}`);
+              addLog(`      ${board.description}`);
+              addLog(`      Messages: ${board.messages.length}`);
+          });
+          addLog("═════════════════════════════════════════════════════════");
+          addLog(">> Enter board number to read, or [M]enu to return");
+          addLog(">> Command: _");
           return;
       }
       
