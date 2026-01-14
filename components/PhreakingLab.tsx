@@ -49,6 +49,12 @@ const HISTORICAL_BRIDGES: Record<string, { location: string, title: string, effe
     "6020924952": { location: "Phoenix", title: "WarGames IMSAI", effect: "HEAT_REDUCE_50" }
 };
 
+// EMERGENCY SERVICES - Free calls (no payment required)
+const EMERGENCY_SERVICES: Record<string, { service: string, audio?: string, heat: number }> = {
+    "911": { service: "Emergency Dispatcher", audio: "/audio/911_emergency.mp3", heat: 25 },
+    "0": { service: "Operator", audio: "/audio/operator.mp3", heat: 0 }
+};
+
 // HVT GOVERNMENT DIRECTORY - High-Value Target Numbers
 const HVT_DIRECTORY: Record<string, { agency: string, title: string, heat: number, audio?: string, action: string }> = {
     "2024561414": { agency: "White House", title: "POTUS Switchboard", heat: 15, audio: "/audio/operator.wav", action: "CONGESTION" },
@@ -3185,6 +3191,56 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                       
                       setTimeout(() => clearInterval(noiseInterval), 20000);
                   }, 1500);
+              }
+              
+              // EMERGENCY SERVICES - 911 and Operator (0)
+              const emergencyMatch = EMERGENCY_SERVICES[newBuf];
+              if (emergencyMatch) {
+                  setLineVoltage(90);
+                  setConnState('ringing');
+                  addLog(">> RINGING... (90V)");
+                  
+                  setTimeout(() => {
+                      setLineVoltage(10);
+                      setConnState('connected');
+                      addLog(`>> [${emergencyMatch.service.toUpperCase()}] CONNECTED`);
+                      addLog(">> ");
+                      
+                      if (newBuf === '911') {
+                          playVoiceClip(emergencyMatch.audio || '/audio/operator.mp3');
+                          addLog(">> DISPATCHER: 'Nine-one-one, what's your emergency?'");
+                          addLog(">> ");
+                          addLog(">> [!!!] WARNING: Prank 911 calls are traceable [!!!]");
+                          const heatIncrease = emergencyMatch.heat;
+                          const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
+                          onApplyHack('watchdogHeat', newHeat);
+                          addLog(`>> [!!!] WATCHDOG HEAT +${heatIncrease}% [!!!]`);
+                          addLog(">> ");
+                          addLog(">> [Hang up now to avoid ANI trace]");
+                          
+                          // 8-second trace timer for 911 prank
+                          setTimeout(() => {
+                              if (connState === 'connected') {
+                                  addLog(">> ");
+                                  addLog(">> [!!!] ANI TRACE COMPLETE [!!!]");
+                                  addLog(">> DISPATCHER: 'We have your location. Officers dispatched.'");
+                                  triggerNetworkError('RAID');
+                              }
+                          }, 8000);
+                      } else if (newBuf === '0') {
+                          playVoiceClip(emergencyMatch.audio || '/audio/operator.mp3');
+                          addLog(">> OPERATOR: 'How may I help you?'");
+                          addLog(">> ");
+                          addLog(">> [INFO] Operator services are free of charge");
+                          addLog(">> [INFO] For long distance, press 2600Hz to seize trunk");
+                          
+                          setTimeout(() => {
+                              setConnState('dial_tone');
+                              playTone([480, 620], 0.5);
+                          }, 5000);
+                      }
+                  }, 1500);
+                  return;
               }
               
               // HIGH-VALUE TARGET DIRECTORY - Government/Military Numbers
