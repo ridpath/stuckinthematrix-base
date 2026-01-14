@@ -2264,6 +2264,24 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                           ...(gameState.phreakingUnlocks || {}), 
                           x25Discovered: true 
                       });
+                      
+                      setTimeout(() => {
+                          addLog(">> ");
+                          addLog(">> ═══════════════════════════════════════════════════════");
+                          addLog(">> [ANALYST] First X.25 packet-switching network discovered!");
+                          addLog(">> ");
+                          addLog(">> [MORPHEUS] 'You've found the real backbone of the network.'");
+                          addLog(">> [MORPHEUS] 'PADs connect to NUAs - Network User Addresses.'");
+                          addLog(">> [MORPHEUS] 'NASA, banks, research labs... all accessible.'");
+                          addLog(">> ");
+                          addLog(">> [TIP] Use 'help' command at @ prompt to list NUAs");
+                          addLog(">> [TIP] Connect with: c <NUA>");
+                          addLog(">> [TIP] X.25 sessions freeze your watchdog heat");
+                          addLog(">> ");
+                          addLog(">> [REFERENCE] See Lena151 Tutorial 21: Packet Switching");
+                          addLog(">> ═══════════════════════════════════════════════════════");
+                          addLog(">> ");
+                      }, 1000);
                   }
                   
                   setX25TimeoutRef.current = setTimeout(() => {
@@ -2689,6 +2707,8 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               onComplete();
               return;
           }
+          
+          playTone([2400, 0], 0.05);
           
           const chunk = chunks[chunkIndex];
           const chunkLines = chunk.split('\n');
