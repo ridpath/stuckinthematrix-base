@@ -2579,7 +2579,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       
       const cmd = bbsCommandInput.trim().toUpperCase();
       for (const char of cmd) {
-          handleDTMF(char);
+          handleKeypad(char);
       }
       setBbsCommandInput("");
   };
@@ -2729,7 +2729,25 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                 {/* BBS Command Input */}
                 {currentBBS && ['menu', 'file_area', 'file_section', 'message_base', 'message_board', 'message_read', 'user_list'].includes(bbsSessionState) && (
                     <div className="mt-4 border border-green-800 bg-green-950/20 p-2 rounded">
-                        <div className="text-[9px] text-green-500 font-bold mb-1">BBS COMMAND</div>
+                        <div className="text-[9px] text-green-500 font-bold mb-1 flex justify-between items-center">
+                            <span>BBS COMMAND</span>
+                            <button 
+                                onClick={() => {
+                                    addLog(">> ");
+                                    addLog(">> LOGGING OFF...");
+                                    addLog(">> Thank you for calling " + currentBBS.name);
+                                    addLog(">> [CARRIER LOST]");
+                                    setBbsSessionState('disconnected');
+                                    setCurrentBBS(null);
+                                    setCurrentBBSNumber("");
+                                    setConnState('dial_tone');
+                                    setDialBuffer("");
+                                }}
+                                className="text-[8px] text-red-400 hover:text-red-300 border border-red-800 px-2 py-0.5 rounded"
+                            >
+                                HANGUP
+                            </button>
+                        </div>
                         <input 
                             type="text" 
                             value={bbsCommandInput}
