@@ -4227,8 +4227,17 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                     </div>
                 )}
                 
-                {/* BBS Command Input */}
-                {currentBBS && ['welcome', 'menu', 'file_area', 'file_section', 'message_base', 'message_board', 'message_read', 'user_list'].includes(bbsSessionState) && (
+
+                {/* Challenge Checklist */}
+                <div className="mt-4 border-t border-zinc-800 pt-4">
+                    <div className="text-[10px] font-bold text-zinc-500 mb-2 uppercase">Objectives</div>
+                    <div className={`text-[10px] ${challenges.ani ? 'text-green-500 line-through' : 'text-zinc-400'}`}>[ ] ID THE LINE (ANI 958)</div>
+                    <div className={`text-[10px] ${challenges.operator ? 'text-green-500 line-through' : 'text-zinc-400'}`}>[ ] SOCIAL ENGINEER OPERATOR (RED BOX)</div>
+                    <div className={`text-[10px] ${challenges.longDistance ? 'text-green-500 line-through' : 'text-zinc-400'}`}>[ ] INTERNATIONAL BYPASS (BLUE BOX)</div>
+                </div>
+
+                {/* BBS Command Input - Always visible when connected to BBS */}
+                {currentBBS && (
                     <div className="mt-4 border border-green-800 bg-green-950/20 p-2 rounded">
                         <div className="text-[9px] text-green-500 font-bold mb-1 flex justify-between items-center">
                             <span>BBS COMMAND</span>
@@ -4267,14 +4276,6 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                         </button>
                     </div>
                 )}
-                
-                {/* Challenge Checklist */}
-                <div className="mt-4 border-t border-zinc-800 pt-4">
-                    <div className="text-[10px] font-bold text-zinc-500 mb-2 uppercase">Objectives</div>
-                    <div className={`text-[10px] ${challenges.ani ? 'text-green-500 line-through' : 'text-zinc-400'}`}>[ ] ID THE LINE (ANI 958)</div>
-                    <div className={`text-[10px] ${challenges.operator ? 'text-green-500 line-through' : 'text-zinc-400'}`}>[ ] SOCIAL ENGINEER OPERATOR (RED BOX)</div>
-                    <div className={`text-[10px] ${challenges.longDistance ? 'text-green-500 line-through' : 'text-zinc-400'}`}>[ ] INTERNATIONAL BYPASS (BLUE BOX)</div>
-                </div>
             </div>
 
             {/* RIGHT: THE HARDWARE */}
