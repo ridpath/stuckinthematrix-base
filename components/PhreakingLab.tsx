@@ -52,7 +52,7 @@ const HISTORICAL_BRIDGES: Record<string, { location: string, title: string, effe
 // EMERGENCY SERVICES - Free calls (no payment required)
 const EMERGENCY_SERVICES: Record<string, { service: string, audio?: string, heat: number }> = {
     "911": { service: "Emergency Dispatcher", audio: "/audio/911_emergency.mp3", heat: 25 },
-    "0": { service: "Operator", audio: "/audio/operator.mp3", heat: 0 }
+    "0": { service: "Operator", audio: "/audio/operator.wav", heat: 0 }
 };
 
 // HVT GOVERNMENT DIRECTORY - High-Value Target Numbers
@@ -1626,7 +1626,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const [mfSequenceBuffer, setMfSequenceBuffer] = useState("");
 
   // BBS Session State
-  type BBSSessionState = 'idle' | 'connecting' | 'handshake' | 'connected' | 'menu' | 'file_area' | 'file_section' | 'message_base' | 'message_board' | 'message_read' | 'user_list' | 'downloading' | 'disconnected' | 'file_read_complete' | 'hidden_who' | 'hidden_chat' | 'hidden_elite';
+  type BBSSessionState = 'idle' | 'connecting' | 'handshake' | 'connected' | 'menu' | 'file_area' | 'file_section' | 'message_base' | 'message_board' | 'message_read' | 'user_list' | 'downloading' | 'disconnected' | 'file_read_complete' | 'file_reading_paged' | 'hidden_who' | 'hidden_chat' | 'hidden_elite';
   const [bbsSessionState, setBbsSessionState] = useState<BBSSessionState>('idle');
   const [currentBBS, setCurrentBBS] = useState<BBSEntry | null>(null);
   const [currentBBSNumber, setCurrentBBSNumber] = useState<string>("");
@@ -1642,6 +1642,11 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const [sysopInput, setSysopInput] = useState("");
   const [sysopTimer, setSysopTimer] = useState(10);
   const [bbsCommandInput, setBbsCommandInput] = useState<string>("");
+  const [fileReadingContent, setFileReadingContent] = useState<string[]>([]);
+  const [fileReadingPage, setFileReadingPage] = useState(0);
+  const [fileReadingPageSize] = useState(20);
+  const [paymentDeposited, setPaymentDeposited] = useState(false);
+  const [pendingDialNumber, setPendingDialNumber] = useState<string>("");
   
   const [wardialerActive, setWardialerActive] = useState(false);
   const [wardialerPrefix, setWardialerPrefix] = useState("");
@@ -1742,6 +1747,64 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
     onApplyHack('dialBuffer', dialBuffer);
   }, [dialBuffer, onApplyHack]);
 
+  // Check if number requires payment (red box quarter deposit)
+  const requiresPayment = (number: string): boolean => {
+      // Free calls - no payment required
+      if (number === '911' || number === '0') return false; // Emergency/operator
+      if (number.startsWith('800') || number.startsWith('888') || number.startsWith('877')) return false; // Toll-free
+      if (discoveredBBS.includes(number)) return false; // Wardialed/discovered BBS
+      if (number.length < 7) return false; // Short codes typically free
+      
+      // Everything else requires payment
+      return true;
+  };
+  
+  const playRedBoxQuarter = () => {
+      if (!ctxRef.current || !gainNodeRef.current) return;
+      
+      addLog(">> [RED BOX] Depositing 25¢...");
+      
+      // Red box quarter = 5 pulses of 1700Hz+2200Hz (33ms on, 33ms off)
+      let pulseCount = 0;
+      const pulseInterval = setInterval(() => {
+          if (pulseCount < 5) {
+              const osc1 = ctxRef.current!.createOscillator();
+              const osc2 = ctxRef.current!.createOscillator();
+              
+              osc1.frequency.value = 1700;
+              osc2.frequency.value = 2200;
+              osc1.type = 'sine';
+              osc2.type = 'sine';
+              
+              const gainNode = ctxRef.current!.createGain();
+              gainNode.gain.value = 0.15;
+              
+              osc1.connect(gainNode);
+              osc2.connect(gainNode);
+              gainNode.connect(gainNodeRef.current!);
+              
+              osc1.start();
+              osc2.start();
+              osc1.stop(ctxRef.current!.currentTime + 0.033);
+              osc2.stop(ctxRef.current!.currentTime + 0.033);
+              
+              pulseCount++;
+          } else {
+              clearInterval(pulseInterval);
+              addLog(">> [RED BOX] Payment accepted");
+              setPaymentDeposited(true);
+              
+              // Auto-dial pending number after payment
+              if (pendingDialNumber) {
+                  setTimeout(() => {
+                      setDialBuffer(pendingDialNumber);
+                      setPendingDialNumber("");
+                  }, 300);
+              }
+          }
+      }, 66); // 33ms on + 33ms off = 66ms per pulse
+  };
+  
   const playTone = (freqs: [number, number], duration: number = 0.2, type: 'sine' | 'triangle' = 'sine', tolerance: number = 5) => {
       if (!ctxRef.current || !gainNodeRef.current) return;
       const osc1 = ctxRef.current.createOscillator();
@@ -2280,6 +2343,12 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const handleKeypad = (key: string) => {
       if (connState === 'idle') return;
 
+      // RED BOX - Quarter deposit (Q key) when in dial_tone state
+      if (key.toUpperCase() === 'Q' && connState === 'dial_tone' && bbsSessionState === 'idle') {
+          playRedBoxQuarter();
+          return;
+      }
+
       // Logic based on active box
       if (activeBox === 'blue') {
           if (connState !== 'trunk_seized' && key !== '2600') {
@@ -2549,21 +2618,22 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                           // Strip email addresses (pattern: word@domain.ext)
                           const cleanedContent = content.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g, '[email removed]');
                           
-                          // Display content line by line (max 500 lines to avoid terminal overflow)
-                          const lines = cleanedContent.split('\n').slice(0, 500);
-                          lines.forEach(line => {
-                              addLog(line.substring(0, 120)); // Trim long lines to 120 chars
-                          });
+                          // Store content for paginated reading (max 500 lines)
+                          const lines = cleanedContent.split('\n').slice(0, 500).map(line => line.substring(0, 120));
+                          setFileReadingContent(lines);
+                          setFileReadingPage(0);
+                          setBbsSessionState('file_reading_paged');
                           
-                          if (cleanedContent.split('\n').length > 500) {
-                              addLog(">> ");
-                              addLog(">> [File truncated - first 500 lines shown]");
-                          }
+                          // Display first page
+                          const firstPage = lines.slice(0, fileReadingPageSize);
+                          firstPage.forEach(line => addLog(line));
                           
                           addLog(">> ");
-                          addLog(">> [END OF FILE]");
-                          addLog(">> Press any key to return to file list...");
-                          setBbsSessionState('file_read_complete');
+                          if (lines.length > fileReadingPageSize) {
+                              addLog(`>> [Page 1/${Math.ceil(lines.length / fileReadingPageSize)}] Press [SPACE] for more, [Q] to quit`);
+                          } else {
+                              addLog(">> [END OF FILE] Press any key to return...");
+                          }
                       })
                       .catch(err => {
                           addLog(">> [ERROR] File not found on server");
@@ -2700,6 +2770,41 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                       }
                   }, 300);
               }
+          }
+          return;
+      }
+      
+      // BBS FILE READING PAGED - Handle pagination during file reading
+      if (bbsSessionState === 'file_reading_paged' && currentBBS && selectedFileSection >= 0) {
+          if (key === ' ') {
+              // Show next page
+              const nextPage = fileReadingPage + 1;
+              const totalPages = Math.ceil(fileReadingContent.length / fileReadingPageSize);
+              
+              if (nextPage < totalPages) {
+                  const startIdx = nextPage * fileReadingPageSize;
+                  const endIdx = Math.min(startIdx + fileReadingPageSize, fileReadingContent.length);
+                  const pageContent = fileReadingContent.slice(startIdx, endIdx);
+                  
+                  addLog(">> ");
+                  pageContent.forEach(line => addLog(line));
+                  addLog(">> ");
+                  
+                  if (nextPage < totalPages - 1) {
+                      addLog(`>> [Page ${nextPage + 1}/${totalPages}] Press [SPACE] for more, [Q] to quit`);
+                  } else {
+                      addLog(">> [END OF FILE] Press any key to return...");
+                      setBbsSessionState('file_read_complete');
+                  }
+                  
+                  setFileReadingPage(nextPage);
+              }
+          } else if (key.toLowerCase() === 'q') {
+              // Quit reading
+              setBbsSessionState('file_read_complete');
+              addLog(">> ");
+              addLog(">> [Reading cancelled]");
+              addLog(">> Press any key to return to file list...");
           }
           return;
       }
@@ -3125,6 +3230,30 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                   }, 1500);
               }
 
+              // PAYMENT REQUIREMENT CHECK - Red Box Quarter Deposit
+              // Check if the number requires payment and payment hasn't been deposited
+              if (requiresPayment(newBuf) && !paymentDeposited && newBuf.length >= 7) {
+                  // Block the call and request payment
+                  setPendingDialNumber(newBuf);
+                  setDialBuffer(""); // Clear buffer to prevent auto-dial
+                  addLog(">> ");
+                  addLog(">> [PAYPHONE] Please deposit 25¢ for this call");
+                  addLog(">> ");
+                  addLog(">> [HINT] Use Red Box to deposit quarter (press [Q] key)");
+                  if (discoveredBBS.includes(newBuf)) {
+                      addLog(">> [INFO] Wardialed numbers don't require payment");
+                  }
+                  addLog(">> ");
+                  playVoiceClip('/audio/operator.wav');
+                  return; // Stop processing until payment deposited
+              }
+              
+              // If payment was deposited, consume it for this call
+              if (paymentDeposited) {
+                  setPaymentDeposited(false);
+                  addLog(">> [PAYPHONE] Payment accepted - connecting...");
+              }
+              
               // JUKEBOX EASTER EGGS - Check for famous phone numbers
               const jukeboxMatch = Object.entries(JUKEBOX_EGGS).find(([number]) => newBuf.endsWith(number));
               if (jukeboxMatch) {
