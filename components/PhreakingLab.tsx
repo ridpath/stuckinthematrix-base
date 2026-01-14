@@ -1266,15 +1266,13 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           return;
       }
       
-      // Calculate character delay based on baud rate
-      const charDelay = bbs.baudRate === 300 ? 33 : (bbs.baudRate === 1200 ? 8 : (bbs.baudRate === 2400 ? 4 : 1));
+      // Calculate line delay based on baud rate
+      const lineDelay = bbs.baudRate === 300 ? 200 : (bbs.baudRate === 1200 ? 100 : (bbs.baudRate === 2400 ? 50 : 25));
       
       // Clear log for BBS session
       setLog(["[SYSTEM] PhreakOS v2.0 Loaded...", "[SYSTEM] Connected to BBS."]);
       
       let lineIndex = 0;
-      let charIndex = 0;
-      let currentLine = "";
       
       const typeInterval = setInterval(() => {
           if (lineIndex >= welcomeScreen.length) {
@@ -1288,17 +1286,9 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               return;
           }
           
-          const line = welcomeScreen[lineIndex];
-          if (charIndex >= line.length) {
-              addLog(currentLine);
-              currentLine = "";
-              lineIndex++;
-              charIndex = 0;
-          } else {
-              currentLine += line[charIndex];
-              charIndex++;
-          }
-      }, charDelay);
+          addLog(welcomeScreen[lineIndex]);
+          lineIndex++;
+      }, lineDelay);
   };
   
   // Trigger sysop break-in challenge
