@@ -1027,6 +1027,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const [sysopChallengeActive, setSysopChallengeActive] = useState(false);
   const [sysopInput, setSysopInput] = useState("");
   const [sysopTimer, setSysopTimer] = useState(10);
+  const [bbsCommandInput, setBbsCommandInput] = useState<string>("");
   
   const [wardialerActive, setWardialerActive] = useState(false);
   const [wardialerPrefix, setWardialerPrefix] = useState("");
@@ -1238,23 +1239,31 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   // Play modem handshake audio based on baud rate
   const playModemHandshake = (baudRate: 300 | 1200 | 2400 | 9600, onComplete: () => void) => {
       let audioFile = '/audio/modem_2400.mp3';
-      if (baudRate === 300) audioFile = '/audio/modem_300.mp3';
+      if (baudRate === 300) audioFile = '/audio/modem_300..mp3';
       
       const modemAudio = new Audio(audioFile);
       modemAudio.volume = 0.35;
+      
+      let completed = false;
+      const complete = () => {
+          if (!completed) {
+              completed = true;
+              onComplete();
+          }
+      };
+      
       modemAudio.play().catch(err => {
           console.log('[MODEM] Audio file not found:', err);
+          complete();
       });
       
       modemAudio.onended = () => {
-          onComplete();
+          complete();
       };
       
-      // Fallback if audio doesn't load
+      // Fallback if audio doesn't load or fails to play
       setTimeout(() => {
-          if (modemAudio.paused) {
-              onComplete();
-          }
+          complete();
       }, baudRate === 300 ? 6000 : 3000);
   };
   
@@ -2564,6 +2573,17 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       }
   };
   
+  // Handle BBS command input
+  const handleBBSCommand = () => {
+      if (!bbsCommandInput.trim()) return;
+      
+      const cmd = bbsCommandInput.trim().toUpperCase();
+      for (const char of cmd) {
+          handleDTMF(char);
+      }
+      setBbsCommandInput("");
+  };
+  
   // Check overall victory
   useEffect(() => {
       if (challenges.ani && challenges.longDistance && challenges.operator) {
@@ -2702,6 +2722,29 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                             className="mt-1 w-full bg-yellow-900 hover:bg-yellow-800 text-yellow-200 text-[9px] py-1 rounded font-bold"
                         >
                             SPEAK
+                        </button>
+                    </div>
+                )}
+                
+                {/* BBS Command Input */}
+                {currentBBS && ['menu', 'file_area', 'file_section', 'message_base', 'message_board', 'message_read', 'user_list'].includes(bbsSessionState) && (
+                    <div className="mt-4 border border-green-800 bg-green-950/20 p-2 rounded">
+                        <div className="text-[9px] text-green-500 font-bold mb-1">BBS COMMAND</div>
+                        <input 
+                            type="text" 
+                            value={bbsCommandInput}
+                            onChange={(e) => setBbsCommandInput(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleBBSCommand()}
+                            placeholder="Enter command (1-4, M, B)..."
+                            maxLength={2}
+                            className="w-full bg-black border border-green-900 text-green-400 px-2 py-1 text-[10px] rounded outline-none focus:border-green-600 font-mono"
+                            autoFocus
+                        />
+                        <button 
+                            onClick={handleBBSCommand}
+                            className="mt-1 w-full bg-green-900 hover:bg-green-800 text-green-200 text-[9px] py-1 rounded font-bold"
+                        >
+                            SEND
                         </button>
                     </div>
                 )}
