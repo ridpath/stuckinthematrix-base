@@ -2203,62 +2203,99 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   };
   
   // WARDIALER - Auto-scan phone numbers to discover BBS boards
-  const startWardialer = (prefix: string) => {
-      if (prefix.length < 6) {
-          addLog(">> ERROR: Prefix must be at least 6 digits (e.g., 516938)");
+  const startWardialer = (areaCode: string) => {
+      if (areaCode.length !== 3) {
+          addLog(">> ERROR: Enter 3-digit area code (e.g., 516, 212, 415)");
+          return;
+      }
+      
+      // Find all BBS numbers in this area code
+      const matchingNumbers = Object.keys(BBS_DIRECTORY).filter(num => 
+          num.startsWith(areaCode) && BBS_DIRECTORY[num].discoverable
+      );
+      
+      if (matchingNumbers.length === 0) {
+          addLog(">> ");
+          addLog(`>> WARDIALER: No discoverable systems in area code ${areaCode}`);
+          addLog(">> Try: 516, 914, 415, 201, 212, 718, 713, 305, 312, 408, 617, 214, 303, 206, 404, 503, 602, 510, 916, 818");
+          addLog(">> ");
           return;
       }
       
       setWardialerActive(true);
-      setWardialerPrefix(prefix);
+      setWardialerPrefix(areaCode);
       setWardialerProgress(0);
       setWardialerFound([]);
       addLog(">> ");
       addLog(">> WARDIALER ACTIVATED");
-      addLog(`>> Scanning: ${prefix}-XXXX (10,000 numbers)`);
+      addLog(`>> Scanning area code: ${areaCode}`);
+      addLog(`>> Estimated systems: ${matchingNumbers.length}`);
       addLog(">> [WARN] High-speed scanning will increase heat");
       addLog(">> ");
       
       let scanned = 0;
-      const totalNumbers = 10000;
+      const totalNumbers = 10000; // Scan through exchanges
+      const scanSpeed = 50; // ms per number
+      
+      // Pre-shuffle matching numbers with random filler for realistic discovery
+      const scanQueue = [...matchingNumbers];
+      const scansPerBBS = Math.floor(totalNumbers / matchingNumbers.length);
       
       wardialerIntervalRef.current = setInterval(() => {
           scanned += 1;
-          const suffix = String(scanned).padStart(4, '0');
-          const fullNumber = prefix + suffix;
-          setWardialerCurrent(fullNumber);
+          
+          // Generate sequential exchange-suffix for visual effect
+          const exchange = String(Math.floor(scanned / 10000)).padStart(3, '0');
+          const suffix = String(scanned % 10000).padStart(4, '0');
+          const testNumber = areaCode + exchange + suffix;
+          setWardialerCurrent(testNumber);
           setWardialerProgress(Math.floor((scanned / totalNumbers) * 100));
           
-          playTone(DTMF_FREQS[suffix[3 % 10]], 0.05);
+          playTone(DTMF_FREQS[suffix[3]], 0.05);
           
-          const bbsEntry = BBS_DIRECTORY[fullNumber];
-          if (bbsEntry && bbsEntry.discoverable) {
-              addLog(`>> [HIT] ${fullNumber} - CARRIER DETECTED`);
+          // Check if we should "discover" a BBS at this scan iteration
+          // Distribute discoveries throughout the scan evenly
+          const shouldDiscover = scanQueue.length > 0 && (scanned % scansPerBBS === 0 || Math.random() < 0.001);
+          if (shouldDiscover) {
+              const foundBBS = scanQueue.shift()!;
+              const bbsEntry = BBS_DIRECTORY[foundBBS];
+              addLog(`>> [HIT] ${foundBBS} - CARRIER DETECTED`);
               addLog(`>>       ${bbsEntry.name} (${bbsEntry.baudRate} baud)`);
-              setWardialerFound(prev => [...prev, fullNumber]);
+              addLog(`>>       ${bbsEntry.location} | ${bbsEntry.sysop}`);
+              setWardialerFound(prev => [...prev, foundBBS]);
               
-              if (!discoveredBBS.includes(fullNumber)) {
-                  setDiscoveredBBS(prev => [...prev, fullNumber]);
+              if (!discoveredBBS.includes(foundBBS)) {
+                  setDiscoveredBBS(prev => [...prev, foundBBS]);
               }
           }
           
-          if (scanned % 100 === 0) {
-              const heatIncrease = 25;
+          // Heat increase every 500 scans
+          if (scanned % 500 === 0) {
+              const heatIncrease = 10;
               const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
               onApplyHack('watchdogHeat', newHeat);
               addLog(`>> [${scanned}/${totalNumbers}] +${heatIncrease}% HEAT`);
           }
           
-          if (scanned >= totalNumbers) {
+          // Complete when all numbers scanned OR all BBS found
+          const allFound = scanQueue.length === 0;
+          if (scanned >= totalNumbers || allFound) {
               if (wardialerIntervalRef.current) clearInterval(wardialerIntervalRef.current);
               setWardialerActive(false);
               addLog(">> ");
               addLog(">> WARDIALER COMPLETE");
-              addLog(`>> Total scanned: ${scanned}`);
-              addLog(`>> BBS found: ${wardialerFound.length}`);
+              addLog(`>> Total scanned: ${scanned.toLocaleString()}`);
+              addLog(`>> BBS found: ${wardialerFound.length}/${matchingNumbers.length}`);
+              if (wardialerFound.length > 0) {
+                  addLog(">> ");
+                  addLog(">> DISCOVERED SYSTEMS:");
+                  wardialerFound.forEach(num => {
+                      addLog(`>>   ${num} - ${BBS_DIRECTORY[num].name}`);
+                  });
+              }
               addLog(">> ");
           }
-      }, 50);
+      }, scanSpeed);
   };
   
   const stopWardialer = () => {
@@ -4335,11 +4372,15 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                                 <input 
                                     type="text" 
                                     value={wardialerPrefix}
-                                    onChange={(e) => setWardialerPrefix(e.target.value)}
-                                    placeholder="Prefix (e.g., 516938)"
+                                    onChange={(e) => setWardialerPrefix(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                                    placeholder="Area Code (e.g., 516)"
                                     disabled={wardialerActive}
+                                    maxLength={3}
                                     className="w-full bg-black border border-zinc-500 text-green-400 px-2 py-1 text-[10px] rounded outline-none focus:border-green-500 mb-2 font-mono disabled:opacity-50"
                                 />
+                                <div className="text-[7px] text-zinc-500 mb-2 text-center">
+                                    Try: 516, 212, 415, 718, 713, 305, 916
+                                </div>
                                 {wardialerActive ? (
                                     <>
                                         <div className="bg-black p-2 rounded mb-2">
@@ -4366,7 +4407,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                                 ) : (
                                     <button 
                                         onClick={() => startWardialer(wardialerPrefix)}
-                                        disabled={wardialerPrefix.length < 6}
+                                        disabled={wardialerPrefix.length !== 3}
                                         className="w-full py-2 rounded font-bold text-xs bg-red-800 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         START SCAN
