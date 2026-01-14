@@ -168,7 +168,8 @@ const App: React.FC = () => {
     // Agent Interdiction State
     agentInterdictionActive: false,
     interdictionStage: 0,
-    compliance: 0, 
+    compliance: 0,
+    agentInterdictionCompleted: false, 
     // Phreaking
     phreakingActive: false,
     phreakingStage: 0,
@@ -416,20 +417,20 @@ const App: React.FC = () => {
 
   // --- TRACE TIMER LOGIC ---
   useEffect(() => {
-    // If Archive is OPEN and Interdiction NOT active, start tracing
+    // If Archive is OPEN and Interdiction NOT active/completed, start tracing
     let interval: ReturnType<typeof setInterval>;
-    if (gameState.isArchiveOpen && !gameState.agentInterdictionActive) {
+    if (gameState.isArchiveOpen && !gameState.agentInterdictionActive && !gameState.agentInterdictionCompleted) {
        interval = setInterval(() => {
           traceTimerRef.current += 1;
        }, 1000);
     }
     return () => clearInterval(interval);
-  }, [gameState.isArchiveOpen, gameState.agentInterdictionActive]);
+  }, [gameState.isArchiveOpen, gameState.agentInterdictionActive, gameState.agentInterdictionCompleted]);
 
   // Separate Effect for 1-second ticks for trace
   useEffect(() => {
       const timer = setInterval(() => {
-          if (gameState.isArchiveOpen && !gameState.agentInterdictionActive) {
+          if (gameState.isArchiveOpen && !gameState.agentInterdictionActive && !gameState.agentInterdictionCompleted) {
               traceTimerRef.current += 1;
               // Trigger at 60 seconds of dwell time
               if (traceTimerRef.current > 60) {
@@ -443,7 +444,7 @@ const App: React.FC = () => {
           }
       }, 1000);
       return () => clearInterval(timer);
-  }, [gameState.isArchiveOpen, gameState.agentInterdictionActive]);
+  }, [gameState.isArchiveOpen, gameState.agentInterdictionActive, gameState.agentInterdictionCompleted]);
 
   // Contextual Hint System - Progressive hints based on time stuck
   useEffect(() => {
@@ -912,10 +913,11 @@ const App: React.FC = () => {
                         agentInterdictionActive: false, 
                         interdictionStage: 0,
                         isArchiveOpen: false, 
-                        compliance: 0 
+                        compliance: 0,
+                        agentInterdictionCompleted: true
                     }));
                     synth.playSuccess();
-                    addNotification("INTERDICTION NEUTRALIZED", 'success');
+                    addNotification("INTERDICTION NEUTRALIZED - PERMANENT EXEMPTION GRANTED", 'success');
                 }}
              />
              <div className="fixed bottom-10 right-10 z-[210]">

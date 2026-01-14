@@ -190,6 +190,7 @@ export interface GameState {
   agentInterdictionActive: boolean; // Has the player been traced?
   interdictionStage: number; // 0-10 (11 Labs total)
   compliance: number; // 0.0 to 1.0 (How much are you working for the Agents?)
+  agentInterdictionCompleted: boolean; // Has player beaten it once? (prevents forced reruns)
 
   // --- PHREAKING (Easter Egg / Bypass) ---
   phreakingActive: boolean;
