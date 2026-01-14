@@ -105,6 +105,7 @@ type BBSEntry = {
     baudRate: 300 | 1200 | 2400 | 9600;
     lore: string;
     reward?: string;
+    faction?: 'LOD' | 'MOD' | 'neutral';
     sysop: string;
     location: string;
     messageBoards: BBSMessageBoard[];
@@ -947,6 +948,7 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
         location: "Newark, NJ",
         lore: "East Coast elite. LOD affiliates and carding.",
         reward: "UNDERGROUND_ACCESS",
+        faction: "LOD",
         discoverable: true,
         messageBoards: [
             { name: "Legion Territory", description: "LOD affiliated discussions", access: "elite", messages: [
@@ -994,6 +996,7 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
         location: "Los Angeles, CA",
         lore: "West Coast elite hub. LOD West division.",
         reward: "PACIFIC_INTEL",
+        faction: "LOD",
         discoverable: true,
         messageBoards: [
             { name: "West Coast Legion", description: "LOD West Coast operations", access: "elite", messages: [
@@ -1039,6 +1042,7 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
         location: "Houston, TX",
         lore: "LOD headquarters. Lex Luthor's domain. Technical excellence.",
         reward: "LOD_TECHNICAL_JOURNAL_01",
+        faction: "LOD",
         discoverable: true,
         messageBoards: [
             { name: "LOD Command Center", description: "Legion of Doom leadership", access: "sysop", messages: [
@@ -1091,6 +1095,7 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
         location: "New York, NY",
         lore: "MOD elite headquarters. NYNEX switching expertise.",
         reward: "MOD_TANDEM_STACKING",
+        faction: "MOD",
         requirement: "Elite access or MOD reputation",
         discoverable: true,
         messageBoards: [
@@ -1140,6 +1145,7 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
         location: "New York, NY",
         lore: "MOD private elite board. Invitation only. Virus research.",
         reward: "PLAGUE_VIRUS_COLLECTION",
+        faction: "MOD",
         requirement: "MOD elite status required",
         discoverable: false,
         messageBoards: [
@@ -1176,21 +1182,6 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
             { handle: "Dark Avenger", location: "Sofia, Bulgaria", lastCall: "Today 15:34", calls: 5421, status: "offline" },
             { handle: "Phiber Optik", location: "New York, NY", lastCall: "2 hours ago", calls: 9234, status: "offline" }
         ]
-    },
-    "2125553207": {
-        name: "MOD Placeholder",
-        software: "Trap",
-        era: "1987-1990",
-        baudRate: 2400,
-        sysop: "SYSTEM",
-        location: "Unknown",
-        lore: "555 Exchange trap. All circuit are busy.",
-        isTrap: true,
-        trapEffect: "PLAY_SORRY_AUDIO",
-        discoverable: false,
-        messageBoards: [],
-        fileSections: [],
-        users: []
     }
 };
 
@@ -2488,6 +2479,32 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                           onApplyHack('watchdogHeat', newHeat);
                           addLog(`>> [!!!] WATCHDOG HEAT +${heatIncrease}% [!!!]`);
                           
+                          // FACTION REPUTATION TRACKING
+                          if (currentBBS.faction) {
+                              const currentLODRep = gameState.lodReputation || 0;
+                              const currentMODRep = gameState.modReputation || 0;
+                              
+                              if (currentBBS.faction === 'LOD') {
+                                  const newLODRep = Math.min(100, currentLODRep + 10);
+                                  const newMODRep = Math.max(-100, currentMODRep - 5);
+                                  onApplyHack('lodReputation', newLODRep);
+                                  onApplyHack('modReputation', newMODRep);
+                                  addLog(`>> [FACTION] LOD +10 reputation (${newLODRep}/100)`);
+                                  if (newMODRep < currentMODRep) {
+                                      addLog(`>> [FACTION] MOD -5 reputation (${newMODRep}/100)`);
+                                  }
+                              } else if (currentBBS.faction === 'MOD') {
+                                  const newMODRep = Math.min(100, currentMODRep + 10);
+                                  const newLODRep = Math.max(-100, currentLODRep - 5);
+                                  onApplyHack('modReputation', newMODRep);
+                                  onApplyHack('lodReputation', newLODRep);
+                                  addLog(`>> [FACTION] MOD +10 reputation (${newMODRep}/100)`);
+                                  if (newLODRep < currentLODRep) {
+                                      addLog(`>> [FACTION] LOD -5 reputation (${newLODRep}/100)`);
+                                  }
+                              }
+                          }
+                          
                           if (currentBBS.reward) {
                               setTimeout(() => {
                                   addLog(`>> [REWARD] ${currentBBS.reward} UNLOCKED`);
@@ -2892,6 +2909,40 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                           }, 2000);
                       }
                   }, 1500);
+              }
+              
+              // 555 EXCHANGE SINKHOLE - Trap fraudulent directory assistance numbers
+              // Pattern: XXX-555-XXXX (any area code with 555 exchange)
+              if (newBuf.length === 10 && newBuf.substring(3, 6) === '555') {
+                  setLineVoltage(90);
+                  setConnState('ringing');
+                  addLog(">> RINGING... (90V)");
+                  
+                  setTimeout(() => {
+                      setLineVoltage(10);
+                      setConnState('connected');
+                      addLog(">> ");
+                      addLog(">> [555 EXCHANGE - DIRECTORY ASSISTANCE RESERVED]");
+                      addLog(">> ");
+                      playVoiceClip('/audio/weresorryallcircuits.mp3', () => {
+                          setConnState('dial_tone');
+                      });
+                      addLog(">> OPERATOR: 'We're sorry, all circuits are busy now.'");
+                      addLog(">> OPERATOR: 'Please try your call again later.'");
+                      addLog(">> ");
+                      addLog(">> [INFO] 555 exchange reserved for directory assistance");
+                      addLog(">> [INFO] Not available for public dialing");
+                      addLog(">> ");
+                      
+                      // Small heat increase for trying fake numbers
+                      const heatIncrease = 3;
+                      const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
+                      onApplyHack('watchdogHeat', newHeat);
+                      addLog(`>> [!!!] WATCHDOG HEAT +${heatIncrease}% [!!!]`);
+                      
+                      setDialBuffer("");
+                  }, 1500);
+                  return;
               }
               
               // BBS DIRECTORY - Bulletin Board System Detection
