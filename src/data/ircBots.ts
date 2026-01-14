@@ -11,9 +11,10 @@ export interface BotLesson {
 
 export interface BotPersonality {
   name: string;
-  style: 'educational' | 'aggressive' | 'sarcastic' | 'historical' | 'mentor';
+  style: 'educational' | 'aggressive' | 'sarcastic' | 'historical' | 'mentor' | 'party' | 'drunk' | 'chaotic';
   expertise: string[];
   messageFrequency: number;
+  canGetDrunk?: boolean;
 }
 
 export const BOT_PERSONALITIES: Record<string, BotPersonality> = {
@@ -64,6 +65,48 @@ export const BOT_PERSONALITIES: Record<string, BotPersonality> = {
     style: 'educational',
     expertise: ['cryptography', 'general'],
     messageFrequency: 0.15
+  },
+  'DarkTangent': {
+    name: 'DarkTangent',
+    style: 'party',
+    expertise: ['general', 'social'],
+    messageFrequency: 0.2,
+    canGetDrunk: true
+  },
+  'Dual_Core': {
+    name: 'Dual_Core',
+    style: 'party',
+    expertise: ['music', 'culture'],
+    messageFrequency: 0.15,
+    canGetDrunk: true
+  },
+  'YTCracker': {
+    name: 'YTCracker',
+    style: 'party',
+    expertise: ['music', 'culture'],
+    messageFrequency: 0.15,
+    canGetDrunk: true
+  },
+  'Phreak_Nic': {
+    name: 'Phreak_Nic',
+    style: 'chaotic',
+    expertise: ['phreaking', 'stories'],
+    messageFrequency: 0.18,
+    canGetDrunk: true
+  },
+  'Warez_Dood': {
+    name: 'Warez_Dood',
+    style: 'chaotic',
+    expertise: ['piracy', 'bbs'],
+    messageFrequency: 0.12,
+    canGetDrunk: true
+  },
+  'Script_Kiddie': {
+    name: 'Script_Kiddie',
+    style: 'chaotic',
+    expertise: ['chaos', 'memes'],
+    messageFrequency: 0.1,
+    canGetDrunk: false
   }
 };
 
