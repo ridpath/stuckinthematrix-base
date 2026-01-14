@@ -1626,7 +1626,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const [mfSequenceBuffer, setMfSequenceBuffer] = useState("");
 
   // BBS Session State
-  type BBSSessionState = 'idle' | 'connecting' | 'handshake' | 'connected' | 'menu' | 'file_area' | 'file_section' | 'message_base' | 'message_board' | 'message_read' | 'user_list' | 'downloading' | 'disconnected' | 'file_read_complete' | 'file_reading_paged' | 'hidden_who' | 'hidden_chat' | 'hidden_elite';
+  type BBSSessionState = 'idle' | 'connecting' | 'handshake' | 'connected' | 'welcome' | 'menu' | 'file_area' | 'file_section' | 'message_base' | 'message_board' | 'message_read' | 'user_list' | 'downloading' | 'disconnected' | 'file_read_complete' | 'file_reading_paged' | 'hidden_who' | 'hidden_chat' | 'hidden_elite';
   const [bbsSessionState, setBbsSessionState] = useState<BBSSessionState>('idle');
   const [currentBBS, setCurrentBBS] = useState<BBSEntry | null>(null);
   const [currentBBSNumber, setCurrentBBSNumber] = useState<string>("");
@@ -2517,6 +2517,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       if (connState === 'idle') {
           setConnState('dial_tone');
           setLineVoltage(10);
+          setBbsSessionState('idle');
           addLog(">> Off-Hook. Line Voltage: 10V (Active)");
           playTone([350, 440], 1.5); 
       } else {
