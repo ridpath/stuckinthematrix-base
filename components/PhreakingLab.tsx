@@ -4260,18 +4260,45 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                             type="text" 
                             value={bbsCommandInput}
                             onChange={(e) => setBbsCommandInput(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && handleBBSCommand()}
-                            placeholder="Enter command (1-4, M, B)..."
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    handleBBSCommand();
+                                } else if (bbsSessionState === 'file_reading_paged' && e.key === ' ') {
+                                    e.preventDefault();
+                                    handleKeypad(' ');
+                                } else if (bbsSessionState === 'file_reading_paged' && e.key.toLowerCase() === 'q') {
+                                    e.preventDefault();
+                                    handleKeypad('q');
+                                }
+                            }}
+                            placeholder={bbsSessionState === 'file_reading_paged' ? "Press SPACE or Q..." : "Enter command (1-4, M, B)..."}
                             maxLength={2}
                             className="w-full bg-black border border-green-900 text-green-400 px-2 py-1 text-[10px] rounded outline-none focus:border-green-600 font-mono"
                             autoFocus
                         />
-                        <button 
-                            onClick={handleBBSCommand}
-                            className="mt-1 w-full bg-green-900 hover:bg-green-800 text-green-200 text-[9px] py-1 rounded font-bold"
-                        >
-                            SEND
-                        </button>
+                        {bbsSessionState === 'file_reading_paged' ? (
+                            <div className="mt-1 flex gap-1">
+                                <button 
+                                    onClick={() => handleKeypad(' ')}
+                                    className="flex-1 bg-blue-900 hover:bg-blue-800 text-blue-200 text-[9px] py-1 rounded font-bold"
+                                >
+                                    NEXT PAGE [SPACE]
+                                </button>
+                                <button 
+                                    onClick={() => handleKeypad('q')}
+                                    className="flex-1 bg-red-900 hover:bg-red-800 text-red-200 text-[9px] py-1 rounded font-bold"
+                                >
+                                    QUIT [Q]
+                                </button>
+                            </div>
+                        ) : (
+                            <button 
+                                onClick={handleBBSCommand}
+                                className="mt-1 w-full bg-green-900 hover:bg-green-800 text-green-200 text-[9px] py-1 rounded font-bold"
+                            >
+                                SEND
+                            </button>
+                        )}
                     </div>
                 )}
             </div>
