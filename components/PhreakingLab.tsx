@@ -332,7 +332,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           case 'SUSPICION':
               playVoiceClip('/audio/semiangryoperator.wav');
               addLog(">> [WARN] OPERATOR_SUSPICION_HIGH");
-              const newHeat = Math.min(100, gameState.watchdogHeat + 15);
+              const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + 15);
               onApplyHack('watchdogHeat', newHeat);
               break;
               
@@ -362,7 +362,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               document.body.classList.add('shake');
               setTimeout(() => document.body.classList.remove('shake'), 300);
               // Triple heat accumulation speed
-              const nsaHeatIncrease = gameState.watchdogHeat + 30;
+              const nsaHeatIncrease = (gameState.watchdogHeat || 0) + 30;
               onApplyHack('watchdogHeat', Math.min(100, nsaHeatIncrease));
               break;
               
@@ -593,7 +593,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                       // GOD NUMBER: Project 2112 Loop-Around (KP+2112+ST)
                       else if (dialBuffer === '2112') {
                           // REQUIREMENT: Only accessible when watchdogHeat is exactly 0
-                          if (gameState.watchdogHeat === 0) {
+                          if ((gameState.watchdogHeat || 0) === 0) {
                               setConnState('connected');
                               addLog(">> LOOP-AROUND: 2112 BRIDGE CONNECTED");
                               addLog(">> [Overfien]: '...yeah that Level 40 exploit is wild.'");
@@ -814,7 +814,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                           const buffData = { name: 'SIGNAL_DIVERT', title: 'Sacramento Bridge', expiresAt: Date.now() + 180000 };
                           onApplyHack('activeBuff', buffData);
                           // Trigger IRC hint from The_Mentor
-                          onApplyHack('phreakingUnlocks', { ...gameState.phreakingUnlocks, sacramentoBridgeDialed: true });
+                          onApplyHack('phreakingUnlocks', { ...(gameState.phreakingUnlocks || {}), sacramentoBridgeDialed: true });
                       }
                   }, 1000);
               }
@@ -855,7 +855,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                       }
                       
                       // Increase watchdog heat with area code multiplier
-                      const newHeat = Math.min(100, gameState.watchdogHeat + heatIncrease);
+                      const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
                       onApplyHack('watchdogHeat', newHeat);
                       
                       // Trigger appropriate network error based on action type
@@ -911,7 +911,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       playACTSTones(pulses);
       
       // RCMAC BYPASS: If script unlocked, tones are for aesthetic only
-      if (gameState.phreakingUnlocks.rcmacScriptUnlocked) {
+      if (gameState.phreakingUnlocks?.rcmacScriptUnlocked) {
           addLog(`>> ACTS Tones: ${pulses} pulse${pulses > 1 ? 's' : ''} (1700+2200Hz)`);
           addLog(">> [RCMAC BYPASS] Coin requirement disabled.");
           
@@ -956,7 +956,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       // RCMAC "Payphone-to-Residence" Script
       // Unlock: 25 Lena151 challenges + Frame Technician IDs
       if (input.includes('miller') && input.includes('frame') && input.includes('cosmos')) {
-          if (gameState.lena151ChallengesCompleted >= 25 && gameState.phreakingUnlocks.frameTechIDs) {
+          if ((gameState.lena151ChallengesCompleted || 0) >= 25 && gameState.phreakingUnlocks?.frameTechIDs) {
               addLog(`>> YOU: "This is Miller from the Frame. COSMOS showing conflict on coin-supervisor bit."`);
               addLog(">> OPERATOR: 'Copy that, Miller. What's the request?'");
               addLog(`>> YOU: "Toggle CoS from 'Public Coin' to '1FR' for loop-back test."`);
@@ -966,7 +966,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               addLog(">> PHREAKING LAB ACCESS UNLOCKED IN MAIN UI");
               
               onApplyHack('phreakingUnlocks', { 
-                  ...gameState.phreakingUnlocks, 
+                  ...(gameState.phreakingUnlocks || {}), 
                   rcmacScriptUnlocked: true 
               });
               setChallenges(p => ({...p, operator: true}));
@@ -986,7 +986,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       // TSPS "Verification" Hack Script
       // Unlock: 5 Lena151 challenges + Blue Box active
       if (input.includes('operator') && input.includes('verify') && input.includes('bypass')) {
-          if (gameState.lena151ChallengesCompleted >= 5 && activeBox === 'blue') {
+          if ((gameState.lena151ChallengesCompleted || 0) >= 5 && activeBox === 'blue') {
               addLog(`>> YOU: "Operator 42 in New York. Person-to-person collect call. Verify line is clear?"`);
               addLog(">> OPERATOR: 'One moment... I see an active trace on that trunk.'");
               addLog(`>> YOU: "I'm on a secure tandem. Route through."`);
@@ -1002,7 +1002,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               onApplyHack('activeBuff', buffData);
               onApplyHack('watchdogHeat', 0);
               onApplyHack('phreakingUnlocks', { 
-                  ...gameState.phreakingUnlocks, 
+                  ...(gameState.phreakingUnlocks || {}), 
                   tspsScriptUnlocked: true 
               });
               setChallenges(p => ({...p, operator: true}));

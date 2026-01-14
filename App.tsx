@@ -173,6 +173,17 @@ const App: React.FC = () => {
     // Phreaking
     phreakingActive: false,
     phreakingStage: 0,
+    dialBuffer: "",
+    watchdogHeat: 0,
+    phreakingUnlocks: {
+      rcmacScriptUnlocked: false,
+      frameTechIDs: false,
+      sacramentoBridgeDialed: false,
+      capnCrunchUnlocked: false,
+      zeroDay2112: false,
+      matrixHardlineUsed: false
+    },
+    lena151ChallengesCompleted: 0,
     // Easter Eggs
     basementOpen: false,
     retroMode: false,
@@ -947,6 +958,8 @@ const App: React.FC = () => {
                  synth.playSuccess();
                  addNotification("ANALOG BYPASS SUCCESSFUL", 'success');
              }}
+             gameState={gameState}
+             onApplyHack={handleHack}
           />
       )}
 

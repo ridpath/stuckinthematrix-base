@@ -195,6 +195,17 @@ export interface GameState {
   // --- PHREAKING (Easter Egg / Bypass) ---
   phreakingActive: boolean;
   phreakingStage: number; // 0: BlueBox, 1: RedBox, 2: WarDial
+  dialBuffer?: string; // Phone number buffer for phreaking
+  watchdogHeat?: number; // Heat level (0-100) for phreaking surveillance
+  phreakingUnlocks?: {
+    rcmacScriptUnlocked?: boolean;
+    frameTechIDs?: boolean;
+    sacramentoBridgeDialed?: boolean;
+    capnCrunchUnlocked?: boolean;
+    zeroDay2112?: boolean;
+    matrixHardlineUsed?: boolean;
+  };
+  lena151ChallengesCompleted?: number; // Number of Lena151 challenges completed
   
   // --- EASTER EGGS / EXTRAS ---
   basementOpen: boolean; // The '31337' secret room
