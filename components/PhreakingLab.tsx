@@ -1644,6 +1644,15 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       } else {
           stopCrossTalk();
           cleanupAudio();
+          
+          // Hang up BBS if connected
+          if (currentBBS && bbsSessionState !== 'idle' && bbsSessionState !== 'disconnected') {
+              addLog(">> [CARRIER LOST] - Line disconnected");
+              setBbsSessionState('disconnected');
+              setCurrentBBS(null);
+              setCurrentBBSNumber("");
+          }
+          
           setConnState('idle');
           setDialBuffer("");
           setCoinBalance(0);
@@ -2584,6 +2593,28 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       setBbsCommandInput("");
   };
   
+  // Handle box switching with BBS hangup
+  const handleBoxSwitch = (box: BoxType) => {
+      // Hang up BBS if connected
+      if (currentBBS && bbsSessionState !== 'idle' && bbsSessionState !== 'disconnected') {
+          addLog(">> ");
+          addLog(">> [CARRIER LOST] - Line disconnected");
+          setBbsSessionState('disconnected');
+          setCurrentBBS(null);
+          setCurrentBBSNumber("");
+      }
+      
+      // Switch box and reset state
+      setActiveBox(box);
+      setDialBuffer("");
+      
+      // Reset connection state if switching from beige box
+      if (activeBox === 'beige' && connState !== 'idle') {
+          setConnState('idle');
+          setLineVoltage(48);
+      }
+  };
+  
   // Check overall victory
   useEffect(() => {
       if (challenges.ani && challenges.longDistance && challenges.operator) {
@@ -2785,7 +2816,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                     {(['beige', 'silver', 'blue', 'red'] as BoxType[]).map(b => (
                         <button 
                             key={b}
-                            onClick={() => { setActiveBox(b); setDialBuffer(""); }}
+                            onClick={() => handleBoxSwitch(b)}
                             className={`px-4 py-1 rounded-full text-[10px] font-bold uppercase transition-all ${activeBox === b ? 'bg-zinc-800 text-white shadow-lg scale-105' : 'text-zinc-500 hover:text-zinc-800'}`}
                         >
                             {b} Box
