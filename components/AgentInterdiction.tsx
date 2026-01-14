@@ -381,7 +381,7 @@ const AgentInterdiction: React.FC<AgentInterdictionProps> = ({ gameState, onSucc
             </div>
             
             {/* Context Data Block */}
-            <CustomScrollbar className="border" maxHeight="450px">
+            <CustomScrollbar className="border" maxHeight="600px">
               <div className={`p-2 font-mono whitespace-pre-wrap ${mode === 'CRYPTO' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-zinc-900 text-green-500 border-zinc-800'}`} style={{ fontSize: 'calc(0.7rem + 0.1vw)' }}>
                 {currentLab.data}
               </div>
