@@ -276,6 +276,30 @@ export function testSideQuestObjectives(): { total: number; passed: number; fail
         11: { isPacked: false },
         12: { nagProbability: 0 },
         20: { isDebuggerDetected: false },
+        21: {
+          kernel32_MessageBoxA: 0x77D50120,
+          kernel32_ExitProcess: 0x77D50340,
+          iatValid: true
+        },
+        22: {
+          messageBoxTarget: 0x00410000,
+          isRedirected: true
+        },
+        23: {
+          entryPointBytes: '55 8B EC 83 EC 40',
+          bytesRestored: true
+        },
+        24: {
+          loaderActive: true,
+          patchApplied: true,
+          targetPID: 1234
+        },
+        25: {
+          isPacked: false,
+          oepFound: 0x00401000,
+          iatRebuilt: true,
+          isUnpacked: true
+        },
         31: { overlayKey: 'EXTRACTED' },
         32: { envValue: '1337' },
         33: { dr7Detected: false },

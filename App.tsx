@@ -223,6 +223,21 @@ const App: React.FC = () => {
       }, 5000);
   };
 
+  // --- TEST HOOKS FOR PLAYWRIGHT E2E TESTING ---
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      (window as any).testGameState = gameState;
+      (window as any).testSetGameState = (updates: Partial<GameState>) => {
+        setGameState(prev => ({ ...prev, ...updates }));
+      };
+      (window as any).testObjectiveComplete = currentLevel.objective(gameState);
+      (window as any).testCurrentLevel = currentLevel;
+      (window as any).testSetLevel = (level: number) => {
+        setGameState(prev => ({ ...prev, level }));
+      };
+    }
+  }, [gameState, currentLevel]);
+
   // --- CHECK CODEX UNLOCKS ---
   useEffect(() => {
       // Check if current level or state unlocks a codex entry

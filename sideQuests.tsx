@@ -356,86 +356,190 @@ const AntiDebugApp: React.FC<{ state: any }> = ({ state }) => (
     </div>
 );
 
-// SQ21: Keyfile
-const KeyfileApp: React.FC<{ state: any }> = ({ state }) => (
-    <div className="h-full bg-white text-black font-mono text-[9px] p-2 border border-zinc-400">
-        <div className="mb-2 font-bold underline">license.key</div>
-        <div className="grid grid-cols-8 gap-1">
-            {state.fileValid ? 
-                [..."GOODKEY!"].map((c,i) => <div key={i} className="text-green-600 font-bold">{c.charCodeAt(0).toString(16)}</div>) :
-                [..."BADFILE!"].map((c,i) => <div key={i} className="text-red-600">{c.charCodeAt(0).toString(16)}</div>)
-            }
-        </div>
-        <div className="mt-4 text-center border p-1 bg-zinc-100">
-            {state.fileValid ? "Valid License" : "Invalid File"}
-        </div>
-    </div>
-);
-
-// SQ22: IAT
-const IATApp: React.FC<{ state: any }> = ({ state }) => (
-    <div className="h-full bg-zinc-800 text-zinc-300 font-mono text-[9px] p-1">
-        <div className="bg-zinc-700 p-1 mb-1">Import Address Table</div>
-        <div className="space-y-1">
-            <div className="flex justify-between border-b border-zinc-600"><span>KERNEL32.DLL</span><span className={state.kernel32Valid ? "text-green-400" : "text-red-400"}>{state.kernel32Valid ? "OK" : "BROKEN"}</span></div>
-            <div className="pl-2 text-zinc-500">ExitProcess</div>
-            <div className="pl-2 text-zinc-500">CreateFileA</div>
-        </div>
-    </div>
-);
-
-// SQ23: DLL Dep
-const DLLDepApp: React.FC<{ state: any }> = ({ state }) => (
-    <BrokenWindow title="System Error" isCrashing={!state.dllFound}>
-        <div className="flex items-center gap-2 p-2">
-            <div className="text-red-600 text-2xl">X</div>
-            <div className="text-[10px]">
-                The program can't start because <b>VCRUNTIME140.dll</b> is missing from your computer.
+// SQ21: Import Rebuilding (IAT Reconstruction)
+const IATReconstructionApp: React.FC<{ state: any }> = ({ state }) => (
+    <div className="h-full bg-zinc-900 text-zinc-300 font-mono text-[9px] p-2">
+        <div className="bg-zinc-800 p-1 mb-2 border-b border-zinc-600">Import Address Table (IAT)</div>
+        <div className="space-y-2">
+            <div className="border border-zinc-700 p-1 bg-zinc-800/50">
+                <div className="text-yellow-500 mb-1">KERNEL32.DLL</div>
+                <div className="pl-2 flex justify-between items-center">
+                    <span className="text-zinc-400">MessageBoxA</span>
+                    <span className={`font-bold ${state.kernel32_MessageBoxA !== 0 ? 'text-green-400' : 'text-red-500'}`}>
+                        {state.kernel32_MessageBoxA !== 0 ? `0x${state.kernel32_MessageBoxA.toString(16).toUpperCase().padStart(8, '0')}` : '0x00000000 (NULL)'}
+                    </span>
+                </div>
+                <div className="pl-2 flex justify-between items-center">
+                    <span className="text-zinc-400">ExitProcess</span>
+                    <span className={`font-bold ${state.kernel32_ExitProcess !== 0 ? 'text-green-400' : 'text-red-500'}`}>
+                        {state.kernel32_ExitProcess !== 0 ? `0x${state.kernel32_ExitProcess.toString(16).toUpperCase().padStart(8, '0')}` : '0x00000000 (NULL)'}
+                    </span>
+                </div>
+            </div>
+            <div className="text-center mt-2">
+                <div className={`inline-block px-2 py-1 border text-[10px] font-bold ${state.iatValid ? 'border-green-500 text-green-400 bg-green-900/20' : 'border-red-500 text-red-400 bg-red-900/20'}`}>
+                    {state.iatValid ? "✓ IAT REBUILT" : "✗ IAT CORRUPTED"}
+                </div>
+            </div>
+            <div className="text-[8px] text-zinc-500 text-center mt-2">
+                Hint: Unpacked executables often have NULL IAT entries. Rebuild to restore functionality.
             </div>
         </div>
-        {state.dllFound && <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center font-bold text-green-800">DLL PATCHED</div>}
-    </BrokenWindow>
+    </div>
 );
 
-// SQ24: API Hook
-const APIHookApp: React.FC<{ state: any }> = ({ state }) => (
+// SQ22: API Redirection
+const APIRedirectionApp: React.FC<{ state: any }> = ({ state }) => (
     <div className="h-full bg-[#1e1e1e] text-[#d4d4d4] font-mono text-[9px] p-2">
-        <div className="text-[#569cd6]">void MessageBoxA(...)</div>
-        <div className="border-l-2 border-zinc-600 pl-2 mt-1">
-            {state.isHooked ? (
-                <div className="text-yellow-400 font-bold">
-                    JMP 0xMY_CODE<br/>
-                    <span className="text-zinc-500">// Hook Active</span>
+        <div className="bg-[#2d2d2d] p-1 mb-2 border-l-2 border-blue-500">KERNEL32.DLL - MessageBoxA</div>
+        <div className="space-y-2">
+            <div className="border border-zinc-700 p-2 bg-zinc-900/50">
+                <div className="text-[#569cd6] mb-1">Original Address:</div>
+                <div className="pl-2 text-zinc-400">0x77D50000 (kernel32.dll)</div>
+            </div>
+            <div className="border border-zinc-700 p-2 bg-zinc-900/50">
+                <div className="text-[#569cd6] mb-1">Current Target:</div>
+                <div className={`pl-2 font-bold ${state.isRedirected ? 'text-green-400' : 'text-zinc-400'}`}>
+                    0x{state.messageBoxTarget.toString(16).toUpperCase().padStart(8, '0')}
+                    {state.isRedirected && <span className="ml-2 text-yellow-500">(HOOKED)</span>}
                 </div>
-            ) : (
-                <div className="text-zinc-400">
-                    PUSH EBP<br/>
-                    MOV EBP, ESP<br/>
-                    ...
+            </div>
+            <div className="border border-yellow-900/50 p-2 bg-yellow-900/10">
+                <div className="text-yellow-500 mb-1">Hook Code @ 0x00410000:</div>
+                <div className={`pl-2 text-[8px] ${state.isRedirected ? 'text-green-400' : 'text-zinc-600'}`}>
+                    {state.isRedirected ? (
+                        <>
+                            <div>E9 xx xx xx xx    JMP custom_handler</div>
+                            <div className="text-zinc-500">; API redirected to your code</div>
+                        </>
+                    ) : (
+                        <div>00 00 00 00 00    (empty)</div>
+                    )}
                 </div>
-            )}
+            </div>
+            <div className="text-center mt-2">
+                <div className={`inline-block px-2 py-1 border text-[10px] font-bold ${state.isRedirected ? 'border-green-500 text-green-400' : 'border-zinc-600 text-zinc-400'}`}>
+                    {state.isRedirected ? "✓ API REDIRECTED" : "○ NO HOOK"}
+                </div>
+            </div>
         </div>
     </div>
 );
 
-// SQ25: Anti-Tamper (Self-Healing Memory)
-const AntiTamperApp: React.FC<{ state: any }> = ({ state }) => (
-    <BrokenWindow title="System Guardian v4.0">
-        <div className="p-4 flex flex-col items-center">
-            <div className={`w-16 h-16 rounded-full border-4 flex items-center justify-center mb-4 transition-colors ${state.tamperDetected ? 'border-red-600 bg-red-100' : 'border-green-600 bg-green-100'}`}>
-                <span className="text-2xl">{state.tamperDetected ? '⚠️' : '🛡️'}</span>
-            </div>
-            <div className="text-[10px] font-bold uppercase mb-2">Memory Integrity</div>
-            <div className={`w-full p-2 text-center text-xs border ${state.tamperDetected ? 'bg-red-600 text-white animate-pulse' : 'bg-white text-green-700'}`}>
-                {state.tamperDetected ? "UNAUTHORIZED WRITE DETECTED" : "SECURE"}
-            </div>
-            {state.checkDisabled && (
-                <div className="mt-4 text-[9px] text-red-600 font-mono border border-red-600 p-1 transform -rotate-12">
-                    WATCHDOG KILLED
+// SQ23: Stolen Bytes
+const StolenBytesApp: React.FC<{ state: any }> = ({ state }) => (
+    <div className="h-full bg-black text-green-500 font-mono text-[9px] p-2">
+        <div className="border-b border-green-900 pb-1 mb-2">Entry Point (OEP) - 0x00401000</div>
+        <div className="space-y-2">
+            <div className="border border-zinc-700 p-2 bg-zinc-900/50">
+                <div className="text-yellow-500 mb-1">Current Bytes:</div>
+                <div className="pl-2 font-mono text-[8px]">
+                    {state.entryPointBytes.split(' ').map((byte: string, i: number) => (
+                        <span key={i} className={byte === 'CC' ? 'text-red-500' : 'text-green-400'}>
+                            {byte}{' '}
+                        </span>
+                    ))}
                 </div>
-            )}
+                <div className="pl-2 text-zinc-500 text-[8px] mt-1">
+                    {state.entryPointBytes === "CC CC CC CC CC CC" ? "INT3 padding (stolen by protector)" : "Original prologue"}
+                </div>
+            </div>
+            <div className="border border-green-900/50 p-2 bg-green-900/10">
+                <div className="text-green-500 mb-1">Expected Prologue:</div>
+                <div className="pl-2 font-mono text-[8px] text-green-400">
+                    55 8B EC 83 EC 40
+                </div>
+                <div className="pl-2 text-zinc-500 text-[8px] mt-1">
+                    PUSH EBP; MOV EBP,ESP; SUB ESP,40
+                </div>
+            </div>
+            <div className="text-center mt-2">
+                <div className={`inline-block px-2 py-1 border text-[10px] font-bold ${state.bytesRestored ? 'border-green-500 text-green-400' : 'border-red-500 text-red-400'}`}>
+                    {state.bytesRestored ? "✓ BYTES RESTORED" : "✗ BYTES STOLEN"}
+                </div>
+            </div>
         </div>
-    </BrokenWindow>
+    </div>
+);
+
+// SQ24: Runtime Patcher / Loader
+const RuntimePatcherApp: React.FC<{ state: any }> = ({ state }) => (
+    <div className="h-full bg-zinc-900 flex gap-2 p-2">
+        <div className="flex-1 border border-zinc-700 bg-black p-2">
+            <div className="text-yellow-500 text-[9px] font-bold mb-2">LOADER.EXE</div>
+            <div className="text-zinc-400 text-[8px] space-y-1">
+                <div>{state.loaderActive ? '✓' : '○'} Attach to PID {state.targetPID || 'XXXX'}</div>
+                <div>{state.loaderActive ? '✓' : '○'} Read process memory</div>
+                <div>{state.patchApplied ? '✓' : '○'} Write patch bytes</div>
+                <div>{state.patchApplied ? '✓' : '○'} Resume execution</div>
+            </div>
+            <div className="mt-4 text-center">
+                <div className={`inline-block px-2 py-1 border text-[8px] ${state.loaderActive ? 'border-green-500 text-green-400' : 'border-zinc-600 text-zinc-400'}`}>
+                    {state.loaderActive ? 'LOADER ACTIVE' : 'IDLE'}
+                </div>
+            </div>
+        </div>
+        <div className="flex-1 border border-zinc-700 bg-zinc-900 p-2">
+            <div className="text-blue-500 text-[9px] font-bold mb-2">TARGET.EXE (PID: {state.targetPID || '????'})</div>
+            <div className="text-zinc-400 text-[8px] font-mono space-y-1">
+                <div className="text-zinc-500">0x00401000:</div>
+                <div className={state.patchApplied ? 'text-green-400' : 'text-red-400'}>
+                    {state.patchApplied ? 'EB 05 90 90 90' : '74 05 E8 FF FF'}
+                </div>
+                <div className="text-zinc-500 text-[7px] mt-1">
+                    {state.patchApplied ? '; JMP +5 (patched)' : '; JZ +5 (original)'}
+                </div>
+            </div>
+            <div className="mt-4 text-center">
+                <div className={`inline-block px-2 py-1 border text-[8px] ${state.patchApplied ? 'border-green-500 text-green-400 bg-green-900/20' : 'border-red-500 text-red-400'}`}>
+                    {state.patchApplied ? '✓ PATCHED' : '✗ UNPATCHED'}
+                </div>
+            </div>
+        </div>
+    </div>
+);
+
+// SQ25: Armadillo Unpacker
+const ArmadilloUnpackerApp: React.FC<{ state: any }> = ({ state }) => (
+    <div className="h-full bg-zinc-950 text-zinc-300 font-mono text-[9px] p-2">
+        <div className="bg-red-900/30 border border-red-900 p-1 mb-2 text-center">
+            <span className="text-red-400 font-bold">🛡️ ARMADILLO PROTECTED</span>
+        </div>
+        <div className="space-y-2">
+            <div className="border border-zinc-700 p-2 bg-zinc-900/50">
+                <div className="flex justify-between items-center">
+                    <span className="text-zinc-400">Packer Status:</span>
+                    <span className={`font-bold ${state.isPacked ? 'text-red-400' : 'text-green-400'}`}>
+                        {state.isPacked ? 'PACKED' : 'UNPACKED'}
+                    </span>
+                </div>
+            </div>
+            <div className="border border-zinc-700 p-2 bg-zinc-900/50">
+                <div className="flex justify-between items-center">
+                    <span className="text-zinc-400">OEP (Entry Point):</span>
+                    <span className={`font-bold ${state.oepFound !== 0 ? 'text-green-400' : 'text-zinc-600'}`}>
+                        {state.oepFound !== 0 ? `0x${state.oepFound.toString(16).toUpperCase().padStart(8, '0')}` : 'NOT FOUND'}
+                    </span>
+                </div>
+            </div>
+            <div className="border border-zinc-700 p-2 bg-zinc-900/50">
+                <div className="flex justify-between items-center">
+                    <span className="text-zinc-400">IAT Rebuilt:</span>
+                    <span className={`font-bold ${state.iatRebuilt ? 'text-green-400' : 'text-red-400'}`}>
+                        {state.iatRebuilt ? 'YES' : 'NO'}
+                    </span>
+                </div>
+            </div>
+            <div className="mt-4 text-center">
+                <div className={`inline-block px-3 py-1 border text-[10px] font-bold ${state.isUnpacked ? 'border-green-500 text-green-400 bg-green-900/20' : 'border-red-500 text-red-400 bg-red-900/20'}`}>
+                    {state.isUnpacked ? '✓ SUCCESSFULLY UNPACKED' : '✗ STILL PROTECTED'}
+                </div>
+            </div>
+            <div className="text-[7px] text-zinc-500 text-center mt-2">
+                Technique: Find OEP, dump process, rebuild IAT
+            </div>
+        </div>
+    </div>
 );
 
 // SQ26: SEH Crash
@@ -778,19 +882,100 @@ export const SIDE_QUESTS: SideQuest[] = [
   { id: 18, title: "Reverse Me #18", filename: "POLY.EXE", description: "Decrypt polymorphic layers.", component: PolymorphicApp, memoryLayout: [{ key: 'layer', label: 'LAYER', type: 'int', offset: 0x900F00 }], initialState: { layer: 0, jumpTarget: '0x401000', xorKey: 0x55 }, objective: (s) => s.archiveMemory.layer >= 5 },
   { id: 19, title: "Reverse Me #19", filename: "CAVE.EXE", description: "Inject code cave.", component: CodeCaveApp, memoryLayout: [{ key: 'counter', label: 'CNT', type: 'int', offset: 0x901000 }], initialState: { counter: 0, caveCode: "" }, objective: (s) => s.archiveMemory.counter >= 1000 },
   { id: 20, title: "Reverse Me #20", filename: "ANTIDBG.EXE", description: "Hide from debugger.", component: AntiDebugApp, memoryLayout: [{ key: 'isDebuggerDetected', label: 'DBG_FLAG', type: 'bool', offset: 0x901100 }], initialState: { isDebuggerDetected: true }, objective: (s) => s.archiveMemory.isDebuggerDetected === false },
-  { id: 21, title: "Reverse Me #21", filename: "KEYFILE.EXE", description: "Validate keyfile.", component: KeyfileApp, memoryLayout: [{ key: 'fileValid', label: 'FILE_OK', type: 'bool', offset: 0x901250 }], initialState: { fileContent: "BAD", fileValid: false }, objective: (s) => s.archiveMemory.fileValid === true },
-  { id: 22, title: "Reverse Me #22", filename: "IAT.EXE", description: "Fix imports.", component: IATApp, memoryLayout: [{ key: 'kernel32Valid', label: 'IAT_K32', type: 'bool', offset: 0x901300 }], initialState: { kernel32Valid: false, user32Valid: true }, objective: (s) => s.archiveMemory.kernel32Valid === true },
-  { id: 23, title: "Reverse Me #23", filename: "DLL.EXE", description: "Fix dependency.", component: DLLDepApp, memoryLayout: [{ key: 'dllFound', label: 'DLL_OK', type: 'bool', offset: 0x901400 }], initialState: { dllFound: false }, objective: (s) => s.archiveMemory.dllFound === true },
-  { id: 24, title: "Reverse Me #24", filename: "HOOK.EXE", description: "Hook API.", component: APIHookApp, memoryLayout: [{ key: 'isHooked', label: 'HOOKED', type: 'bool', offset: 0x901500 }], initialState: { isHooked: false }, objective: (s) => s.archiveMemory.isHooked === true },
+  {
+    id: 21,
+    title: "Reverse Me #21: Import Rebuilding",
+    filename: "UNPACKED_UPX.EXE",
+    description: "The Import Address Table is corrupted after unpacking. Rebuild the IAT to restore functionality.",
+    component: IATReconstructionApp,
+    memoryLayout: [
+      { key: 'kernel32_MessageBoxA', label: 'IAT_MsgBox', type: 'int', offset: 0x901250 },
+      { key: 'kernel32_ExitProcess', label: 'IAT_Exit', type: 'int', offset: 0x901254 },
+      { key: 'iatValid', label: 'IAT_OK', type: 'bool', offset: 0x901260 }
+    ],
+    initialState: {
+      kernel32_MessageBoxA: 0x00000000,
+      kernel32_ExitProcess: 0x00000000,
+      iatValid: false
+    },
+    objective: (s) => s.archiveMemory.iatValid === true &&
+                       s.archiveMemory.kernel32_MessageBoxA !== 0 &&
+                       s.archiveMemory.kernel32_ExitProcess !== 0
+  },
+  {
+    id: 22,
+    title: "Reverse Me #22: API Redirection",
+    filename: "REDIRECT.EXE",
+    description: "Redirect MessageBoxA to a custom handler. Change the API target address.",
+    component: APIRedirectionApp,
+    memoryLayout: [
+      { key: 'messageBoxTarget', label: 'API_TARGET', type: 'int', offset: 0x901300 },
+      { key: 'isRedirected', label: 'HOOKED', type: 'bool', offset: 0x901310 }
+    ],
+    initialState: {
+      messageBoxTarget: 0x77D50000,
+      isRedirected: false
+    },
+    objective: (s) => s.archiveMemory.isRedirected === true &&
+                       s.archiveMemory.messageBoxTarget !== 0x77D50000
+  },
+  {
+    id: 23,
+    title: "Reverse Me #23: Stolen Bytes",
+    filename: "STOLEN_EP.EXE",
+    description: "The entry point prologue was stolen by a protector. Restore the original bytes: 55 8B EC 83 EC 40",
+    component: StolenBytesApp,
+    memoryLayout: [
+      { key: 'entryPointBytes', label: 'EP_CODE', type: 'string', offset: 0x901400 },
+      { key: 'bytesRestored', label: 'RESTORED', type: 'bool', offset: 0x901410 }
+    ],
+    initialState: {
+      entryPointBytes: "CC CC CC CC CC CC",
+      bytesRestored: false
+    },
+    objective: (s) => s.archiveMemory.entryPointBytes === "55 8B EC 83 EC 40" &&
+                       s.archiveMemory.bytesRestored === true
+  },
+  {
+    id: 24,
+    title: "Reverse Me #24: Runtime Patcher",
+    filename: "LOADER.EXE",
+    description: "Create a loader to patch the target process in memory. Activate loader and apply patch.",
+    component: RuntimePatcherApp,
+    memoryLayout: [
+      { key: 'loaderActive', label: 'LOADER_RUN', type: 'bool', offset: 0x901500 },
+      { key: 'patchApplied', label: 'PATCH_OK', type: 'bool', offset: 0x901510 },
+      { key: 'targetPID', label: 'PID', type: 'int', offset: 0x901520 }
+    ],
+    initialState: {
+      loaderActive: false,
+      patchApplied: false,
+      targetPID: 0
+    },
+    objective: (s) => s.archiveMemory.loaderActive === true &&
+                       s.archiveMemory.patchApplied === true
+  },
   {
     id: 25,
-    title: "Reverse Me #25: Anti-Tamper",
-    filename: "WATCHDOG.EXE",
-    description: "Memory is self-healing. Freeze the watchdog flag to disable the repair thread.",
-    component: AntiTamperApp,
-    memoryLayout: [{ key: 'checkDisabled', label: 'WATCHDOG', type: 'bool', offset: 0x901610 }, { key: 'tamperDetected', label: 'ALERT', type: 'bool', offset: 0x901600 }],
-    initialState: { tamperDetected: false, checkDisabled: false },
-    objective: (s) => s.archiveMemory.checkDisabled === true
+    title: "Reverse Me #25: Armadillo Unpacker",
+    filename: "ARMADILLO.EXE",
+    description: "Unpack this Armadillo-protected executable. Find OEP (0x00401000) and rebuild IAT.",
+    component: ArmadilloUnpackerApp,
+    memoryLayout: [
+      { key: 'isPacked', label: 'PACKED', type: 'bool', offset: 0x901600 },
+      { key: 'oepFound', label: 'OEP', type: 'int', offset: 0x901610 },
+      { key: 'iatRebuilt', label: 'IAT_OK', type: 'bool', offset: 0x901620 },
+      { key: 'isUnpacked', label: 'UNPACKED', type: 'bool', offset: 0x901630 }
+    ],
+    initialState: {
+      isPacked: true,
+      oepFound: 0x00000000,
+      iatRebuilt: false,
+      isUnpacked: false
+    },
+    objective: (s) => s.archiveMemory.isUnpacked === true &&
+                       s.archiveMemory.oepFound === 0x00401000 &&
+                       s.archiveMemory.iatRebuilt === true
   },
   {
     id: 26,
