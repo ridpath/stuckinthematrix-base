@@ -2545,6 +2545,18 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const handleKeypad = (key: string) => {
       if (connState === 'idle') return;
 
+      // BBS WELCOME SCREEN - Transition to menu on any key press (must be first)
+      if (bbsSessionState === 'welcome' && currentBBS) {
+          setBbsSessionState('menu');
+          addLog(">> ");
+          addLog("═════════════════════════════════════════════════════════");
+          addLog("  [1] FILE AREA    [2] MESSAGE BASE    [3] USER LIST");
+          addLog("  [4] LOGOFF");
+          addLog("═════════════════════════════════════════════════════════");
+          addLog(">> Command: _");
+          return;
+      }
+
       // RED BOX - Quarter deposit (Q key) when in dial_tone state
       if (key.toUpperCase() === 'Q' && connState === 'dial_tone' && bbsSessionState === 'idle') {
           playRedBoxQuarter();
@@ -2698,18 +2710,6 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               }
           }
       } 
-      
-      // BBS WELCOME SCREEN - Transition to menu on any key press
-      if (bbsSessionState === 'welcome' && currentBBS) {
-          setBbsSessionState('menu');
-          addLog(">> ");
-          addLog("═════════════════════════════════════════════════════════");
-          addLog("  [1] FILE AREA    [2] MESSAGE BASE    [3] USER LIST");
-          addLog("  [4] LOGOFF");
-          addLog("═════════════════════════════════════════════════════════");
-          addLog(">> Command: _");
-          return;
-      }
       
       // BBS MENU NAVIGATION - Handle 1-4 commands when in BBS session
       if (bbsSessionState === 'menu' && currentBBS && ['1', '2', '3', '4'].includes(key)) {
