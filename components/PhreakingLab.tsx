@@ -1759,50 +1759,75 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       return true;
   };
   
+  // God-Tier Red Box ACTS Tone Generator
+  // High-fidelity Automated Coin Toll Service (ACTS) bypass simulation
+  // Uses sample-accurate scheduling to prevent timing jitter
+  const playRedBoxTones = (pulseCount: number, duration: number, gap: number) => {
+      if (!ctxRef.current) {
+          // Initialize AudioContext if not already created
+          if (typeof AudioContext !== 'undefined') {
+              ctxRef.current = new AudioContext();
+          } else {
+              console.error('[RED BOX] AudioContext not available');
+              return;
+          }
+      }
+      
+      const now = ctxRef.current.currentTime;
+      
+      // Generate precision-scheduled dual-tone bursts
+      for (let i = 0; i < pulseCount; i++) {
+          // Calculate exact start and stop times (sample-accurate)
+          const startTime = now + (i * (duration + gap));
+          const stopTime = startTime + duration;
+          
+          // Dual oscillators for 1700Hz and 2200Hz (ACTS standard)
+          [1700, 2200].forEach(freq => {
+              const osc = ctxRef.current!.createOscillator();
+              const gain = ctxRef.current!.createGain();
+              
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, startTime);
+              
+              // Envelope: 5ms ramp up/down to simulate analog physical relays
+              gain.gain.setValueAtTime(0, startTime);
+              gain.gain.linearRampToValueAtTime(0.1, startTime + 0.005);
+              gain.gain.setValueAtTime(0.1, stopTime - 0.005);
+              gain.gain.linearRampToValueAtTime(0, stopTime);
+              
+              osc.connect(gain);
+              gain.connect(ctxRef.current!.destination);
+              
+              osc.start(startTime);
+              osc.stop(stopTime);
+          });
+      }
+  };
+  
   const playRedBoxQuarter = () => {
-      if (!ctxRef.current || !gainNodeRef.current) return;
+      if (!ctxRef.current && typeof AudioContext !== 'undefined') {
+          ctxRef.current = new AudioContext();
+      }
+      if (!ctxRef.current) return;
       
       addLog(">> [RED BOX] Depositing 25¢...");
       
-      // Red box quarter = 5 pulses of 1700Hz+2200Hz (33ms on, 33ms off)
-      let pulseCount = 0;
-      const pulseInterval = setInterval(() => {
-          if (pulseCount < 5) {
-              const osc1 = ctxRef.current!.createOscillator();
-              const osc2 = ctxRef.current!.createOscillator();
-              
-              osc1.frequency.value = 1700;
-              osc2.frequency.value = 2200;
-              osc1.type = 'sine';
-              osc2.type = 'sine';
-              
-              const gainNode = ctxRef.current!.createGain();
-              gainNode.gain.value = 0.15;
-              
-              osc1.connect(gainNode);
-              osc2.connect(gainNode);
-              gainNode.connect(gainNodeRef.current!);
-              
-              osc1.start();
-              osc2.start();
-              osc1.stop(ctxRef.current!.currentTime + 0.033);
-              osc2.stop(ctxRef.current!.currentTime + 0.033);
-              
-              pulseCount++;
-          } else {
-              clearInterval(pulseInterval);
-              addLog(">> [RED BOX] Payment accepted");
-              setPaymentDeposited(true);
-              
-              // Auto-dial pending number after payment
-              if (pendingDialNumber) {
-                  setTimeout(() => {
-                      setDialBuffer(pendingDialNumber);
-                      setPendingDialNumber("");
-                  }, 300);
-              }
+      // Quarter: 5 pulses, 33ms on, 33ms gap (ACTS specification)
+      playRedBoxTones(5, 0.033, 0.033);
+      
+      // Total duration = 5 * (33ms + 33ms) = 330ms
+      setTimeout(() => {
+          addLog(">> [RED BOX] Payment accepted");
+          setPaymentDeposited(true);
+          
+          // Auto-dial pending number after payment
+          if (pendingDialNumber) {
+              setTimeout(() => {
+                  setDialBuffer(pendingDialNumber);
+                  setPendingDialNumber("");
+              }, 100);
           }
-      }, 66); // 33ms on + 33ms off = 66ms per pulse
+      }, 350); // 330ms + 20ms buffer
   };
   
   const playTone = (freqs: [number, number], duration: number = 0.2, type: 'sine' | 'triangle' = 'sine', tolerance: number = 5) => {
@@ -1828,48 +1853,6 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       
       osc1.start();
       osc1.stop(ctxRef.current.currentTime + duration);
-  };
-  
-  // ACTS Red Box High-Fidelity Tone Generator
-  const playACTSTones = (pulseCount: number) => {
-      if (!ctxRef.current) {
-          if (typeof AudioContext !== 'undefined') {
-              ctxRef.current = new AudioContext();
-          } else {
-              console.error('[ACTS] AudioContext not available');
-              return;
-          }
-      }
-      
-      const now = ctxRef.current.currentTime;
-      const pulseLen = 0.066; // 66ms per ACTS specification
-      
-      // Generate precision-scheduled dual-tone bursts
-      for (let i = 0; i < pulseCount; i++) {
-          const startTime = now + (i * pulseLen * 2); // 66ms on, 66ms off
-          const stopTime = startTime + pulseLen;
-          
-          // Dual oscillators for 1700Hz and 2200Hz (ACTS standard)
-          [1700, 2200].forEach(freq => {
-              const osc = ctxRef.current!.createOscillator();
-              const gain = ctxRef.current!.createGain();
-              
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(freq, startTime);
-              
-              // Envelope to prevent clicking (5ms attack/release)
-              gain.gain.setValueAtTime(0, startTime);
-              gain.gain.linearRampToValueAtTime(0.1, startTime + 0.005);
-              gain.gain.linearRampToValueAtTime(0.1, stopTime - 0.005);
-              gain.gain.linearRampToValueAtTime(0, stopTime);
-              
-              osc.connect(gain);
-              gain.connect(ctxRef.current!.destination);
-              
-              osc.start(startTime);
-              osc.stop(stopTime);
-          });
-      }
   };
   
   // High-pass filter for 1970s telephone effect
