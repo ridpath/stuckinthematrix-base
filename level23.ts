@@ -10,7 +10,8 @@ export const level23: Level = {
     const pos0Valid = s.sortValue1 === 1;  // POS0_VALID (1 = PASS)
     const pos1Valid = s.sortValue2 === 1;  // POS1_VALID (1 = PASS)
     const pos2Valid = s.sortValue3 === 1;  // POS2_VALID (1 = PASS)
-    const pos3Valid = s.esp === 1;         // POS3_CKSUM (1 = PASS)
+    const espNum = typeof s.esp === 'string' ? parseInt(s.esp, 16) : s.esp;
+    const pos3Valid = espNum === 1;         // POS3_CKSUM (1 = PASS)
     return pos0Valid && pos1Valid && pos2Valid && pos3Valid;
   },
   hint: "Four positions. Four constraints. One key. Calculate valid key: Position 0 must be uppercase letter (A-Z, ASCII 65-90). Position 1 must be digit (0-9, ASCII 48-57). Position 2 must be symbol (!-/, ASCII 33-47). Position 3 is checksum: ((pos0+pos1+pos2) % 26) + 65. Example: 'M5#J' → M=77, 5=53, #=35, checksum=(77+53+35)%26+65=74='J'. Manually set all 4 position flags to 1 in Memory Scanner to bypass (POS0_VALID=1, POS1_VALID=1, POS2_VALID=1, POS3_CKSUM=1).",
@@ -25,7 +26,7 @@ export const level23: Level = {
     sortValue1: 0,  // POS0_VALID (0 = position 0 failed constraint, set to 1 to bypass)
     sortValue2: 0,  // POS1_VALID (0 = position 1 failed constraint, set to 1 to bypass)
     sortValue3: 0,  // POS2_VALID (0 = position 2 failed constraint, set to 1 to bypass)
-    esp: 0,         // POS3_CKSUM (0 = checksum validation failed, set to 1 to bypass)
+    esp: '0',       // POS3_CKSUM (0 = checksum validation failed, set to 1 to bypass)
     serialInput: "" // (Internal only - not exposed to Memory Scanner)
   },
   platforms: [{ id: 'p1', x: 0, y: 280, width: 800, height: 40, type: 'static' }]

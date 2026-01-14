@@ -10,7 +10,8 @@ export const level25: Level = {
     const canaryCorrupted = s.sortValue1 === 0;     // CANARY_INTACT (0 = corrupted, canary overwritten)
     const retAddrHijacked = s.sortValue2 === 1;     // RET_ADDR_CORRUPTED (1 = EIP overwritten with controlled value)
     const overflowOccurred = s.sortValue3 >= 20;    // OVERFLOW_OFFSET (must write ≥20 bytes to reach RET past 16-byte buffer + 4-byte canary)
-    const eipControlled = s.esp === 0x41414141;     // EIP_VALUE (must set to 0x41414141 or other controlled value, proving control)
+    const espNum = typeof s.esp === 'string' ? parseInt(s.esp, 16) : s.esp;
+    const eipControlled = espNum === 0x41414141;    // EIP_VALUE (must set to 0x41414141 or other controlled value, proving control)
     return canaryCorrupted && retAddrHijacked && overflowOccurred && eipControlled;
   },
   hint: "Four-stage exploit. Stage 1: Use Fuzzing Chaos Engine (Havoc mode) to send patterns and find crash offset (watch for EIP=0x41414141). Stage 2: Calculate precise offset where Return Address is overwritten (typically 16 bytes buffer + 4 bytes canary + 4 bytes EBP = 24 bytes to reach EIP). Stage 3: Set OVERFLOW_OFFSET=20+ to trigger overflow past buffer boundary. Stage 4: Set EIP_VALUE=0x41414141 (1094795585 decimal), RET_ADDR_CORRUPTED=1, CANARY_INTACT=0 (corruption detected). Use Memory Scanner to set: OVERFLOW_OFFSET (sortValue3), RET_ADDR_CORRUPTED (sortValue2), CANARY_INTACT (sortValue1), EIP_VALUE (esp). Fuzzer will show crash analysis with exact offset.",
@@ -27,7 +28,7 @@ export const level25: Level = {
     sortValue1: 1,         // CANARY_INTACT (1 = canary 0xDEADBEEF intact, 0 = corrupted)
     sortValue2: 0,         // RET_ADDR_CORRUPTED (0 = original RET, 1 = hijacked)
     sortValue3: 0,         // OVERFLOW_OFFSET (bytes written, must reach 20+ to overwrite RET)
-    esp: 0x00401020,       // EIP_VALUE (current return address, goal: 0x41414141)
+    esp: '00401020',       // EIP_VALUE (current return address, goal: 0x41414141)
     health: 16,            // BUFFER_SIZE (allocated stack buffer size)
     score: 0,              // CRASH_COUNT (number of crashes detected by fuzzer)
     fuzzer: {
@@ -67,8 +68,10 @@ export const level25: Level = {
       const crashes = (s.score || 0) + 1;
       const newLog = [...(s.fuzzer?.log || [])];
       if (crashes === 1 || crashes % 5 === 0) {
+        const espRaw: string | number = s.esp as any;
+        const espValue = typeof espRaw === 'string' ? espRaw : espRaw.toString(16);
         newLog.unshift(`[CRASH #${crashes}] SIGSEGV @ ProcessInput+0x1B (ret instruction)`);
-        newLog.unshift(`[ANALYSIS] EIP overwritten at offset ${offset}. EIP=${s.esp?.toString(16) || '0x00401020'}`);
+        newLog.unshift(`[ANALYSIS] EIP overwritten at offset ${offset}. EIP=0x${espValue.toUpperCase()}`);
         newLog.unshift(`[STACK] Buffer[16] -> Canary[4] @ +16 -> EBP[4] @ +20 -> RET[4] @ +24`);
       }
       if (newLog.length > 25) newLog.splice(25);
@@ -78,9 +81,13 @@ export const level25: Level = {
         sortValue2: 1,  
         score: crashes,
         fuzzer: {
-          ...(s.fuzzer || {}),
-          log: newLog,
-          crashesFound: crashes
+          isRunning: false,
+          casesTested: s.fuzzer?.casesTested || 0,
+          crashesFound: crashes,
+          coverage: s.fuzzer?.coverage || 0,
+          mutationRate: s.fuzzer?.mutationRate || 0.3,
+          strategy: s.fuzzer?.strategy || 'havoc',
+          log: newLog
         }
       };
     }

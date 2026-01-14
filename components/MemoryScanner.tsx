@@ -532,7 +532,13 @@ const MemoryScanner: React.FC<MemoryScannerProps> = ({ gameState, onApplyHack, o
                       0x{addr}
                     </td>
                     <td className={`p-3 font-black transition-all ${isChange ? 'text-red-500 translate-x-1' : 'text-zinc-400'}`}>
-                      {target?.type === 'pointer' ? '0x' + getLiveValue(addr).toString(16).toUpperCase() : target?.type === 'string' ? `"${getLiveValue(addr)}"` : (typeof getLiveValue(addr) === 'number' ? getLiveValue(addr).toFixed(target?.type === 'float' ? 2 : 0) : getLiveValue(addr))}
+                      {(() => {
+                        const value = getLiveValue(addr);
+                        if (target?.type === 'pointer') return '0x' + (typeof value === 'number' ? value.toString(16).toUpperCase() : value);
+                        if (target?.type === 'string') return `"${value}"`;
+                        if (typeof value === 'number') return value.toFixed(target?.type === 'float' ? 2 : 0);
+                        return value;
+                      })()}
                     </td>
                     <td className="p-3 text-right">
                       <button onClick={() => {

@@ -101,15 +101,13 @@ export function validateSideQuests(): ValidationReport {
           agentInterdictionActive: false,
           interdictionStage: 0,
           phreakingActive: false,
-          phreakingCompleted: false,
+          phreakingStage: 0,
           espEnabled: false,
           ghostMode: false,
           activeTool: 'scanner',
           monitorTab: 'memory',
           basementOpen: false,
-          konamiProgress: 0,
-          notificationQueue: [],
-          fuzzer: { isRunning: false, iterations: 0, lastCrash: null }
+          fuzzer: { isRunning: false, casesTested: 0, crashesFound: 0, coverage: 0, mutationRate: 0.3, strategy: 'havoc' as const, log: [] }
         };
 
         const initialResult = quest.objective(mockGameState as GameState);
@@ -242,15 +240,13 @@ export function testSideQuestObjectives(): { total: number; passed: number; fail
         agentInterdictionActive: false,
         interdictionStage: 0,
         phreakingActive: false,
-        phreakingCompleted: false,
+        phreakingStage: 0,
         espEnabled: false,
         ghostMode: false,
         activeTool: 'scanner',
         monitorTab: 'memory',
         basementOpen: false,
-        konamiProgress: 0,
-        notificationQueue: [],
-        fuzzer: { isRunning: false, iterations: 0, lastCrash: null }
+        fuzzer: { isRunning: false, casesTested: 0, crashesFound: 0, coverage: 0, mutationRate: 0.3, strategy: 'havoc' as const, log: [] }
       };
 
       const initialResult = quest.objective(mockGameState as GameState);

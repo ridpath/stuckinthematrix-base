@@ -1,5 +1,7 @@
 
-export type DataType = 'int' | 'float' | 'bool' | 'pointer' | 'byte' | 'string' | 'vector3';
+import React from 'react';
+
+export type DataType = 'int' | 'float' | 'bool' | 'pointer' | 'byte' | 'string' | 'vector3' | 'array';
 
 export interface MemoryTarget {
   key: string;

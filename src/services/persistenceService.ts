@@ -67,8 +67,7 @@ class PersistenceService {
           db.createObjectStore('hexEditorHistory', { keyPath: 'id' });
         }
         if (!db.objectStoreNames.contains('autoSaves')) {
-          const autoSaveStore = db.createObjectStore('autoSaves', { keyPath: 'timestamp' });
-          autoSaveStore.createIndex('by-timestamp', 'timestamp');
+          db.createObjectStore('autoSaves', { keyPath: 'timestamp' });
         }
       },
     });

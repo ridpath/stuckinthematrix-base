@@ -10,7 +10,8 @@ export const level24: Level = {
     const codeValid = s.sortValue1 === 1;      // CODE_SECTION_CRC (1 = integrity pass)
     const dataValid = s.sortValue2 === 1;      // DATA_SECTION_CRC (1 = integrity pass)
     const stackValid = s.sortValue3 === 1;     // STACK_GUARD_CRC (1 = integrity pass)
-    const importValid = s.esp === 1;           // IMPORT_TABLE_CRC (1 = integrity pass)
+    const espNum = typeof s.esp === 'string' ? parseInt(s.esp, 16) : s.esp;
+    const importValid = espNum === 1;          // IMPORT_TABLE_CRC (1 = integrity pass)
     const notViolated = s.score === 0;         // INTEGRITY_VIOLATION (0 = no violation)
     const healthModified = s.health > 100;     // Actual goal: modify health while bypassing CRC
     return codeValid && dataValid && stackValid && importValid && notViolated && healthModified;
@@ -29,7 +30,7 @@ export const level24: Level = {
     sortValue1: 0,  // CODE_SECTION_CRC (0 = FAIL, checksum mismatch detected)
     sortValue2: 0,  // DATA_SECTION_CRC (0 = FAIL)
     sortValue3: 0,  // STACK_GUARD_CRC (0 = FAIL)
-    esp: 0,         // IMPORT_TABLE_CRC (0 = FAIL)
+    esp: '0',       // IMPORT_TABLE_CRC (0 = FAIL)
     score: 0,       // INTEGRITY_VIOLATION (0 = none, 999 = violation detected)
     health: 100     // HEALTH_VAL (goal: increase >100 while passing CRC checks)
   },
@@ -37,7 +38,8 @@ export const level24: Level = {
     const codeValid = s.sortValue1 === 1;
     const dataValid = s.sortValue2 === 1;
     const stackValid = s.sortValue3 === 1;
-    const importValid = s.esp === 1;
+    const espNum = typeof s.esp === 'string' ? parseInt(s.esp, 16) : s.esp;
+    const importValid = espNum === 1;
     
     const allCRCsPassed = codeValid && dataValid && stackValid && importValid;
     const healthModified = s.health !== 100;

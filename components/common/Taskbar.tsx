@@ -1,7 +1,7 @@
 import React from 'react';
 import { useWindowManager } from '../../src/hooks/useWindowManager';
 import { TaskbarIcon } from './TaskbarIcon';
-import { WindowID } from '../../src/contexts/WindowManagerContext';
+import { WindowID, WindowState } from '../../src/contexts/WindowManagerContext';
 
 interface TaskbarProps {
   cpuUsage?: number;
@@ -12,8 +12,11 @@ export const Taskbar: React.FC<TaskbarProps> = ({ cpuUsage = 0, memoryUsage = 0 
   const { windows, restoreWindow } = useWindowManager();
 
   const minimizedWindows = Array.from(windows.values()).filter(
-    (window): window is import('../../src/contexts/WindowManagerContext').WindowState => 
-      window !== undefined && 'isMinimized' in window && 'isVisible' in window && window.isMinimized && window.isVisible
+    (window): window is WindowState => {
+      if (!window) return false;
+      const w = window as WindowState;
+      return w.isMinimized === true && w.isVisible === true;
+    }
   );
 
   const getMiniVisualization = (id: WindowID) => {
