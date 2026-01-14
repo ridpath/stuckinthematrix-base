@@ -35,6 +35,10 @@ interface PersistenceContextType {
   } | null>;
   clearAllData: () => Promise<void>;
   lastAutoSave: number | null;
+  registerAutoSaveCallback: (callback: () => Promise<void>) => void;
+  unregisterAutoSaveCallback: (callback: () => Promise<void>) => void;
+  startAutoSave: (interval: number) => void;
+  stopAutoSave: () => void;
 }
 
 const PersistenceContext = createContext<PersistenceContextType | undefined>(undefined);
@@ -114,6 +118,22 @@ export const PersistenceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setLastAutoSave(null);
   }, []);
 
+  const registerAutoSaveCallback = useCallback((callback: () => Promise<void>) => {
+    persistenceService.registerAutoSaveCallback(callback);
+  }, []);
+
+  const unregisterAutoSaveCallback = useCallback((callback: () => Promise<void>) => {
+    persistenceService.unregisterAutoSaveCallback(callback);
+  }, []);
+
+  const startAutoSave = useCallback((interval: number) => {
+    persistenceService.startAutoSave(interval);
+  }, []);
+
+  const stopAutoSave = useCallback(() => {
+    persistenceService.stopAutoSave();
+  }, []);
+
   return (
     <PersistenceContext.Provider
       value={{
@@ -129,6 +149,10 @@ export const PersistenceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         loadAutoSave,
         clearAllData,
         lastAutoSave,
+        registerAutoSaveCallback,
+        unregisterAutoSaveCallback,
+        startAutoSave,
+        stopAutoSave,
       }}
     >
       {children}
