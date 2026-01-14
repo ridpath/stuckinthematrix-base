@@ -12,6 +12,12 @@
     "test:phase1": "playwright test tests/exploits/phase1",
     "test:phase2": "playwright test tests/exploits/phase2",
     "test:phase3": "playwright test tests/exploits/phase3",
+    "test:phase4": "playwright test tests/exploits/phase4",
+    "test:phase5": "playwright test tests/exploits/phase5",
+    "test:phase6": "playwright test tests/exploits/phase6",
+    "test:levels": "playwright test tests/exploits/phase1 tests/exploits/phase2 tests/exploits/phase3 tests/exploits/phase4 tests/exploits/phase5 tests/exploits/phase6",
+    "test:sidequests": "playwright test tests/exploits/sidequests",
+    "test:all": "playwright test tests/exploits",
     "test:report": "playwright show-report"
   },
   "dependencies": {
