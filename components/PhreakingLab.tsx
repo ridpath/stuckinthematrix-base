@@ -88,6 +88,7 @@ type BBSFileSection = {
     name: string;
     description: string;
     files: BBSFile[];
+    requirement?: string; // Achievement or condition required to access
 };
 
 type BBSUser = {
@@ -977,6 +978,12 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
             { name: "Exploit Collection", description: "Hacking tools and exploits", files: [
                 { name: "unix_rootkit_v2.tar.gz", size: "124K", uploader: "Terminus", date: "08/15/1989", desc: "Unix rootkit for persistent access" },
                 { name: "vax_vms_exploits.txt", size: "45K", uploader: "Erik Bloodaxe", date: "09/05/1989", desc: "VAX/VMS vulnerability collection" }
+            ]},
+            { name: "☆ LOD SECRET STASH ☆", description: "Legion of Doom classified archives", requirement: "LOD_SECRET_STASH", files: [
+                { name: "master_tandem_map.txt", size: "456K", uploader: "Lex Luthor", date: "CLASSIFIED", desc: "Complete AT&T tandem routing database - EYES ONLY" },
+                { name: "nsa_backdoor_list.txt", size: "234K", uploader: "Terminus", date: "CLASSIFIED", desc: "Government backdoors in commercial systems" },
+                { name: "lod_master_exploit_db.zip", size: "2.3M", uploader: "Erik Bloodaxe", date: "CLASSIFIED", desc: "LOD master exploit collection (1984-1989)" },
+                { name: "level_50_kernel_bypass.asm", size: "67K", uploader: "The Mentor", date: "CLASSIFIED", desc: "Level 50 kernel exploit - GAME BREAKING" }
             ]}
         ],
         users: [
@@ -1024,6 +1031,12 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
             { name: "LOD Archives", description: "Legion of Doom files", files: [
                 { name: "lod_tech_journal_3.txt", size: "289K", uploader: "Lex Luthor", date: "09/01/1988", desc: "LOD Technical Journal Issue 3" },
                 { name: "lod_west_intel.txt", size: "56K", uploader: "Lord Digital", date: "10/01/1989", desc: "LOD West Coast intelligence" }
+            ]},
+            { name: "☆ LOD SECRET STASH ☆", description: "Legion of Doom classified archives", requirement: "LOD_SECRET_STASH", files: [
+                { name: "pacbell_master_keys.txt", size: "189K", uploader: "Lord Digital", date: "CLASSIFIED", desc: "Pacific Bell master account credentials" },
+                { name: "hollywood_celeb_dox.txt", size: "345K", uploader: "Agent Steal", date: "CLASSIFIED", desc: "Celebrity phone records and addresses - LOD West collection" },
+                { name: "silicon_valley_backdoors.txt", size: "267K", uploader: "The Mentor", date: "CLASSIFIED", desc: "Corporate network backdoors - Apple, HP, Sun" },
+                { name: "lod_west_war_chest.zip", size: "1.8M", uploader: "Lord Digital", date: "CLASSIFIED", desc: "West Coast emergency exploit arsenal" }
             ]}
         ],
         users: [
@@ -1074,6 +1087,12 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
                 { name: "lod_founding_charter.txt", size: "12K", uploader: "Lex Luthor", date: "07/04/1984", desc: "The founding document of LOD" },
                 { name: "lod_member_list.txt", size: "8K", uploader: "Lex Luthor", date: "12/01/1988", desc: "LOD membership roster (historical)" },
                 { name: "phrack_lod_special.txt", size: "156K", uploader: "Knight Lightning", date: "06/01/1986", desc: "Phrack special issue on LOD", contentPath: "PHRACK/PHRACK-2.txt" }
+            ]},
+            { name: "☆ LOD SECRET STASH ☆", description: "Legion of Doom classified archives", requirement: "LOD_SECRET_STASH", files: [
+                { name: "operation_sundevil_intel.txt", size: "567K", uploader: "Lex Luthor", date: "CLASSIFIED", desc: "FBI Operation Sundevil leaked intelligence - HIGH RISK" },
+                { name: "lod_hq_master_archive.zip", size: "3.4M", uploader: "Lex Luthor", date: "CLASSIFIED", desc: "IOCOM master archive - Complete LOD knowledge base" },
+                { name: "bell_south_911_files.txt", size: "234K", uploader: "The Prophet", date: "CLASSIFIED", desc: "BellSouth E911 system documentation - DANGEROUS" },
+                { name: "lod_founder_notes.txt", size: "89K", uploader: "Lex Luthor", date: "CLASSIFIED", desc: "Lex Luthor's personal phreaking notes (1982-1989)" }
             ]}
         ],
         users: [
@@ -1181,6 +1200,57 @@ const BBS_DIRECTORY: Record<string, BBSEntry> = {
             { handle: "Corrupt", location: "New York, NY", lastCall: "Today 22:12", calls: 7123, status: "online" },
             { handle: "Dark Avenger", location: "Sofia, Bulgaria", lastCall: "Today 15:34", calls: 5421, status: "offline" },
             { handle: "Phiber Optik", location: "New York, NY", lastCall: "2 hours ago", calls: 9234, status: "offline" }
+        ]
+    },
+    "9166899123": {
+        name: "Sacramento Bridge",
+        software: "Custom",
+        era: "1987-1990",
+        baudRate: 1200,
+        sysop: "Peacekeeper",
+        location: "Sacramento, CA",
+        lore: "Neutral territory in the LOD/MOD war. Peace talks and cooperation.",
+        reward: "WAR_NEUTRAL_ACHIEVEMENT",
+        faction: "neutral",
+        discoverable: true,
+        messageBoards: [
+            { name: "Neutral Ground", description: "War-free discussion zone", access: "public", messages: [
+                { from: "Peacekeeper", to: "All", subject: "Welcome to Neutral Territory", date: "10/01/1989", body: ["This board is neutral ground in the LOD/MOD conflict.", "No faction warfare. No ego battles.", "We're here to share knowledge, not fight wars.", "Both sides have valuable skills - let's learn from each other."] },
+                { from: "Knight Lightning", to: "All", subject: "PHRACK's Position", date: "10/05/1989", body: ["PHRACK magazine stays neutral.", "We publish content from both LOD and MOD.", "Knowledge should be free and accessible to all.", "The scene is bigger than any single group."] }
+            ]},
+            { name: "Bridge Talks", description: "LOD and MOD peace discussions", access: "elite", messages: [
+                { from: "Peacekeeper", to: "LOD, MOD", subject: "Bridge Meeting - October 15", date: "10/08/1989", body: ["Organizing peace talks between LOD and MOD representatives.", "Neutral location. No recording. Off the record.", "Goal: Reduce conflict, increase cooperation.", "Both groups have been invited."] },
+                { from: "Erik Bloodaxe", to: "All", subject: "LOD Perspective", date: "10/12/1989", body: ["LOD respects the bridge concept.", "We're tired of the constant attacks.", "We built this scene - we want to preserve it.", "Willing to talk if MOD comes in good faith."] },
+                { from: "Acid Phreak", to: "All", subject: "MOD Response", date: "10/13/1989", body: ["MOD appreciates the neutral ground.", "We're not against LOD - just against being controlled.", "The scene needs new energy and new ideas.", "Let's see if we can find common ground."] }
+            ]},
+            { name: "Cooperation Projects", description: "Joint LOD/MOD initiatives", access: "public", messages: [
+                { from: "Peacekeeper", to: "All", subject: "Project Switchbook", date: "10/20/1989", body: ["Starting joint documentation project.", "Comprehensive guide to ESS switching systems.", "Both LOD and MOD members contributing.", "Proof that cooperation works better than conflict."] },
+                { from: "The Mentor", to: "All", subject: "Shared Knowledge Database", date: "10/25/1989", body: ["Creating unified knowledge repository.", "Best exploits and techniques from both groups.", "This is what the scene should be about.", "Knowledge over ego."] }
+            ]}
+        ],
+        fileSections: [
+            { name: "Peace Archives", description: "Bridge documentation", files: [
+                { name: "bridge_charter.txt", size: "12K", uploader: "Peacekeeper", date: "10/01/1989", desc: "Sacramento Bridge founding principles" },
+                { name: "neutrality_agreement.txt", size: "8K", uploader: "Peacekeeper", date: "10/10/1989", desc: "LOD/MOD neutrality agreement draft" },
+                { name: "cooperation_examples.txt", size: "23K", uploader: "Knight Lightning", date: "10/20/1989", desc: "Historical examples of hacker cooperation" }
+            ]},
+            { name: "Project Switchbook", description: "Joint LOD/MOD documentation", files: [
+                { name: "switchbook_v1.txt", size: "145K", uploader: "Erik Bloodaxe", date: "10/22/1989", desc: "Comprehensive ESS switching guide (LOD contribution)" },
+                { name: "switchbook_v1_mod_additions.txt", size: "89K", uploader: "Phiber Optik", date: "10/24/1989", desc: "MOD additions and corrections to Switchbook" },
+                { name: "combined_exploit_db.txt", size: "234K", uploader: "Peacekeeper", date: "10/28/1989", desc: "Unified exploit database from both factions" }
+            ]},
+            { name: "Scene Philosophy", description: "Hacker culture and ethics", files: [
+                { name: "hacker_ethics_debate.txt", size: "67K", uploader: "The Mentor", date: "10/15/1989", desc: "What defines a true hacker?" },
+                { name: "knowledge_vs_destruction.txt", size: "34K", uploader: "Knight Lightning", date: "10/18/1989", desc: "The ethics of disclosure" },
+                { name: "phrack_neutrality_editorial.txt", size: "15K", uploader: "Knight Lightning", date: "10/25/1989", desc: "PHRACK editorial on scene unity", contentPath: "PHRACK/PHRACK-7.txt" }
+            ]}
+        ],
+        users: [
+            { handle: "Peacekeeper", location: "Sacramento, CA", lastCall: "Today 20:15", calls: 5234, status: "online" },
+            { handle: "Knight Lightning", location: "Austin, TX", lastCall: "Today 19:45", calls: 8934, status: "online" },
+            { handle: "Erik Bloodaxe", location: "Houston, TX", lastCall: "Today 18:22", calls: 7123, status: "offline" },
+            { handle: "Acid Phreak", location: "New York, NY", lastCall: "Today 17:34", calls: 6421, status: "offline" },
+            { handle: "The Mentor", location: "Houston, TX", lastCall: "5 hours ago", calls: 8234, status: "offline" }
         ]
     }
 };
@@ -1486,6 +1556,31 @@ const BBS_WELCOME_SCREENS: Record<string, string[]> = {
         "║  Operation Shockwave Status: █████████░░░ 90% Ready       ║",
         "╚════════════════════════════════════════════════════════════╝",
         ""
+    ],
+    "9166899123": [ // Sacramento Bridge
+        "  ╔═══════════════════════════════════════════════════════════╗",
+        "  ║  ░██████╗ █████╗  █████╗ ██████╗  █████╗ ███╗   ███╗     ║",
+        "  ║  ██╔════╝██╔══██╗██╔══██╗██╔══██╗██╔══██╗████╗ ████║     ║",
+        "  ║  ╚█████╗ ███████║██║  ╚═╝██████╔╝███████║██╔████╔██║     ║",
+        "  ║  ░╚═══██╗██╔══██║██║  ██╗██╔══██╗██╔══██║██║╚██╔╝██║     ║",
+        "  ║  ██████╔╝██║  ██║╚█████╔╝██║  ██║██║  ██║██║ ╚═╝ ██║     ║",
+        "  ║  ╚═════╝ ╚═╝  ╚═╝ ╚════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝     ╚═╝     ║",
+        "  ║            ██████╗ ██████╗ ██╗██████╗  ██████╗ ███████╗  ║",
+        "  ║            ██╔══██╗██╔══██╗██║██╔══██╗██╔════╝ ██╔════╝  ║",
+        "  ║            ██████╔╝██████╔╝██║██║  ██║██║  ███╗█████╗    ║",
+        "  ║            ██╔══██╗██╔══██╗██║██║  ██║██║   ██║██╔══╝    ║",
+        "  ║            ██████╔╝██║  ██║██║██████╔╝╚██████╔╝███████╗  ║",
+        "  ║            ╚═════╝ ╚═╝  ╚═╝╚═╝╚═════╝  ╚═════╝ ╚══════╝  ║",
+        "  ╠═══════════════════════════════════════════════════════════╣",
+        "  ║            ☮ NEUTRAL TERRITORY IN THE LOD/MOD WAR ☮       ║",
+        "  ╠═══════════════════════════════════════════════════════════╣",
+        "  ║  Running: Custom BBS v2.5 | 1200 Baud | Sacramento, CA    ║",
+        "  ║  Sysop: Peacekeeper | Peace through Knowledge             ║",
+        "  ║  Status: WAR-FREE ZONE | All factions welcome              ║",
+        "  ╠═══════════════════════════════════════════════════════════╣",
+        "  ║  'The scene is bigger than any war. Together we rise.'    ║",
+        "  ╚═══════════════════════════════════════════════════════════╝",
+        ""
     ]
 };
 
@@ -1525,7 +1620,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const [mfSequenceBuffer, setMfSequenceBuffer] = useState("");
 
   // BBS Session State
-  type BBSSessionState = 'idle' | 'connecting' | 'handshake' | 'connected' | 'menu' | 'file_area' | 'file_section' | 'message_base' | 'message_board' | 'message_read' | 'user_list' | 'downloading' | 'disconnected';
+  type BBSSessionState = 'idle' | 'connecting' | 'handshake' | 'connected' | 'menu' | 'file_area' | 'file_section' | 'message_base' | 'message_board' | 'message_read' | 'user_list' | 'downloading' | 'disconnected' | 'file_read_complete' | 'hidden_who' | 'hidden_chat' | 'hidden_elite';
   const [bbsSessionState, setBbsSessionState] = useState<BBSSessionState>('idle');
   const [currentBBS, setCurrentBBS] = useState<BBSEntry | null>(null);
   const [currentBBSNumber, setCurrentBBSNumber] = useState<string>("");
@@ -1536,6 +1631,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const [selectedMessageBoard, setSelectedMessageBoard] = useState<number>(-1);
   const [selectedMessage, setSelectedMessage] = useState<number>(-1);
   const [discoveredBBS, setDiscoveredBBS] = useState<string[]>([]);
+  const [hiddenCommandStep, setHiddenCommandStep] = useState<number>(0);
   const [sysopChallengeActive, setSysopChallengeActive] = useState(false);
   const [sysopInput, setSysopInput] = useState("");
   const [sysopTimer, setSysopTimer] = useState(10);
@@ -2337,8 +2433,13 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               addLog(">> ");
               addLog(">> FILE AREA - SECTIONS");
               addLog("═════════════════════════════════════════════════════════");
-              currentBBS.fileSections.forEach((section, idx) => {
-                  addLog(`  [${idx + 1}] ${section.name}`);
+              const accessibleSections = currentBBS.fileSections.filter(section => {
+                  if (!section.requirement) return true;
+                  return (gameState.achievements || []).includes(section.requirement);
+              });
+              accessibleSections.forEach((section, idx) => {
+                  const originalIdx = currentBBS.fileSections.indexOf(section);
+                  addLog(`  [${originalIdx + 1}] ${section.name}`);
                   addLog(`      ${section.description}`);
                   addLog(`      Files: ${section.files.length}`);
               });
@@ -2392,6 +2493,16 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           const sectionIdx = parseInt(key) - 1;
           if (sectionIdx >= 0 && sectionIdx < currentBBS.fileSections.length) {
               const section = currentBBS.fileSections[sectionIdx];
+              
+              // Check if section has requirement
+              if (section.requirement && !(gameState.achievements || []).includes(section.requirement)) {
+                  addLog(">> ");
+                  addLog(">> [ACCESS DENIED]");
+                  addLog(">> This section requires special access privileges.");
+                  addLog(">> ");
+                  return;
+              }
+              
               setSelectedFileSection(sectionIdx);
               setBbsSessionState('file_section');
               addLog(">> ");
@@ -2493,6 +2604,32 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                                   if (newMODRep < currentMODRep) {
                                       addLog(`>> [FACTION] MOD -5 reputation (${newMODRep}/100)`);
                                   }
+                                  
+                                  // SECRET FILE DROP TRACKING
+                                  const lodDownloads = (gameState.lodDownloadCount || 0) + 1;
+                                  onApplyHack('lodDownloadCount', lodDownloads);
+                                  
+                                  if (lodDownloads === 5 && !(gameState.achievements || []).includes('LOD_SECRET_STASH')) {
+                                      setTimeout(() => {
+                                          addLog(">> ");
+                                          addLog(">> ══════════════════════════════════════════════════════");
+                                          addLog(">> [!!!] SYSTEM MESSAGE FROM LEX LUTHOR [!!!]");
+                                          addLog(">> ══════════════════════════════════════════════════════");
+                                          addLog(">> ");
+                                          addLog(">> 'You've proven yourself loyal to the Legion of Doom.'");
+                                          addLog(">> 'Five downloads shows dedication to our cause.'");
+                                          addLog(">> 'Access granted to LOD SECRET STASH.'");
+                                          addLog(">> ");
+                                          addLog(">> Hidden file sections now visible on all LOD boards:");
+                                          addLog(">> • The Underground (201-957-1976)");
+                                          addLog(">> • Pacific Alliance (818-280-5710)");
+                                          addLog(">> • IOCOM (512-448-8950)");
+                                          addLog(">> ");
+                                          addLog(">> ══════════════════════════════════════════════════════");
+                                          addLog(">> ");
+                                          onApplyHack('achievements', [...(gameState.achievements || []), 'LOD_SECRET_STASH']);
+                                      }, 1000);
+                                  }
                               } else if (currentBBS.faction === 'MOD') {
                                   const newMODRep = Math.min(100, currentMODRep + 10);
                                   const newLODRep = Math.max(-100, currentLODRep - 5);
@@ -2527,6 +2664,11 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                                   } else if (currentBBS.reward === 'LEVEL_39_ENCRYPTION_KEY') {
                                       onApplyHack('intel', [...(gameState.intel || []), 'LEVEL_39_ENCRYPTION']);
                                       addLog(">> Intel added: Level 39 encryption bypass key");
+                                  } else if (currentBBS.reward === 'WAR_NEUTRAL_ACHIEVEMENT') {
+                                      onApplyHack('achievements', [...(gameState.achievements || []), 'WAR_NEUTRAL']);
+                                      addLog(">> ☮ Achievement Unlocked: WAR NEUTRAL ☮");
+                                      addLog(">> 'Knowledge transcends faction warfare'");
+                                      addLog(">> Bonus: -10% heat penalty for all future downloads");
                                   }
                               }, 500);
                           }
@@ -2572,6 +2714,188 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           });
           addLog("═════════════════════════════════════════════════════════");
           addLog(">> Enter file number, or [B]ack to sections");
+          addLog(">> Command: _");
+          return;
+      }
+      
+      // HIDDEN COMMAND: /WHO - Dialogue tree
+      if (bbsSessionState === 'hidden_who' && currentBBS) {
+          if (hiddenCommandStep === 0) {
+              if (key === '1') {
+                  addLog(">> ");
+                  addLog(">> You: 'Found it in a wardialer scan.'");
+                  addLog(">> ");
+                  addLog(`>> ${currentBBS.sysop}: "A wardialer? Impressive."`);
+                  addLog(`>> ${currentBBS.sysop}: "Not many kids have the patience for that."`);
+                  addLog(`>> ${currentBBS.sysop}: "Maybe you're not just another script kiddie."`);
+                  addLog(">> ");
+                  addLog(">> [+5% LOD/MOD Reputation]");
+                  if (currentBBS.faction === 'LOD') {
+                      const newRep = Math.min(100, (gameState.lodReputation || 0) + 5);
+                      onApplyHack('lodReputation', newRep);
+                  } else if (currentBBS.faction === 'MOD') {
+                      const newRep = Math.min(100, (gameState.modReputation || 0) + 5);
+                      onApplyHack('modReputation', newRep);
+                  }
+                  addLog(">> [Press any key to continue]");
+                  setHiddenCommandStep(1);
+              } else if (key === '2') {
+                  addLog(">> ");
+                  addLog(">> You: 'A friend gave it to me.'");
+                  addLog(">> ");
+                  addLog(`>> ${currentBBS.sysop}: "A friend? What's their handle?"`);
+                  addLog(">> You: '...'");
+                  addLog(`>> ${currentBBS.sysop}: "That's what I thought."`);
+                  addLog(`>> ${currentBBS.sysop}: "Don't lie to me again."`);
+                  addLog(">> ");
+                  addLog(">> [Press any key to continue]");
+                  setHiddenCommandStep(1);
+              } else if (key === '3') {
+                  addLog(">> ");
+                  addLog(">> You: '...'");
+                  addLog(">> ");
+                  addLog(`>> ${currentBBS.sysop}: "The silent type, huh?"`);
+                  addLog(`>> ${currentBBS.sysop}: "Smart. Never reveal your sources."`);
+                  addLog(`>> ${currentBBS.sysop}: "I respect that."`);
+                  addLog(">> ");
+                  addLog(">> [+3% LOD/MOD Reputation]");
+                  if (currentBBS.faction === 'LOD') {
+                      const newRep = Math.min(100, (gameState.lodReputation || 0) + 3);
+                      onApplyHack('lodReputation', newRep);
+                  } else if (currentBBS.faction === 'MOD') {
+                      const newRep = Math.min(100, (gameState.modReputation || 0) + 3);
+                      onApplyHack('modReputation', newRep);
+                  }
+                  addLog(">> [Press any key to continue]");
+                  setHiddenCommandStep(1);
+              }
+          } else if (hiddenCommandStep === 1) {
+              setBbsSessionState('menu');
+              setHiddenCommandStep(0);
+              addLog(">> ");
+              addLog(">> ═════════════════════════════════════════════════════════");
+              addLog(`>> ${currentBBS.name.toUpperCase()} - MAIN MENU`);
+              addLog(">> ═════════════════════════════════════════════════════════");
+              addLog(">>  [1] Message Boards");
+              addLog(">>  [2] File Area");
+              addLog(">>  [3] User List");
+              addLog(">>  [4] System Information");
+              addLog(">> ");
+              addLog(">>  [G]oodbye (Logoff)");
+              addLog(">> ═════════════════════════════════════════════════════════");
+              addLog(">> Command: _");
+          }
+          return;
+      }
+      
+      // HIDDEN COMMAND: /CHAT - Dialogue tree
+      if (bbsSessionState === 'hidden_chat' && currentBBS) {
+          if (hiddenCommandStep === 0) {
+              if (key === '1') {
+                  addLog(">> ");
+                  addLog(">> You: 'How do I get elite access?'");
+                  addLog(">> ");
+                  addLog(`>> ${currentBBS.sysop}: "Elite access is earned, not given."`);
+                  addLog(`>> ${currentBBS.sysop}: "Prove your loyalty to the scene."`);
+                  if (currentBBS.faction === 'LOD') {
+                      addLog(`>> ${currentBBS.sysop}: "LOD values knowledge and documentation."`);
+                      addLog(`>> ${currentBBS.sysop}: "Download our journals. Study them."`);
+                  } else if (currentBBS.faction === 'MOD') {
+                      addLog(`>> ${currentBBS.sysop}: "MOD values action and results."`);
+                      addLog(`>> ${currentBBS.sysop}: "Show us what you can do."`);
+                  }
+                  addLog(`>> ${currentBBS.sysop}: "Build reputation, then we'll talk."`);
+                  addLog(">> ");
+                  addLog(">> [TIP] Download files from faction boards to gain reputation");
+                  addLog(">> [Press any key to continue]");
+                  setHiddenCommandStep(1);
+              } else if (key === '2') {
+                  addLog(">> ");
+                  addLog(">> You: 'What's the deal with LOD and MOD?'");
+                  addLog(">> ");
+                  if (currentBBS.faction === 'LOD') {
+                      addLog(`>> ${currentBBS.sysop}: "LOD built this scene from nothing."`);
+                      addLog(`>> ${currentBBS.sysop}: "We wrote the technical journals."`);
+                      addLog(`>> ${currentBBS.sysop}: "We documented the switches and exploits."`);
+                      addLog(`>> ${currentBBS.sysop}: "MOD are just kids standing on our shoulders."`);
+                  } else if (currentBBS.faction === 'MOD') {
+                      addLog(`>> ${currentBBS.sysop}: "LOD is stuck in the past."`);
+                      addLog(`>> ${currentBBS.sysop}: "Blue boxes and crossbar switches are obsolete."`);
+                      addLog(`>> ${currentBBS.sysop}: "MOD owns the digital future - ESS switches, NYNEX."`);
+                      addLog(`>> ${currentBBS.sysop}: "They taught us well, but it's our time now."`);
+                  } else {
+                      addLog(`>> ${currentBBS.sysop}: "LOD and MOD both have skills."`);
+                      addLog(`>> ${currentBBS.sysop}: "But their war is getting out of hand."`);
+                      addLog(`>> ${currentBBS.sysop}: "Too much ego, not enough cooperation."`);
+                  }
+                  addLog(">> ");
+                  addLog(">> [Press any key to continue]");
+                  setHiddenCommandStep(1);
+              } else if (key === '3') {
+                  addLog(">> ");
+                  addLog(">> You: 'Can you give me access to more files?'");
+                  addLog(">> ");
+                  addLog(`>> ${currentBBS.sysop}: "Everything you need is already here."`);
+                  addLog(`>> ${currentBBS.sysop}: "Read the file descriptions carefully."`);
+                  addLog(`>> ${currentBBS.sysop}: "Some files have more value than others."`);
+                  if (currentBBS.faction) {
+                      addLog(`>> ${currentBBS.sysop}: "Build your reputation and doors will open."`);
+                  }
+                  addLog(">> ");
+                  addLog(">> [Press any key to continue]");
+                  setHiddenCommandStep(1);
+              } else if (key === 'Q') {
+                  addLog(">> ");
+                  addLog(`>> ${currentBBS.sysop} has left the chat.`);
+                  addLog(">> ");
+                  setBbsSessionState('menu');
+                  setHiddenCommandStep(0);
+                  addLog(">> ═════════════════════════════════════════════════════════");
+                  addLog(`>> ${currentBBS.name.toUpperCase()} - MAIN MENU`);
+                  addLog(">> ═════════════════════════════════════════════════════════");
+                  addLog(">>  [1] Message Boards");
+                  addLog(">>  [2] File Area");
+                  addLog(">>  [3] User List");
+                  addLog(">>  [4] System Information");
+                  addLog(">> ");
+                  addLog(">>  [G]oodbye (Logoff)");
+                  addLog(">> ═════════════════════════════════════════════════════════");
+                  addLog(">> Command: _");
+              }
+          } else if (hiddenCommandStep === 1) {
+              setBbsSessionState('menu');
+              setHiddenCommandStep(0);
+              addLog(">> ");
+              addLog(">> ═════════════════════════════════════════════════════════");
+              addLog(`>> ${currentBBS.name.toUpperCase()} - MAIN MENU`);
+              addLog(">> ═════════════════════════════════════════════════════════");
+              addLog(">>  [1] Message Boards");
+              addLog(">>  [2] File Area");
+              addLog(">>  [3] User List");
+              addLog(">>  [4] System Information");
+              addLog(">> ");
+              addLog(">>  [G]oodbye (Logoff)");
+              addLog(">> ═════════════════════════════════════════════════════════");
+              addLog(">> Command: _");
+          }
+          return;
+      }
+      
+      // HIDDEN COMMAND: /ELITE - Return to menu
+      if (bbsSessionState === 'hidden_elite' && currentBBS) {
+          setBbsSessionState('menu');
+          setHiddenCommandStep(0);
+          addLog(">> ");
+          addLog(">> ═════════════════════════════════════════════════════════");
+          addLog(`>> ${currentBBS.name.toUpperCase()} - MAIN MENU`);
+          addLog(">> ═════════════════════════════════════════════════════════");
+          addLog(">>  [1] Message Boards");
+          addLog(">>  [2] File Area");
+          addLog(">>  [3] User List");
+          addLog(">>  [4] System Information");
+          addLog(">> ");
+          addLog(">>  [G]oodbye (Logoff)");
+          addLog(">> ═════════════════════════════════════════════════════════");
           addLog(">> Command: _");
           return;
       }
@@ -2632,8 +2956,13 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           addLog(">> ");
           addLog(">> FILE AREA - SECTIONS");
           addLog("═════════════════════════════════════════════════════════");
-          currentBBS.fileSections.forEach((section, idx) => {
-              addLog(`  [${idx + 1}] ${section.name}`);
+          const accessibleSections = currentBBS.fileSections.filter(section => {
+              if (!section.requirement) return true;
+              return (gameState.achievements || []).includes(section.requirement);
+          });
+          accessibleSections.forEach((section, idx) => {
+              const originalIdx = currentBBS.fileSections.indexOf(section);
+              addLog(`  [${originalIdx + 1}] ${section.name}`);
               addLog(`      ${section.description}`);
               addLog(`      Files: ${section.files.length}`);
           });
@@ -3221,6 +3550,116 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       if (!bbsCommandInput.trim()) return;
       
       const cmd = bbsCommandInput.trim().toUpperCase();
+      
+      // Check for hidden slash commands
+      if (cmd.startsWith('/')) {
+          if (cmd === '/WHO') {
+              setHiddenCommandStep(0);
+              setBbsSessionState('hidden_who');
+              addLog(">> ");
+              addLog(">> [SYSTEM] Initiating user scan...");
+              addLog(">> ");
+              setTimeout(() => {
+                  addLog(">> ONLINE USERS:");
+                  addLog(">> ────────────────────────────────────────");
+                  if (currentBBS) {
+                      const onlineUsers = currentBBS.users.filter(u => u.status === 'online');
+                      onlineUsers.forEach(user => {
+                          addLog(`>>  • ${user.handle.padEnd(20)} [${user.location}]`);
+                      });
+                  }
+                  addLog(">> ────────────────────────────────────────");
+                  addLog(">> ");
+                  addLog(">> A private message window appears...");
+                  addLog(">> ");
+                  addLog(`>> ${currentBBS?.sysop}: "Hey, I don't recognize you."`);
+                  addLog(`>> ${currentBBS?.sysop}: "Who gave you this number?"`);
+                  addLog(">> ");
+                  addLog(">> [1] Tell the truth");
+                  addLog(">> [2] Lie about your source");
+                  addLog(">> [3] Stay silent");
+                  addLog(">> ");
+                  addLog(">> Choice: _");
+              }, 800);
+              setBbsCommandInput("");
+              return;
+          } else if (cmd === '/CHAT') {
+              setHiddenCommandStep(0);
+              setBbsSessionState('hidden_chat');
+              addLog(">> ");
+              addLog(">> [SYSTEM] Requesting sysop chat...");
+              addLog(">> ");
+              setTimeout(() => {
+                  addLog(`>> ${currentBBS?.sysop} has entered the chat.`);
+                  addLog(">> ");
+                  addLog(`>> ${currentBBS?.sysop}: "Most users don't know about this command."`);
+                  addLog(`>> ${currentBBS?.sysop}: "You've done your homework."`);
+                  addLog(`>> ${currentBBS?.sysop}: "What do you need?"`);
+                  addLog(">> ");
+                  addLog(">> [1] Ask about elite access");
+                  addLog(">> [2] Ask about LOD vs MOD war");
+                  addLog(">> [3] Request file access");
+                  addLog(">> [Q] Exit chat");
+                  addLog(">> ");
+                  addLog(">> Choice: _");
+              }, 800);
+              setBbsCommandInput("");
+              return;
+          } else if (cmd === '/ELITE') {
+              setHiddenCommandStep(0);
+              setBbsSessionState('hidden_elite');
+              addLog(">> ");
+              addLog(">> [SYSTEM] Checking credentials...");
+              addLog(">> ");
+              
+              const lodRep = gameState.lodReputation || 0;
+              const modRep = gameState.modReputation || 0;
+              const hasFactionRep = lodRep >= 30 || modRep >= 30;
+              
+              setTimeout(() => {
+                  if (!hasFactionRep) {
+                      addLog(">> [ACCESS DENIED]");
+                      addLog(">> Your reputation precedes you... or doesn't.");
+                      addLog(">> Build faction reputation before accessing elite areas.");
+                      addLog(">> ");
+                      addLog(">> [Press any key to continue]");
+                  } else {
+                      addLog(">> [ACCESS GRANTED]");
+                      addLog(">> ");
+                      addLog(`>> ${currentBBS?.sysop}: "I've been watching your activities."`);
+                      
+                      if (currentBBS?.faction === 'LOD' && lodRep >= 30) {
+                          addLog(`>> ${currentBBS?.sysop}: "You've proven yourself loyal to LOD."`);
+                          addLog(`>> ${currentBBS?.sysop}: "Here's something special..."`);
+                          addLog(">> ");
+                          addLog(">> [UNLOCKED] LOD Elite Archive Section");
+                          addLog(">> [INTEL] NYNEX Master Tandem Routes");
+                          onApplyHack('intel', [...(gameState.intel || []), 'NYNEX_TANDEM_ROUTES']);
+                      } else if (currentBBS?.faction === 'MOD' && modRep >= 30) {
+                          addLog(`>> ${currentBBS?.sysop}: "You've shown dedication to MOD."`);
+                          addLog(`>> ${currentBBS?.sysop}: "The future is ours..."`);
+                          addLog(">> ");
+                          addLog(">> [UNLOCKED] MOD Elite Operations Section");
+                          addLog(">> [INTEL] 5ESS Switch Root Exploit");
+                          onApplyHack('intel', [...(gameState.intel || []), '5ESS_ROOT_EXPLOIT']);
+                      }
+                      
+                      addLog(">> ");
+                      addLog(">> [Press any key to continue]");
+                  }
+              }, 1000);
+              setBbsCommandInput("");
+              return;
+          } else {
+              addLog(">> ");
+              addLog(">> [ERROR] Unknown command");
+              addLog(">> ");
+              setBbsCommandInput("");
+              return;
+          }
+      }
+      
+      // Normal command processing
       for (const char of cmd) {
           handleKeypad(char);
       }
