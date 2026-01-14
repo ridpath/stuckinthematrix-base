@@ -59,6 +59,138 @@ const HVT_DIRECTORY: Record<string, { agency: string, title: string, heat: numbe
     "8004249090": { agency: "Secret Service", title: "Historical Trace Line", heat: 100, audio: "/audio/fbiopenup.mp3", action: "INSTANT_RAID" }
 };
 
+// BBS DIRECTORY - Historical Bulletin Board Systems (1980-1990)
+type BBSEntry = {
+    name: string;
+    software: string;
+    era: '1980-1983' | '1984-1986' | '1987-1990';
+    baudRate: 300 | 1200 | 2400 | 9600;
+    lore: string;
+    reward?: string;
+    files: string[];
+    requirement?: string;
+    isTrap?: boolean;
+    trapEffect?: string;
+    discoverable?: boolean;
+};
+
+const BBS_DIRECTORY: Record<string, BBSEntry> = {
+    "5169386722": {
+        name: "Plovernet",
+        software: "RBBS-PC",
+        era: "1980-1983",
+        baudRate: 300,
+        lore: "The 'Grandfather' of hacker boards. Ward Christensen's creation.",
+        reward: "MANUAL_OF_PHREAKING",
+        files: ["phreaking_manual.txt", "mf_frequencies.doc", "blue_box_theory.pdf"],
+        discoverable: true
+    },
+    "9148331171": {
+        name: "Sherwood Forest",
+        software: "Custom",
+        era: "1980-1983",
+        baudRate: 300,
+        lore: "Iconic NY phreaking repository. Home of the original phone phreaks.",
+        reward: "BLUE_BOX_SCHEMATIC",
+        files: ["blue_box_schematic.pdf", "cap_n_crunch.txt", "2600hz_theory.doc"],
+        requirement: "MANUAL_OF_PHREAKING",
+        discoverable: true
+    },
+    "4154943716": {
+        name: "8BBS",
+        software: "8-Bit BBS",
+        era: "1980-1983",
+        baudRate: 300,
+        lore: "The haunt of early Apple II hackers. Woz was here.",
+        reward: "WOZNIAK_DISCIPLE",
+        files: ["disk_utility_v1.dsk", "apple_dos_3.3_crack.txt", "woz_notes.txt"],
+        discoverable: true
+    },
+    "2013341507": {
+        name: "The Stronghold",
+        software: "PCBoard",
+        era: "1984-1986",
+        baudRate: 1200,
+        lore: "Home of the Legion of Doom (LOD). Elite access only.",
+        reward: "LOD_MEMBERSHIP",
+        files: ["lod_manifest.txt", "erik_bloodaxe_notes.txt", "lex_luthor_tools.zip"],
+        requirement: "archiveTutorial39Completed",
+        discoverable: false
+    },
+    "3144320756": {
+        name: "The Metal Shop",
+        software: "WWIV",
+        era: "1984-1986",
+        baudRate: 2400,
+        lore: "Technical hub for hardware hacking and kernel exploitation.",
+        reward: "LEVEL_44_OFFSET",
+        files: ["kernel_exploit_level44.txt", "memory_offset_0xDEADBEEF.doc", "hardware_mods.pdf"],
+        discoverable: true
+    },
+    "4147894210": {
+        name: "Exec-PC",
+        software: "PCBoard",
+        era: "1987-1990",
+        baudRate: 9600,
+        lore: "The 'Giant' of the 80s. 300 phone lines, 100GB storage.",
+        reward: "MEM_SCANNER_V2",
+        files: ["mem_scanner_v2.exe", "multi_address_patcher.c", "exec_pc_utils.zip"],
+        discoverable: true
+    },
+    "4153326106": {
+        name: "The Well",
+        software: "Custom/UNIX",
+        era: "1987-1990",
+        baudRate: 2400,
+        lore: "Heart of early hacker culture. Whole Earth 'Lectronic Link.",
+        reward: "COMMUNITY_MASK",
+        files: ["whole_earth_codex.txt", "hacker_manifesto.txt", "community_guidelines.doc"],
+        discoverable: true
+    },
+    "7183618664": {
+        name: "The Pits",
+        software: "Wildcat!",
+        era: "1984-1986",
+        baudRate: 1200,
+        lore: "Legendary Pirate/Hacking board. Warez central.",
+        reward: "ELITE_WAREZ_TRADER",
+        files: ["level_29_lua_template.lua", "crack_tools_v3.zip", "pirate_manifest.txt"],
+        discoverable: true
+    },
+    "3104740421": {
+        name: "Shadowland",
+        software: "WWIV",
+        era: "1987-1990",
+        baudRate: 2400,
+        lore: "References Neuromancer & MOD. Cyberpunk aesthetic.",
+        reward: "LEVEL_39_ENCRYPTION_KEY",
+        files: ["encryption_key_level39.txt", "neuromancer_references.doc", "mod_intel.txt"],
+        discoverable: true
+    },
+    "2026539911": {
+        name: "FBI Sting",
+        software: "Renegade",
+        era: "1987-1990",
+        baudRate: 2400,
+        lore: "Operation Sun Devil honeypot. DO NOT ENTER.",
+        isTrap: true,
+        trapEffect: "IMMEDIATE_ANI_LOG",
+        files: ["legitimate_hacking_tools.zip", "definitely_not_a_trap.txt"],
+        discoverable: true
+    },
+    "7145228800": {
+        name: "The Outer Limits",
+        software: "PCBoard",
+        era: "1984-1986",
+        baudRate: 1200,
+        lore: "Historically raided board. Under surveillance.",
+        isTrap: true,
+        trapEffect: "RECOGNITION_ERROR",
+        files: ["exploit_collection.zip", "phreaker_database.txt"],
+        discoverable: true
+    }
+};
+
 // GOD NUMBERS - Special phreaking sequences (Blue Box MF)
 type GodNumber = {
     sequence: string;      // MF sequence like "KP011390669825T"
@@ -93,6 +225,19 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   // God Number tracking
   const [tone2600HoldTime, setTone2600HoldTime] = useState(0);
   const [mfSequenceBuffer, setMfSequenceBuffer] = useState("");
+
+  // BBS Session State
+  type BBSSessionState = 'idle' | 'connecting' | 'handshake' | 'connected' | 'menu' | 'file_area' | 'message_base' | 'user_list' | 'downloading' | 'disconnected';
+  const [bbsSessionState, setBbsSessionState] = useState<BBSSessionState>('idle');
+  const [currentBBS, setCurrentBBS] = useState<BBSEntry | null>(null);
+  const [currentBBSNumber, setCurrentBBSNumber] = useState<string>("");
+  const [bbsMenuSelection, setBbsMenuSelection] = useState<number>(0);
+  const [downloadProgress, setDownloadProgress] = useState(0);
+  const [downloadingFile, setDownloadingFile] = useState<string>("");
+  const [discoveredBBS, setDiscoveredBBS] = useState<string[]>([]);
+  const [sysopChallengeActive, setSysopChallengeActive] = useState(false);
+  const [sysopInput, setSysopInput] = useState("");
+  const [sysopTimer, setSysopTimer] = useState(10);
 
   const ctxRef = useRef<AudioContext | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);

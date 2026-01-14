@@ -1510,3 +1510,326 @@ export function getProgressiveHint(level: number, timeElapsed: number, attemptsC
   
   return null;
 }
+
+export const PARTY_MESSAGES = {
+  con_announcements: [
+    "DEF CON 32 party room 2318! BYOB and bring your war stories!",
+    "BlackHat after-party at the Rio. Password: 'snowcrash'",
+    "Lockpicking village is LIT right now. Someone just picked a Medeco in 30 seconds.",
+    "CTF finals in 2 hours. Team Plaid Parliament is dominating again.",
+    "Social engineering village roasted some poor script kiddie. It was beautiful.",
+    "Someone just gave a talk on exploiting smart toilets. I love this community.",
+    "Pool party at 3 AM. Bring rubber duckies and WiFi pineapples.",
+    "Rumor: NSA recruiters spotted at the bar. Act natural.",
+    "Wireless village found 47 unsecured networks. Casino security is PISSED.",
+    "Badge hacking contest winner gets free drinks all night!"
+  ],
+  drunk_messages: [
+    "*hic* you know what... ASLR is just... it's just address space... *hic* ...RANDOMIZATION",
+    "I'VE HAD 6 RED BULLS AND I CAN SEE THROUGH TIME",
+    "brb gonna go exploit this vending machine *stumbles*",
+    "dude... DUDE... what if the Matrix... is just a really big buffer overflow",
+    "*spills beer on keyboard* THAT'S FINE, IT'S MECHANICAL",
+    "I once hacked a Gibson. Wait, no, I watched Hackers. Same thing right?",
+    "KERNEL PANIC! Oh wait that's just my heart rate.",
+    "*hic* NOP sleds are just... they're beautiful man...",
+    "Anyone else seeing double? Is that ASLR or the vodka?",
+    "I'm not drunk, I'm just practicing social engineering on this bar stool."
+  ],
+  trash_talk: [
+    "Your exploit is so slow, ASLR expires before you get shell.",
+    "I've seen faster code execution in a TI-83 calculator.",
+    "Did you learn to hack from a cereal box?",
+    "Your ROP chain is held together with duct tape and prayers.",
+    "That payload has more bugs than the target binary.",
+    "I bet you Google 'how to metasploit'.",
+    "Your shellcode looks like it was written by a drunk Python developer.",
+    "Stack canaries laugh at your exploit attempts.",
+    "DEP eats your exploits for breakfast.",
+    "Even Windows Defender would catch your malware."
+  ],
+  music_culture: [
+    "Now playing: Dual Core - 'All the Things' 🎵",
+    "YTCracker's 'Meganerd' is the hacker national anthem. Don't @ me.",
+    "Remember when we all torrented The Matrix on Kazaa?",
+    "Hacking to chiptune music hits different.",
+    "If you're not coding to synthwave, you're doing it wrong.",
+    "MC Frontalot > your favorite rapper",
+    "BBS door games were peak gaming. Fight me.",
+    "*blasts Prodigy - Voodoo People* HACK THE PLANET!",
+    "90s rave culture and hacker culture were basically the same thing.",
+    "Defcon playlist: 90% industrial, 10% awkward silence in elevators."
+  ],
+  phreaking_stories: [
+    "Back in my day, we phreaked payphones with Captain Crunch whistles.",
+    "Remember blue boxes? Kids these days with their 'smartphones'...",
+    "I once convinced an operator I was a repair technician. Free calls for WEEKS.",
+    "Red boxes, blue boxes, beige boxes... we had a whole rainbow of crime.",
+    "Wardialing was how we found BBSs. Now you just... Google. Boring.",
+    "2600 Hz was the most beautiful sound in the world.",
+    "Payphones were our terminals. The street was our LAN.",
+    "Social engineering worked better before Caller ID ruined everything.",
+    "I miss the sound of a modem handshake. Pure digital poetry.",
+    "Ma Bell thought she was safe. She wasn't."
+  ],
+  bbs_nostalgia: [
+    "I was SysOp of a WWIV board with 2 whole nodes. I was basically a king.",
+    "Trade Wars 2002 > any modern MMO",
+    "ASCII art was a legitimate art form and I will die on this hill.",
+    "Door games, offline mail readers, file libraries... peak internet.",
+    "1200 baud felt like the future. Then 9600 BLEW MY MIND.",
+    "Waiting 3 hours to download a 500KB file built character.",
+    "ANSI art from ACiD and iCE was pure genius.",
+    "BBS meetups were the original social networks.",
+    "FidoNet was email before email was cool.",
+    "Kids today don't know the joy of a 14.4k USRobotics modem."
+  ],
+  warez_talk: [
+    "Warez scene in the 90s was INSANE. ISO hunts, NFO files, ASCii art...",
+    "The Pirate Bay? Cute. Try finding warez on newsgroups in 1995.",
+    "NFO files were better designed than most modern websites.",
+    "RiSC, PARADOX, RELOADED... legends never die.",
+    "Remember when cracks came with chiptune music?",
+    "0-day warez trading was the original cryptocurrency.",
+    "Ratio sites: download 1, upload 3. Builds character.",
+    "Scene groups had better code ethics than most startups.",
+    "Nothing beat finding a leaked 0-day on IRC at 3 AM.",
+    "FTP topsite wars were more intense than any CTF."
+  ],
+  arguments: [
+    "vim > emacs and that's a FACT",
+    "emacs is an operating system pretending to be an editor!",
+    "Tabs vs spaces? You're both wrong. Use butterflies.",
+    "Python is just executable pseudocode. FIGHT ME.",
+    "C is the only real programming language. Everything else is bloat.",
+    "Rust fanboys are the CrossFit of programming.",
+    "JavaScript is a crime against computer science.",
+    "Real hackers use arch btw",
+    "MacOS is just Unix for people who can't handle Linux.",
+    "Windows admins aren't real admins. There, I said it."
+  ],
+  chaos_events: [
+    "SCRIPT KIDDIE INVASION! Everyone hide your Metasploit!",
+    "Fed alert! Someone just asked about 'hacking the mainframe'",
+    "Legendary hacker @Kevin_Mitnick just joined the channel!",
+    "RAID BOSS: A wild penetration tester appears!",
+    "Server is lagging. Someone's probably DDoSing us for practice.",
+    "Channel topic changed to: 'HACK THE PLANET' by DarkTangent",
+    "Bot war detected! Prepare for ASCII spam!",
+    "DEFCON level: MIDNIGHT. Everyone panic appropriately.",
+    "Rainbow tables are raining from the sky. Take cover!",
+    "Kernel panic in channel #underground. All hope is lost."
+  ]
+};
+
+export const MINI_GAMES = {
+  trivia_questions: [
+    { q: "What port does SSH use by default?", a: "22", difficulty: "easy" },
+    { q: "What year was the Morris worm released?", a: "1988", difficulty: "medium" },
+    { q: "What does NOP stand for?", a: "No Operation", difficulty: "easy" },
+    { q: "Who wrote 'Smashing The Stack For Fun And Profit'?", a: "Aleph One", difficulty: "hard" },
+    { q: "What frequency did Captain Crunch's whistle produce?", a: "2600", difficulty: "medium" },
+    { q: "What's the return address on x86?", a: "EIP", difficulty: "medium" },
+    { q: "Name one member of L0pht Heavy Industries", a: "Mudge", difficulty: "hard" },
+    { q: "What does ASLR stand for?", a: "Address Space Layout Randomization", difficulty: "easy" }
+  ],
+  dares: [
+    "I dare you to solve this level using only hex editor modifications!",
+    "Double dare: Complete the next level in under 2 minutes.",
+    "I dare you to intentionally trigger a stack canary and screenshot it.",
+    "Post your most embarrassing exploit attempt.",
+    "Dare: Explain ASLR to your mom and record her reaction.",
+    "I dare you to complete a level while someone watches over your shoulder.",
+    "Triple dare: Write your exploit in pure assembly.",
+    "Dare: Complete this level using only GDB, no source code."
+  ]
+};
+
+export const EASTER_EGG_RESPONSES: Record<string, string[]> = {
+  '/party': [
+    "🎉 PARTY MODE ACTIVATED! 🎉",
+    "*DarkTangent turns up the music*",
+    "*YTCracker starts freestyle rapping about buffer overflows*",
+    "*Dual_Core drops sick beats*",
+    "Everyone in #underground is now dancing!",
+    "Party level: DEFCON 5 (wait, is 5 good or bad?)",
+    "🍺 Free drinks for everyone who can explain ROP chains while drunk! 🍺"
+  ],
+  '/warez': [
+    "Nice try, fed.",
+    "The warez scene died when Napster launched. Change my mind.",
+    "Check the FTP drop site. Password: 'elite_1337'",
+    "NFO files > modern documentation",
+    "Warez_Dood: 'I got that crack you need. 0-day, fresh off the scene.'",
+    "ISO hunt? More like FBI honeypot hunt.",
+    "The scene ain't what it used to be, kid."
+  ],
+  '/beef': [
+    "Oh, you wanna start something? *cracks knuckles*",
+    "vim users vs emacs users: FIGHT!",
+    "Tabs vs spaces: THE ULTIMATE SHOWDOWN",
+    "systemd is an abomination. @ me.",
+    "*jduck and mudge start arguing about exploit mitigation*",
+    "Language wars: C vs Rust vs Go. Let's settle this.",
+    "Someone just said PHP is good. KICK THEM."
+  ],
+  '/confess': [
+    "I once forgot to check for null bytes and spent 6 hours debugging.",
+    "I still Google basic syntax after 10 years of programming.",
+    "My first 'hack' was using inspect element on a web page.",
+    "I thought SQL injection was pronounced 'squeal' injection.",
+    "I once rm -rf'd production. I'll never admit who I am.",
+    "I still don't fully understand how ASLR works.",
+    "I copied my first exploit from Metasploit and claimed I wrote it."
+  ],
+  '/ascii': [
+    "┌─┐┬─┐┌─┐┬┌─┐┬─┐\n├─┤├┬┘├┤ ├┴┐├┬┘\n┴ ┴┴└─└─┘┴ ┴┴└─",
+    "╦ ╦╔═╗╔═╗╦╔═  ╔╦╗╦ ╦╔═╗  ╔═╗╦  ╔═╗╔╗╔╔═╗╔╦╗\n╠═╣╠═╣║  ╠╩╗   ║ ╠═╣║╣   ╠═╝║  ╠═╣║║║║╣  ║ \n╩ ╩╩ ╩╚═╝╩ ╩   ╩ ╩ ╩╚═╝  ╩  ╩═╝╩ ╩╝╚╝╚═╝ ╩ ",
+    "(╯°□°）╯︵ ┻━┻  FLIP ALL THE TABLES!",
+    "( •_•) ( •_•)>⌐■-■ (⌐■_■) DEAL WITH IT",
+    "░░░░░░░░░▄░░░░░░░░░░░░░░▄\n░░░░░░░░▌▒█░░░░░░░░░░░▄▀▒▌\n░░░░░░░░▌▒▒█░░░░░░░░▄▀▒▒▒▐\n░░░░░░░▐▄▀▒▒▀▀▀▀▄▄▄▀▒▒▒▒▒▐\n░░░░░▄▄▀▒░▒▒▒▒▒▒▒▒▒█▒▒▄█▒▐\n░░░▄▀▒▒▒░░░▒▒▒░░░▒▒▒▀██▀▒▌\n░░▐▒▒▒▄▄▒▒▒▒░░░▒▒▒▒▒▒▒▀▄▒▒▌\n░░▌░░▌█▀▒▒▒▒▒▄▀█▄▒▒▒▒▒▒▒█▒▐\n░▐░░░▒▒▒▒▒▒▒▒▌██▀▒▒░░░▒▒▒▀▄▌\n░▌░▒▄██▄▒▒▒▒▒▒▒▒▒░░░░░░▒▒▒▒▌\n▀▒▀▐▄█▄█▌▄░▀▒▒░░░░░░░░░░▒▒▒▐\nDOGE APPROVES THIS HACK"
+  ],
+  '/leak': [
+    "🚨 LEAKED: NSA's secret exploit stash is just a folder called 'totally_not_exploits' 🚨",
+    "BREAKING: CIA uses 'password123' for internal systems.",
+    "Leaked: The FBI's most wanted list is just a bunch of Defcon attendees.",
+    "SCOOP: Area 51 runs on Windows XP.",
+    "Exclusive: The Kremlin's hackers still use WinRAR trial version.",
+    "Insider info: Most 'state-sponsored' attacks are just bored teenagers.",
+    "Revealed: The dark web's biggest secret is that everyone Googles 'how to hack'."
+  ]
+};
+
+export const TIME_BASED_EVENTS = {
+  friday_night: [
+    "It's Friday night! DEF CON energy in the channel!",
+    "TGIF! Time to hack and drink Club-Mate!",
+    "Friday night hacking session: ENGAGED",
+    "Weekend warriors assemble! Time to exploit everything!",
+    "Friday vibes: Exploits, energy drinks, and bad decisions."
+  ],
+  late_night: [
+    "It's 3 AM. Real hackers never sleep.",
+    "Late night crew checking in. Coffee++",
+    "3 AM is when the best ideas happen. Or the worst. Hard to tell.",
+    "The code you write at 3 AM is either genius or garbage. No in-between.",
+    "Night owl checking in. Sleep is for the weak."
+  ],
+  monday: [
+    "Monday morning. Time to exploit your corporate overlords.",
+    "New week, new vulns to discover.",
+    "Monday blues? More like Monday bufferover-flows.",
+    "Corporate IT updated something over the weekend. Time to break it."
+  ]
+};
+
+export function getPartyMessage(category: string): string | null {
+  const messages = PARTY_MESSAGES[category as keyof typeof PARTY_MESSAGES];
+  if (!messages || messages.length === 0) return null;
+  return messages[Math.floor(Math.random() * messages.length)];
+}
+
+export function getEasterEggResponse(command: string): string[] {
+  return EASTER_EGG_RESPONSES[command] || [];
+}
+
+export function getTimeBasedMessage(): string | null {
+  const now = new Date();
+  const hour = now.getHours();
+  const day = now.getDay();
+  
+  if (day === 5 && hour >= 18) {
+    return TIME_BASED_EVENTS.friday_night[Math.floor(Math.random() * TIME_BASED_EVENTS.friday_night.length)];
+  }
+  
+  if (hour >= 2 && hour <= 5) {
+    return TIME_BASED_EVENTS.late_night[Math.floor(Math.random() * TIME_BASED_EVENTS.late_night.length)];
+  }
+  
+  if (day === 1 && hour >= 6 && hour <= 12) {
+    return TIME_BASED_EVENTS.monday[Math.floor(Math.random() * TIME_BASED_EVENTS.monday.length)];
+  }
+  
+  return null;
+}
+
+export function getTriviaQuestion(): typeof MINI_GAMES.trivia_questions[0] | null {
+  const questions = MINI_GAMES.trivia_questions;
+  if (questions.length === 0) return null;
+  return questions[Math.floor(Math.random() * questions.length)];
+}
+
+export function getDare(): string | null {
+  const dares = MINI_GAMES.dares;
+  if (dares.length === 0) return null;
+  return dares[Math.floor(Math.random() * dares.length)];
+}
+
+export const SOCIAL_FEATURES = {
+  shoutouts: [
+    "Shoutout to @player for not giving up on level {level}!",
+    "Props to @player for spending {hours} hours on this challenge. Dedication!",
+    "@player is leveling up their skills. Keep grinding!",
+    "Respect to @player. That exploit was clean.",
+    "@player just hit level {level}. Legend status incoming!",
+    "Big ups to @player for mastering buffer overflows!",
+    "@player's persistence is inspirational. Never quit!",
+    "Watching @player work through this is better than Netflix."
+  ],
+  achievements: [
+    "🏆 Achievement Unlocked: First Blood (Complete level 1)",
+    "🏆 Achievement Unlocked: Stack Master (Complete 10 buffer overflow levels)",
+    "🏆 Achievement Unlocked: Night Owl (Hack at 3 AM)",
+    "🏆 Achievement Unlocked: Weekend Warrior (Play on Saturday/Sunday)",
+    "🏆 Achievement Unlocked: Persistent (Spend 1+ hour on single level)",
+    "🏆 Achievement Unlocked: Speed Demon (Complete level in under 1 minute)",
+    "🏆 Achievement Unlocked: Explorer (Try every command)",
+    "🏆 Achievement Unlocked: Social Butterfly (Talk to 5+ bots)"
+  ],
+  reputation_titles: [
+    "Script Kiddie",
+    "Wannabe Hacker",
+    "Junior Pentester",
+    "Security Researcher",
+    "Exploit Developer",
+    "Elite Hacker",
+    "Zero Day Hunter",
+    "Legendary Pwner"
+  ],
+  nickname_prefixes: [
+    "Dark", "Cyber", "Binary", "Phantom", "Shadow", "Digital", "Quantum", "Neon",
+    "Ghost", "Void", "Electric", "Neural", "Matrix", "Crypto", "Stealth", "Daemon"
+  ],
+  nickname_suffixes: [
+    "Reaper", "Runner", "Wizard", "Ninja", "Samurai", "Knight", "Phantom", "Ghost",
+    "Viper", "Wolf", "Dragon", "Phoenix", "Raven", "Hawk", "Lynx", "Tiger"
+  ]
+};
+
+export function getShoutout(level: number): string {
+  const shoutouts = SOCIAL_FEATURES.shoutouts;
+  const shoutout = shoutouts[Math.floor(Math.random() * shoutouts.length)];
+  const hours = Math.floor(Math.random() * 5) + 1;
+  return shoutout.replace('{level}', level.toString()).replace('{hours}', hours.toString());
+}
+
+export function getReputationTitle(level: number): string {
+  const titles = SOCIAL_FEATURES.reputation_titles;
+  if (level >= 40) return titles[7];
+  if (level >= 35) return titles[6];
+  if (level >= 28) return titles[5];
+  if (level >= 20) return titles[4];
+  if (level >= 15) return titles[3];
+  if (level >= 10) return titles[2];
+  if (level >= 5) return titles[1];
+  return titles[0];
+}
+
+export function generateNickname(): string {
+  const prefixes = SOCIAL_FEATURES.nickname_prefixes;
+  const suffixes = SOCIAL_FEATURES.nickname_suffixes;
+  const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+  const suffix = suffixes[Math.floor(Math.random() * suffixes.length)];
+  const number = Math.floor(Math.random() * 99) + 1;
+  return Math.random() < 0.5 ? `${prefix}${suffix}${number}` : `${prefix}_${suffix}`;
+}

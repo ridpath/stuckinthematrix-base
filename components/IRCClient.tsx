@@ -510,6 +510,81 @@ const IRCClient: React.FC<IRCClientProps> = ({ gameState }) => {
               s: false 
             })]);
           }
+        } else if (['/party', '/warez', '/beef', '/confess', '/ascii', '/leak'].includes(command)) {
+          const responses = ircBotService.handleEasterEgg(command);
+          responses.forEach((response, index) => {
+            setTimeout(() => {
+              _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+                t: response.timestamp, 
+                u: response.bot, 
+                m: response.message, 
+                e: response.isEducational, 
+                s: response.isSystem 
+              })]);
+            }, index * 300);
+          });
+        } else if (command === '/trivia') {
+          const response = ircBotService.startTrivia();
+          if (response) {
+            _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+              t: response.timestamp, 
+              u: response.bot, 
+              m: response.message, 
+              e: response.isEducational, 
+              s: response.isSystem 
+            })]);
+          }
+        } else if (command === '/dare') {
+          const response = ircBotService.sendDare();
+          if (response) {
+            _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+              t: response.timestamp, 
+              u: response.bot, 
+              m: response.message, 
+              e: response.isEducational, 
+              s: response.isSystem 
+            })]);
+          }
+        } else if (command === '/roast') {
+          const response = ircBotService.sendTrashTalk();
+          if (response) {
+            _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+              t: response.timestamp, 
+              u: response.bot, 
+              m: response.message, 
+              e: response.isEducational, 
+              s: response.isSystem 
+            })]);
+          }
+        } else if (command === '/shoutout') {
+          const response = ircBotService.sendShoutout(gameState.level);
+          if (response) {
+            _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+              t: response.timestamp, 
+              u: response.bot, 
+              m: response.message, 
+              e: response.isEducational, 
+              s: response.isSystem 
+            })]);
+          }
+        } else if (command === '/reputation' || command === '/rep') {
+          const title = ircBotService.getPlayerReputation(gameState.level);
+          _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+            t: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), 
+            u: 'System', 
+            m: `Your current reputation: ${title} (Level ${gameState.level})`, 
+            e: false, 
+            s: true 
+          })]);
+        } else if (command === '/nickname' || command === '/nick') {
+          const nickname = ircBotService.generatePlayerNickname();
+          _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+            t: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), 
+            u: 'System', 
+            m: `Your new hacker alias: ${nickname}`, 
+            e: false, 
+            s: true 
+          })]);
         }
       } else {
         _sm(_p => [..._p.slice(-25), JSON.stringify({ 

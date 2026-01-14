@@ -166,6 +166,7 @@ export class LevelValidator {
       isArchiveOpen: false,
       archiveMemory: {},
       agentInterdictionActive: false,
+      agentInterdictionCompleted: false,
       interdictionStage: 0,
       compliance: 0,
       phreakingActive: false,
