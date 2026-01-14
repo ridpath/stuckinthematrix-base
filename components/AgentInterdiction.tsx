@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GameState } from '../types';
 import { synth } from '../utils/audioSynth';
+import { CustomScrollbar } from './common/CustomScrollbar';
 
 interface AgentInterdictionProps {
   gameState: GameState;
@@ -380,9 +381,11 @@ const AgentInterdiction: React.FC<AgentInterdictionProps> = ({ gameState, onSucc
             </div>
             
             {/* Context Data Block */}
-            <div className={`p-2 border font-mono text-[10px] whitespace-pre-wrap overflow-x-auto ${mode === 'CRYPTO' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-zinc-900 text-green-500 border-zinc-800'}`}>
+            <CustomScrollbar className="border" maxHeight="200px">
+              <div className={`p-2 font-mono whitespace-pre-wrap ${mode === 'CRYPTO' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-zinc-900 text-green-500 border-zinc-800'}`} style={{ fontSize: 'calc(0.7rem + 0.1vw)' }}>
                 {currentLab.data}
-            </div>
+              </div>
+            </CustomScrollbar>
         </div>
       </div>
 

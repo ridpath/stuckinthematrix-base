@@ -24,6 +24,9 @@ import { SIDE_QUESTS } from './sideQuests';
 import { CODEX_ENTRIES } from './constants';
 import { synth } from './utils/audioSynth';
 import { FeedbackSystem } from './utils/feedbackSystem';
+import { DraggableWindow } from './components/common/DraggableWindow';
+import { Taskbar } from './components/common/Taskbar';
+import { useWindowManager } from './src/hooks/useWindowManager';
 
 
 // Alert Component for Immersion
@@ -92,6 +95,7 @@ interface Toast {
 }
 
 const App: React.FC = () => {
+  const windowManager = useWindowManager();
   const [showIntro, setShowIntro] = useState(true);
   const [showBriefing, setShowBriefing] = useState(false);
   const [isBreaching, setIsBreaching] = useState(false);
@@ -237,6 +241,28 @@ const App: React.FC = () => {
   // --- GLOBAL KEY LISTENER FOR CHEAT CODES ---
   useEffect(() => {
       const handleGlobalKeys = (e: KeyboardEvent) => {
+          // Window shortcuts (Alt + Number)
+          if (e.altKey && !e.ctrlKey && !e.shiftKey) {
+              const windowShortcuts: Record<string, 'memoryScanner' | 'hexEditor' | 'systemMonitor' | 'exploitWorkshop' | 'fuzzer' | 'ircClient' | 'phreakingLab' | 'aiTutor' | 'archive' | 'scriptTerminal'> = {
+                  '1': 'memoryScanner',
+                  '2': 'hexEditor',
+                  '3': 'systemMonitor',
+                  '4': 'exploitWorkshop',
+                  '5': 'fuzzer',
+                  '6': 'ircClient',
+                  '7': 'phreakingLab',
+                  '8': 'aiTutor',
+                  '9': 'archive',
+                  '0': 'scriptTerminal',
+              };
+              const windowId = windowShortcuts[e.key];
+              if (windowId) {
+                  e.preventDefault();
+                  windowManager.toggleWindow(windowId);
+                  return;
+              }
+          }
+
           // KONAMI CODE: Up Up Down Down Left Right Left Right B A
           keyBuffer.current = [...keyBuffer.current, e.key].slice(-10);
           const seq = keyBuffer.current.join(',').toLowerCase();
@@ -261,7 +287,7 @@ const App: React.FC = () => {
       };
       window.addEventListener('keydown', handleGlobalKeys);
       return () => window.removeEventListener('keydown', handleGlobalKeys);
-  }, [gameState.retroMode]);
+  }, [gameState.retroMode, windowManager]);
 
   // --- TRACE TIMER LOGIC ---
   useEffect(() => {
@@ -965,6 +991,44 @@ const App: React.FC = () => {
           </div>
         </section>
       </main>
+
+      {/* DRAGGABLE WINDOWS */}
+      <DraggableWindow id="memoryScanner" minWidth={600} minHeight={400}>
+        <MemoryScanner gameState={gameState} onApplyHack={handleHack} onScan={handleScan} />
+      </DraggableWindow>
+
+      <DraggableWindow id="hexEditor" minWidth={700} minHeight={500}>
+        <HexEditor gameState={gameState} onApplyHack={handleHack} />
+      </DraggableWindow>
+
+      <DraggableWindow id="systemMonitor" minWidth={600} minHeight={400}>
+        <SystemMonitor gameState={gameState} onUpdateTab={(t) => handleHack('monitorTab', t)} />
+      </DraggableWindow>
+
+      <DraggableWindow id="exploitWorkshop" minWidth={700} minHeight={600}>
+        <ExploitWorkshop gameState={gameState} onApplyHack={handleHack} />
+      </DraggableWindow>
+
+      <DraggableWindow id="fuzzer" minWidth={600} minHeight={500}>
+        <Fuzzer gameState={gameState} onApplyHack={handleHack} />
+      </DraggableWindow>
+
+      <DraggableWindow id="ircClient" minWidth={700} minHeight={500}>
+        <div className="h-full overflow-hidden">
+          <IRCClient gameState={gameState} />
+        </div>
+      </DraggableWindow>
+
+      <DraggableWindow id="aiTutor" minWidth={600} minHeight={400}>
+        <AITutor gameState={gameState} challenges={CURRICULUM} onApplyHack={handleHack} />
+      </DraggableWindow>
+
+      <DraggableWindow id="scriptTerminal" minWidth={600} minHeight={400}>
+        <ScriptTerminal gameState={gameState} onApplyHack={handleHack} />
+      </DraggableWindow>
+
+      {/* TASKBAR */}
+      <Taskbar />
 
       {/* FOOTER */}
       <footer className="h-8 bg-[#050505] border-t border-zinc-900 px-4 flex items-center justify-between text-[10px] font-bold text-zinc-400 uppercase z-10 relative">
