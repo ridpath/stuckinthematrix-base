@@ -3154,21 +3154,16 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                           addLog(">> HEAT REDUCED BY 50%");
                           onApplyHack('watchdogHeat', 0);
                           
-                          // Play WarGames WOPR audio clip
-                          const woprAudio = new Audio('/audio/wopr.mp3');
-                          woprAudio.volume = 0.35;
-                          woprAudio.play().catch(err => {
-                              console.log('[WOPR] Audio file not found:', err);
-                          });
+                          playVoiceClip('/audio/wopr.mp3');
                       } else if (bridge.effect === 'HEAT_MASK_3MIN') {
                           addLog(">> LA LOOP: Signal masked for 3 minutes");
                           const buffData = { name: 'HEAT_MASK', title: 'LA Loop', expiresAt: Date.now() + 180000 };
                           onApplyHack('activeBuff', buffData);
                       } else if (bridge.effect === 'SIGNAL_DIVERT_3MIN') {
                           addLog(">> 916 BRIDGE: Signal diverted");
+                          playVoiceClip('/audio/916bridge.wav');
                           const buffData = { name: 'SIGNAL_DIVERT', title: 'Sacramento Bridge', expiresAt: Date.now() + 180000 };
                           onApplyHack('activeBuff', buffData);
-                          // Trigger IRC hint from The_Mentor
                           onApplyHack('phreakingUnlocks', { ...(gameState.phreakingUnlocks || {}), sacramentoBridgeDialed: true });
                       }
                   }, 1000);
