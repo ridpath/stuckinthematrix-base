@@ -1044,7 +1044,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   }, [challenges, onSuccess]);
 
   return (
-    <div className="fixed inset-0 bg-black/90 flex items-center justify-center font-mono text-zinc-300" style={{ zIndex }}>
+    <div className="fixed inset-0 bg-black/90 flex items-center justify-center font-mono text-zinc-300" style={{ zIndex: 50 }}>
         <div className="w-[900px] h-[600px] bg-[#1a1a1a] border-4 border-zinc-700 rounded-lg shadow-2xl flex relative overflow-hidden">
             
             {/* LEFT: THE TERMINAL */}
