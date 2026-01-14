@@ -1975,10 +1975,10 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               setTimeout(() => {
                   addLog(">> ");
                   addLog(">> [CARRIER DETECTED]");
-                  addLog(">> Negotiating protocols... 2400/N/8/1");
-                  playVoiceClip('/audio/modem_handshake.wav');
+                  addLog(`>> Negotiating protocols... ${bbs.baudRate}/N/8/1`);
                   
-                  setTimeout(() => {
+                  // Play modem handshake sound based on BBS baud rate
+                  playModemHandshake(bbs.baudRate, () => {
                       setBbsSessionState('connected');
                       addLog(">> [CONNECTION ESTABLISHED]");
                       addLog(">> ");
@@ -1997,7 +1997,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                       const heatIncrease = bbs.heat;
                       const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
                       onApplyHack('watchdogHeat', newHeat);
-                  }, 3000);
+                  });
               }, 500);
           }, 1500);
           return;
@@ -2832,22 +2832,15 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                           // Strip email addresses (pattern: word@domain.ext)
                           const cleanedContent = content.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g, '[email removed]');
                           
-                          // Store content for paginated reading (max 500 lines)
+                          // Display entire document at once (max 500 lines, 120 chars per line)
                           const lines = cleanedContent.split('\n').slice(0, 500).map(line => line.substring(0, 120));
-                          setFileReadingContent(lines);
-                          setFileReadingPage(0);
-                          setBbsSessionState('file_reading_paged');
                           
-                          // Display first page
-                          const firstPage = lines.slice(0, fileReadingPageSize);
-                          firstPage.forEach(line => addLog(line));
+                          // Display all lines immediately
+                          lines.forEach(line => addLog(line));
                           
                           addLog(">> ");
-                          if (lines.length > fileReadingPageSize) {
-                              addLog(`>> [Page 1/${Math.ceil(lines.length / fileReadingPageSize)}] Press [SPACE] for more, [Q] to quit`);
-                          } else {
-                              addLog(">> [END OF FILE] Press any key to return...");
-                          }
+                          addLog(">> [END OF FILE] Press [Q] to return to file list...");
+                          setBbsSessionState('file_reading_paged');
                       })
                       .catch(err => {
                           addLog(">> [ERROR] File not found on server");
@@ -2988,37 +2981,13 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           return;
       }
       
-      // BBS FILE READING PAGED - Handle pagination during file reading
+      // BBS FILE READING - Press Q to return to file list
       if (bbsSessionState === 'file_reading_paged' && currentBBS && selectedFileSection >= 0) {
-          if (key === ' ') {
-              // Show next page
-              const nextPage = fileReadingPage + 1;
-              const totalPages = Math.ceil(fileReadingContent.length / fileReadingPageSize);
-              
-              if (nextPage < totalPages) {
-                  const startIdx = nextPage * fileReadingPageSize;
-                  const endIdx = Math.min(startIdx + fileReadingPageSize, fileReadingContent.length);
-                  const pageContent = fileReadingContent.slice(startIdx, endIdx);
-                  
-                  addLog(">> ");
-                  pageContent.forEach(line => addLog(line));
-                  addLog(">> ");
-                  
-                  if (nextPage < totalPages - 1) {
-                      addLog(`>> [Page ${nextPage + 1}/${totalPages}] Press [SPACE] for more, [Q] to quit`);
-                  } else {
-                      addLog(">> [END OF FILE] Press any key to return...");
-                      setBbsSessionState('file_read_complete');
-                  }
-                  
-                  setFileReadingPage(nextPage);
-              }
-          } else if (key.toLowerCase() === 'q') {
-              // Quit reading
+          if (key.toLowerCase() === 'q') {
+              // Return to file list
               setBbsSessionState('file_read_complete');
               addLog(">> ");
-              addLog(">> [Reading cancelled]");
-              addLog(">> Press any key to return to file list...");
+              addLog(">> [Returning to file list]");
           }
           return;
       }
