@@ -1836,7 +1836,6 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const processDialedNumber = (number: string) => {
       addLog(">> [PAYPHONE] Payment accepted - connecting...");
       addLog(">> Dialing: " + number);
-      setDialBuffer(number);
       
       // JUKEBOX EASTER EGGS
       const jukeboxMatch = Object.entries(JUKEBOX_EGGS).find(([num]) => number.endsWith(num));
@@ -2698,6 +2697,18 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               }
           }
       } 
+      
+      // BBS WELCOME SCREEN - Transition to menu on any key press
+      if (bbsSessionState === 'welcome' && currentBBS) {
+          setBbsSessionState('menu');
+          addLog(">> ");
+          addLog("═════════════════════════════════════════════════════════");
+          addLog("  [1] FILE AREA    [2] MESSAGE BASE    [3] USER LIST");
+          addLog("  [4] LOGOFF");
+          addLog("═════════════════════════════════════════════════════════");
+          addLog(">> Command: _");
+          return;
+      }
       
       // BBS MENU NAVIGATION - Handle 1-4 commands when in BBS session
       if (bbsSessionState === 'menu' && currentBBS && ['1', '2', '3', '4'].includes(key)) {
