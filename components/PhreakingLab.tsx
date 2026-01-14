@@ -65,6 +65,257 @@ const HVT_DIRECTORY: Record<string, { agency: string, title: string, heat: numbe
     "8004249090": { agency: "Secret Service", title: "Historical Trace Line", heat: 100, audio: "/audio/fbiopenup.mp3", action: "INSTANT_RAID" }
 };
 
+// X.25 PACKET SWITCHING NETWORKS - PAD (Packet Assembler/Disassembler) Directory
+type X25Network = 'telenet' | 'tymnet' | 'sprintnet' | 'autodin';
+
+type X25File = {
+    name: string;
+    size: string;
+    date: string;
+    content: string[];
+    restricted?: boolean;
+};
+
+type X25Target = {
+    nua: string;
+    entity: string;
+    location: string;
+    system: string;
+    files: X25File[];
+    welcomeMsg: string[];
+    heat: number;
+    achievement?: string;
+};
+
+type X25PAD = {
+    number: string;
+    network: X25Network;
+    name: string;
+    handshake: string;
+    promptChar: string;
+    targets: X25Target[];
+    discoverable: boolean;
+};
+
+const X25_DIRECTORY: Record<string, X25PAD> = {
+    "8003360437": {
+        number: "8003360437",
+        network: "telenet",
+        name: "Telenet PAD",
+        handshake: "double_enter",
+        promptChar: "@",
+        discoverable: true,
+        targets: [
+            {
+                nua: "30122",
+                entity: "NASA Goddard Space Flight Center",
+                location: "Greenbelt, MD",
+                system: "VAX/VMS 4.7",
+                heat: 15,
+                achievement: "GSFC_ACCESS",
+                welcomeMsg: [
+                    "GODDARD SPACE FLIGHT CENTER",
+                    "VAX/VMS Version 4.7",
+                    "Authorized Personnel Only",
+                    "Username:"
+                ],
+                files: [
+                    {
+                        name: "GSFC_MEMMAP.DAT",
+                        size: "12K",
+                        date: "05-MAR-1989",
+                        restricted: true,
+                        content: [
+                            "=== GODDARD MEMORY ALLOCATION MAP ===",
+                            "",
+                            "Mission Critical Systems:",
+                            "  TDRSS Comm Array:    0x4A8C2000",
+                            "  Hubble Telemetry:    0x5B9D3100",
+                            "  Solar Dynamics:      0x6CAE4200",
+                            "",
+                            ">> Level 35 Hint: Buffer at 0x4A8C2000",
+                            ">> Target: TDRSS control routine",
+                            ">> Vulnerability: Unchecked memcpy in packet handler"
+                        ]
+                    },
+                    {
+                        name: "VAX_KERNEL.ASM",
+                        size: "45K",
+                        date: "12-JAN-1989",
+                        restricted: true,
+                        content: [
+                            ";; VAX/VMS Kernel Assembly Listing",
+                            ";; Goddard Space Flight Center",
+                            "",
+                            "PROC_INIT:",
+                            "  PUSHL R0",
+                            "  MOVL [ESI+0x12], EAX  ; <-- Level 37 vulnerability",
+                            "  CMPL EAX, #0xFF",
+                            "  JE ERROR_HANDLER",
+                            "",
+                            ">> Level 37 Hint: Register manipulation",
+                            ">> ESI+0x12 contains process privilege level",
+                            ">> No bounds check before kernel call"
+                        ]
+                    },
+                    {
+                        name: "PROJECTS.LST",
+                        size: "8K",
+                        date: "20-FEB-1989",
+                        content: [
+                            "Active Missions:",
+                            "- COBE (Cosmic Background Explorer)",
+                            "- HST (Hubble Space Telescope) [Pre-Launch]",
+                            "- TDRSS (Tracking & Data Relay)",
+                            "- IUE (International Ultraviolet Explorer)"
+                        ]
+                    }
+                ]
+            },
+            {
+                nua: "41548",
+                entity: "Lawrence Berkeley Laboratory",
+                location: "Berkeley, CA",
+                system: "BSD 4.3",
+                heat: 12,
+                welcomeMsg: [
+                    "Lawrence Berkeley Laboratory",
+                    "BSD UNIX 4.3 (lbl-csam)",
+                    "login:"
+                ],
+                files: [
+                    {
+                        name: "RESEARCH.TXT",
+                        size: "15K",
+                        date: "18-APR-1989",
+                        content: [
+                            "Current Research Projects:",
+                            "- Advanced Light Source (ALS)",
+                            "- Human Genome Project",
+                            "- Superconducting Super Collider",
+                            "",
+                            "Computing Resources:",
+                            "- Cray X-MP/48",
+                            "- VAX 8650 cluster",
+                            "- Connection to NSFnet"
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "8003360149": {
+        number: "8003360149",
+        network: "tymnet",
+        name: "Tymnet PAD",
+        handshake: "terminal_identifier",
+        promptChar: "",
+        discoverable: true,
+        targets: [
+            {
+                nua: "nsn",
+                entity: "NASA Science Network",
+                location: "Distributed",
+                system: "SPAN Gateway",
+                heat: 18,
+                achievement: "NSN_EXPLORER",
+                welcomeMsg: [
+                    "NASA SCIENCE NETWORK (NSN)",
+                    "Space Physics Analysis Network",
+                    "Node: JPL-EAST-1",
+                    ""
+                ],
+                files: [
+                    {
+                        name: "VOYAGER.DAT",
+                        size: "28K",
+                        date: "06-AUG-1989",
+                        content: [
+                            "Voyager 2 Neptune Encounter",
+                            "Status: Active - Distance: 4.5 billion km",
+                            "Last Transmission: 23:14:08 UTC",
+                            "Signal Strength: -161 dBm",
+                            "",
+                            "Mission Elapsed Time: 12 years, 23 days"
+                        ]
+                    },
+                    {
+                        name: "SPAN_NODES.TXT",
+                        size: "6K",
+                        date: "15-MAY-1989",
+                        content: [
+                            "Active SPAN Nodes:",
+                            "  JPL::JPLPDS - Planetary Data System",
+                            "  GSFC::NCCS - Network Control Center",
+                            "  ARC::NASAMAIL - NASA Mail Gateway",
+                            "  JSC::MOCR - Mission Operations"
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "8008214559": {
+        number: "8008214559",
+        network: "sprintnet",
+        name: "SprintNet (Telenet) PAD",
+        handshake: "terminal_type",
+        promptChar: "TERMINAL>",
+        discoverable: true,
+        targets: [
+            {
+                nua: "21255",
+                entity: "Citibank International",
+                location: "New York, NY",
+                system: "IBM 3090 MVS",
+                heat: 25,
+                achievement: "BANKING_INTRUSION",
+                welcomeMsg: [
+                    "CITIBANK INTERNATIONAL GATEWAY",
+                    "IBM 3090 - MVS/ESA",
+                    "Authorized Access Only",
+                    "TSO LOGON:"
+                ],
+                files: [
+                    {
+                        name: "SWIFT.LOG",
+                        size: "156K",
+                        date: "28-SEP-1989",
+                        restricted: true,
+                        content: [
+                            "=== SWIFT Transaction Log ===",
+                            "[09:23:14] TRANSFER $2.4M USD -> Zurich",
+                            "[09:45:32] TRANSFER $890K GBP -> London",
+                            "[10:12:08] TRANSFER $1.2M DEM -> Frankfurt",
+                            "",
+                            ">> Level 39 Hint: Transaction validation",
+                            ">> SWIFT msg buffer overflows at 512 bytes",
+                            ">> No checksum on receiving end"
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+};
+
+// X.25 WARDIALER TARGETS - Modem pools discoverable via area code scanning
+type X25WardialTarget = {
+    prefix: string;
+    entity: string;
+    type: 'modem_pool' | 'pad' | 'bbs';
+    response: string;
+    hitRate: number;
+    achievement?: string;
+};
+
+const X25_WARDIALER_TARGETS: Record<string, X25WardialTarget> = {
+    "213620": { prefix: "213620", entity: "Jet Propulsion Laboratory", type: "modem_pool", response: "JPL DIAL-IN SYSTEM\r\nUsername:", hitRate: 0.02, achievement: "JPL_DISCOVERY" },
+    "415857": { prefix: "415857", entity: "Hewlett-Packard Corp", type: "modem_pool", response: "HEWLETT-PACKARD 3000 MPE V\r\n:", hitRate: 0.03 },
+    "301921": { prefix: "301921", entity: "NIST Time/Frequency", type: "modem_pool", response: "NIST ATOMIC CLOCK\r\n*tick* *tick* *tick*", hitRate: 0.05 },
+    "212394": { prefix: "212394", entity: "NY Tandem Switch (MOD)", type: "modem_pool", response: "NYNEX 5ESS v5.2\r\n>", hitRate: 0.01, achievement: "MOD_TERRITORY" }
+};
+
 // BBS DIRECTORY - Historical Bulletin Board Systems (1980-1990)
 type BBSMessage = {
     from: string;
@@ -1655,6 +1906,19 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   const [wardialerFound, setWardialerFound] = useState<string[]>([]);
   const wardialerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // X.25 Packet-Switching Network State
+  type X25SessionState = 'idle' | 'pad_connected' | 'handshake_wait' | 'terminal_prompt' | 'nua_prompt' | 'connecting_nua' | 'target_connected' | 'file_access';
+  const [isX25Active, setIsX25Active] = useState(false);
+  const [currentNetwork, setCurrentNetwork] = useState<X25Network | null>(null);
+  const [currentPAD, setCurrentPAD] = useState<X25PAD | null>(null);
+  const [x25SessionState, setX25SessionState] = useState<X25SessionState>('idle');
+  const [currentX25Target, setCurrentX25Target] = useState<X25Target | null>(null);
+  const [x25CommandInput, setX25CommandInput] = useState<string>("");
+  const [x25SessionStart, setX25SessionStart] = useState<number>(0);
+  const [x25Buffer, setX25Buffer] = useState<string>("");
+  const [discoveredNUAs, setDiscoveredNUAs] = useState<string[]>([]);
+  const x25TimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const ctxRef = useRef<AudioContext | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null); // For operator/system voice clips
@@ -1958,6 +2222,63 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           return;
       }
       
+      // X.25 PACKET-SWITCHING NETWORK PADs
+      const x25Match = X25_DIRECTORY[number];
+      if (x25Match) {
+          setLineVoltage(90);
+          setConnState('ringing');
+          addLog(">> RINGING... (90V)");
+          setTimeout(() => {
+              setLineVoltage(10);
+              setConnState('connected');
+              setIsX25Active(true);
+              setCurrentNetwork(x25Match.network);
+              setCurrentPAD(x25Match);
+              setX25SessionStart(Date.now());
+              setX25SessionState('pad_connected');
+              
+              addLog(`>> [CARRIER DETECTED]`);
+              
+              playModemHandshake(2400, () => {
+                  addLog(">> [CONNECTION ESTABLISHED]");
+                  addLog(">> ");
+                  addLog(`>> ${x25Match.name.toUpperCase()}`);
+                  addLog(`>> ${x25Match.network.toUpperCase()} Public Data Network`);
+                  addLog(">> ");
+                  
+                  if (x25Match.handshake === 'double_enter') {
+                      addLog(">> [Press ENTER twice for @ prompt]");
+                      setX25SessionState('handshake_wait');
+                  } else if (x25Match.handshake === 'terminal_identifier') {
+                      addLog(">> terminal identifier?");
+                      setX25SessionState('terminal_prompt');
+                  } else if (x25Match.handshake === 'terminal_type') {
+                      addLog(">> TERMINAL>");
+                      addLog(">> ENTER TERMINAL TYPE:");
+                      setX25SessionState('terminal_prompt');
+                  }
+                  
+                  if (!discoveredNUAs.includes(number)) {
+                      setDiscoveredNUAs(prev => [...prev, number]);
+                      onApplyHack('phreakingUnlocks', { 
+                          ...(gameState.phreakingUnlocks || {}), 
+                          x25Discovered: true 
+                      });
+                  }
+                  
+                  setX25TimeoutRef.current = setTimeout(() => {
+                      if (isX25Active) {
+                          addLog(">> ");
+                          addLog(">> [SESSION TIMEOUT - 15 minutes]");
+                          addLog(">> [DISCONNECTED]");
+                          resetX25Session();
+                      }
+                  }, 900000);
+              });
+          }, 1500);
+          return;
+      }
+      
       // BBS DIRECTORY
       const bbsMatch = Object.entries(BBS_DIRECTORY).find(([num]) => number === num);
       if (bbsMatch) {
@@ -2201,6 +2522,188 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       }
   };
   
+  // X.25 PACKET-SWITCHING NETWORK FUNCTIONS
+  
+  const resetX25Session = () => {
+      setIsX25Active(false);
+      setCurrentNetwork(null);
+      setCurrentPAD(null);
+      setX25SessionState('idle');
+      setCurrentX25Target(null);
+      setX25CommandInput("");
+      setX25Buffer("");
+      if (x25TimeoutRef.current) {
+          clearTimeout(x25TimeoutRef.current);
+          x25TimeoutRef.current = null;
+      }
+  };
+  
+  const handleX25Command = (input: string) => {
+      if (!currentPAD || !isX25Active) return;
+      
+      const cmd = input.trim();
+      
+      if (cmd.toLowerCase() === 'disconnect' || cmd.toLowerCase() === 'disc') {
+          addLog(">> ");
+          addLog(">> [DISCONNECTED]");
+          addLog(">> ");
+          resetX25Session();
+          setConnState('dial_tone');
+          playTone([480, 620], 0.5);
+          return;
+      }
+      
+      if (cmd.toLowerCase() === 'help' && x25SessionState === 'nua_prompt') {
+          addLog(">> ");
+          addLog(">> AVAILABLE NUAs:");
+          currentPAD.targets.forEach(target => {
+              addLog(`>>   ${target.nua.padEnd(10)} - ${target.entity}`);
+          });
+          addLog(">> ");
+          addLog(`>> ${currentPAD.promptChar} `);
+          return;
+      }
+      
+      if (x25SessionState === 'handshake_wait') {
+          if (currentNetwork === 'telenet') {
+              if (cmd === '') {
+                  const enterCount = (x25Buffer.match(/\n/g) || []).length + 1;
+                  setX25Buffer(prev => prev + '\n');
+                  
+                  if (enterCount >= 2) {
+                      addLog(">> ");
+                      addLog(">> @ ");
+                      addLog(">> ");
+                      setX25SessionState('nua_prompt');
+                      setX25Buffer("");
+                  }
+              } else {
+                  setX25Buffer("");
+              }
+          }
+          return;
+      }
+      
+      if (x25SessionState === 'terminal_prompt') {
+          if (currentNetwork === 'tymnet') {
+              if (cmd.toLowerCase() === 'a') {
+                  addLog(">> a");
+                  addLog(">> ");
+                  addLog(">> please log in: ");
+                  setX25SessionState('nua_prompt');
+              } else {
+                  addLog(`>> ${cmd}`);
+                  addLog(">> invalid");
+                  addLog(">> terminal identifier?");
+              }
+          } else if (currentNetwork === 'sprintnet') {
+              addLog(`>> ${cmd}`);
+              addLog(">> ");
+              addLog(">> @ ");
+              setX25SessionState('nua_prompt');
+          }
+          return;
+      }
+      
+      if (x25SessionState === 'nua_prompt') {
+          const nuaMatch = cmd.match(/^c\s+(.+)$/i);
+          if (nuaMatch) {
+              const nua = nuaMatch[1].replace(/\s+/g, '');
+              connectToNUA(nua);
+          } else {
+              addLog(`>> ${cmd}`);
+              addLog(">> INVALID COMMAND");
+              addLog(`>> ${currentPAD.promptChar} `);
+          }
+          return;
+      }
+      
+      if (x25SessionState === 'target_connected') {
+          addLog(`>> ${cmd}`);
+          addLog(">> ACCESS DENIED - Authentication required");
+          addLog(">> ");
+          return;
+      }
+  };
+  
+  const connectToNUA = (nua: string) => {
+      if (!currentPAD) return;
+      
+      const target = currentPAD.targets.find(t => t.nua.toLowerCase() === nua.toLowerCase());
+      
+      if (!target) {
+          addLog(`>> c ${nua}`);
+          addLog(">> ");
+          addLog(">> NETWORK ERROR: NUA NOT REACHABLE");
+          addLog(">> ");
+          addLog(`>> ${currentPAD.promptChar} `);
+          return;
+      }
+      
+      addLog(`>> c ${nua}`);
+      addLog(">> ");
+      addLog(">> CONNECTING...");
+      setX25SessionState('connecting_nua');
+      
+      setTimeout(() => {
+          addLog(">> CALL CONNECTED");
+          addLog(">> ");
+          
+          displayPacketChunked(target.welcomeMsg, () => {
+              setCurrentX25Target(target);
+              setX25SessionState('target_connected');
+              
+              const heatIncrease = target.heat;
+              const currentHeat = gameState.watchdogHeat || 0;
+              
+              if (!gameState.x25HeatFrozen) {
+                  addLog(">> ");
+                  addLog(`>> [WATCHDOG HEAT FROZEN at ${currentHeat}%]`);
+                  addLog(">> [X.25 session masks your location]");
+                  onApplyHack('x25HeatFrozen', true);
+                  onApplyHack('x25FrozenHeatLevel', currentHeat);
+              }
+              
+              if (target.achievement) {
+                  onApplyHack('achievements', [...(gameState.achievements || []), target.achievement]);
+              }
+          });
+      }, 1500);
+  };
+  
+  const displayPacketChunked = (lines: string[], onComplete: () => void) => {
+      const CHUNK_SIZE = 128;
+      const CHUNK_DELAY = 200;
+      
+      const fullText = lines.join('\n');
+      const chunks: string[] = [];
+      
+      for (let i = 0; i < fullText.length; i += CHUNK_SIZE) {
+          chunks.push(fullText.substring(i, i + CHUNK_SIZE));
+      }
+      
+      let chunkIndex = 0;
+      
+      const sendChunk = () => {
+          if (chunkIndex >= chunks.length) {
+              onComplete();
+              return;
+          }
+          
+          const chunk = chunks[chunkIndex];
+          const chunkLines = chunk.split('\n');
+          
+          chunkLines.forEach(line => {
+              if (line) addLog(`>> ${line}`);
+          });
+          
+          chunkIndex++;
+          setTimeout(sendChunk, CHUNK_DELAY);
+      };
+      
+      sendChunk();
+  };
+  
   // WARDIALER - Auto-scan phone numbers to discover BBS boards
   const startWardialer = (areaCode: string) => {
       if (areaCode.length !== 3) {
@@ -2209,17 +2712,24 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
       }
       
       // Find all BBS numbers in this area code
-      const matchingNumbers = Object.keys(BBS_DIRECTORY).filter(num => 
+      const matchingBBSNumbers = Object.keys(BBS_DIRECTORY).filter(num => 
           num.startsWith(areaCode) && BBS_DIRECTORY[num].discoverable
       );
       
-      if (matchingNumbers.length === 0) {
+      // Find X.25 wardialer targets in this area code
+      const matchingX25Prefixes = Object.keys(X25_WARDIALER_TARGETS).filter(prefix => 
+          prefix.startsWith(areaCode)
+      );
+      
+      if (matchingBBSNumbers.length === 0 && matchingX25Prefixes.length === 0) {
           addLog(">> ");
           addLog(`>> WARDIALER: No discoverable systems in area code ${areaCode}`);
-          addLog(">> Try: 516, 914, 415, 201, 212, 718, 713, 305, 312, 408, 617, 214, 303, 206, 404, 503, 602, 510, 916, 818");
+          addLog(">> Try: 516, 914, 415, 201, 212, 213, 218, 713, 305, 312, 301, 408, 617, 214, 303, 206, 404, 503, 602, 510, 916, 818");
           addLog(">> ");
           return;
       }
+      
+      const matchingNumbers = [...matchingBBSNumbers, ...matchingX25Prefixes];
       
       setWardialerActive(true);
       setWardialerPrefix(areaCode);
@@ -2252,19 +2762,42 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           
           playTone(DTMF_FREQS[suffix[3]], 0.05);
           
+          // Check for X.25 prefix matches (e.g., 213620XXXX should match prefix "213620")
+          const x25PrefixMatch = matchingX25Prefixes.find(prefix => testNumber.startsWith(prefix));
+          if (x25PrefixMatch && scanQueue.includes(x25PrefixMatch)) {
+              const x25Target = X25_WARDIALER_TARGETS[x25PrefixMatch];
+              const hitChance = Math.random();
+              
+              if (hitChance < x25Target.hitRate) {
+                  scanQueue.splice(scanQueue.indexOf(x25PrefixMatch), 1);
+                  addLog(`>> [HIT] ${testNumber} - ${x25Target.type.toUpperCase()} CARRIER DETECTED`);
+                  addLog(`>>       ${x25Target.entity}`);
+                  addLog(`>>       Response: "${x25Target.response.substring(0, 40)}..."`);
+                  setWardialerFound(prev => [...prev, testNumber]);
+                  
+                  if (x25Target.achievement) {
+                      onApplyHack('achievements', [...(gameState.achievements || []), x25Target.achievement]);
+                  }
+              }
+          }
+          
           // Check if we should "discover" a BBS at this scan iteration
           // Distribute discoveries throughout the scan evenly
           const shouldDiscover = scanQueue.length > 0 && (scanned % scansPerBBS === 0 || Math.random() < 0.001);
           if (shouldDiscover) {
-              const foundBBS = scanQueue.shift()!;
-              const bbsEntry = BBS_DIRECTORY[foundBBS];
-              addLog(`>> [HIT] ${foundBBS} - CARRIER DETECTED`);
-              addLog(`>>       ${bbsEntry.name} (${bbsEntry.baudRate} baud)`);
-              addLog(`>>       ${bbsEntry.location} | ${bbsEntry.sysop}`);
-              setWardialerFound(prev => [...prev, foundBBS]);
+              const foundNumber = scanQueue.shift()!;
               
-              if (!discoveredBBS.includes(foundBBS)) {
-                  setDiscoveredBBS(prev => [...prev, foundBBS]);
+              // Check if it's a BBS
+              if (BBS_DIRECTORY[foundNumber]) {
+                  const bbsEntry = BBS_DIRECTORY[foundNumber];
+                  addLog(`>> [HIT] ${foundNumber} - CARRIER DETECTED`);
+                  addLog(`>>       ${bbsEntry.name} (${bbsEntry.baudRate} baud)`);
+                  addLog(`>>       ${bbsEntry.location} | ${bbsEntry.sysop}`);
+                  setWardialerFound(prev => [...prev, foundNumber]);
+                  
+                  if (!discoveredBBS.includes(foundNumber)) {
+                      setDiscoveredBBS(prev => [...prev, foundNumber]);
+                  }
               }
           }
           
@@ -2276,7 +2809,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               addLog(`>> [${scanned}/${totalNumbers}] +${heatIncrease}% HEAT`);
           }
           
-          // Complete when all numbers scanned OR all BBS found
+          // Complete when all numbers scanned OR all targets found
           const allFound = scanQueue.length === 0;
           if (scanned >= totalNumbers || allFound) {
               if (wardialerIntervalRef.current) clearInterval(wardialerIntervalRef.current);
@@ -2284,12 +2817,20 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               addLog(">> ");
               addLog(">> WARDIALER COMPLETE");
               addLog(`>> Total scanned: ${scanned.toLocaleString()}`);
-              addLog(`>> BBS found: ${wardialerFound.length}/${matchingNumbers.length}`);
+              addLog(`>> Systems found: ${wardialerFound.length}/${matchingNumbers.length}`);
               if (wardialerFound.length > 0) {
                   addLog(">> ");
                   addLog(">> DISCOVERED SYSTEMS:");
                   wardialerFound.forEach(num => {
-                      addLog(`>>   ${num} - ${BBS_DIRECTORY[num].name}`);
+                      if (BBS_DIRECTORY[num]) {
+                          addLog(`>>   ${num} - BBS: ${BBS_DIRECTORY[num].name}`);
+                      } else {
+                          const prefix = Object.keys(X25_WARDIALER_TARGETS).find(p => num.startsWith(p));
+                          if (prefix) {
+                              const x25 = X25_WARDIALER_TARGETS[prefix];
+                              addLog(`>>   ${num} - ${x25.type.toUpperCase()}: ${x25.entity}`);
+                          }
+                      }
                   });
               }
               addLog(">> ");
@@ -2530,6 +3071,17 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               setBbsSessionState('disconnected');
               setCurrentBBS(null);
               setCurrentBBSNumber("");
+          }
+          
+          // Disconnect X.25 session if active
+          if (isX25Active) {
+              addLog(">> [X.25 DISCONNECTED]");
+              if (gameState.x25HeatFrozen) {
+                  const frozenHeat = gameState.x25FrozenHeatLevel || 0;
+                  addLog(`>> [WATCHDOG HEAT RESTORED to ${frozenHeat}%]`);
+                  onApplyHack('x25HeatFrozen', false);
+              }
+              resetX25Session();
           }
           
           setConnState('idle');
@@ -4234,8 +4786,54 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                     <div className={`text-[10px] ${challenges.longDistance ? 'text-green-500 line-through' : 'text-zinc-400'}`}>[ ] INTERNATIONAL BYPASS (BLUE BOX)</div>
                 </div>
 
+                {/* X.25 Command Input - Visible when connected to X.25 PAD */}
+                {isX25Active && currentPAD && (
+                    <div className="mt-4 border border-cyan-800 bg-cyan-950/20 p-2 rounded">
+                        <div className="text-[9px] text-cyan-400 font-bold mb-1 flex justify-between items-center">
+                            <span>X.25 NETWORK - {currentPAD.network.toUpperCase()}</span>
+                            <button 
+                                onClick={() => {
+                                    handleX25Command('disconnect');
+                                }}
+                                className="text-[8px] text-red-400 hover:text-red-300 border border-red-800 px-2 py-0.5 rounded"
+                            >
+                                DISCONNECT
+                            </button>
+                        </div>
+                        <input 
+                            type="text" 
+                            value={x25CommandInput}
+                            onChange={(e) => setX25CommandInput(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    handleX25Command(x25CommandInput);
+                                    setX25CommandInput("");
+                                }
+                            }}
+                            placeholder={
+                                x25SessionState === 'handshake_wait' ? "Press ENTER..." :
+                                x25SessionState === 'terminal_prompt' ? "Terminal ID (try 'a')..." :
+                                x25SessionState === 'nua_prompt' ? "c <NUA> or 'help'..." :
+                                x25SessionState === 'target_connected' ? "Connected to mainframe..." :
+                                "Enter command..."
+                            }
+                            className="w-full bg-black border border-cyan-900 text-cyan-400 px-2 py-1 text-[10px] rounded outline-none focus:border-cyan-600 font-mono"
+                            autoFocus
+                        />
+                        <button 
+                            onClick={() => {
+                                handleX25Command(x25CommandInput);
+                                setX25CommandInput("");
+                            }}
+                            className="mt-1 w-full bg-cyan-900 hover:bg-cyan-800 text-cyan-200 text-[9px] py-1 rounded font-bold"
+                        >
+                            SEND
+                        </button>
+                    </div>
+                )}
+                
                 {/* BBS Command Input - Always visible when connected to BBS */}
-                {currentBBS && (
+                {currentBBS && !isX25Active && (
                     <div className="mt-4 border border-green-800 bg-green-950/20 p-2 rounded">
                         <div className="text-[9px] text-green-500 font-bold mb-1 flex justify-between items-center">
                             <span>BBS COMMAND</span>
