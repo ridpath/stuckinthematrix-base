@@ -1820,14 +1820,196 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
           addLog(">> [RED BOX] Payment accepted");
           setPaymentDeposited(true);
           
-          // Auto-dial pending number after payment
+          // Auto-process pending number after payment
           if (pendingDialNumber) {
+              const numberToProcess = pendingDialNumber;
+              setPendingDialNumber("");
+              
               setTimeout(() => {
-                  setDialBuffer(pendingDialNumber);
-                  setPendingDialNumber("");
+                  processDialedNumber(numberToProcess);
               }, 100);
           }
       }, 350); // 330ms + 20ms buffer
+  };
+  
+  // Process a dialed number (used both for regular dialing and after Red Box payment)
+  const processDialedNumber = (number: string) => {
+      addLog(">> [PAYPHONE] Payment accepted - connecting...");
+      addLog(">> Dialing: " + number);
+      setDialBuffer(number);
+      
+      // JUKEBOX EASTER EGGS
+      const jukeboxMatch = Object.entries(JUKEBOX_EGGS).find(([num]) => number.endsWith(num));
+      if (jukeboxMatch) {
+          const [_, egg] = jukeboxMatch;
+          setLineVoltage(90);
+          setConnState('ringing');
+          addLog(">> RINGING... (90V)");
+          setTimeout(() => {
+              setLineVoltage(10);
+              setConnState('connected');
+              addLog(`>> JUKEBOX SIGINT: ${egg.title}`);
+              playSongClip(egg.track, egg.title, egg.buff, egg.duration);
+          }, 1000);
+          return;
+      }
+      
+      // HISTORICAL BRIDGES
+      const bridgeMatch = Object.entries(HISTORICAL_BRIDGES).find(([num]) => number.endsWith(num));
+      if (bridgeMatch) {
+          const [_, bridge] = bridgeMatch;
+          setLineVoltage(90);
+          setConnState('ringing');
+          addLog(">> RINGING... (90V)");
+          setTimeout(() => {
+              setLineVoltage(10);
+              setConnState('party_line');
+              startCrossTalk();
+              addLog(`>> ${bridge.title} [${bridge.location}] CONNECTED`);
+              addLog(`>> [Crosstalk]: ...VAX/VMS backdoor...`);
+              addLog(`>> [Crosstalk]: ...selling blue boxes for $150...`);
+              
+              if (bridge.effect === 'HEAT_REDUCE_50') {
+                  addLog(">> WarGames WOPR: 'SHALL WE PLAY A GAME?'");
+                  addLog(">> HEAT REDUCED BY 50%");
+                  onApplyHack('watchdogHeat', 0);
+                  playVoiceClip('/audio/wopr.mp3');
+              } else if (bridge.effect === 'HEAT_MASK_3MIN') {
+                  addLog(">> LA LOOP: Signal masked for 3 minutes");
+                  const buffData = { name: 'HEAT_MASK', title: 'LA Loop', expiresAt: Date.now() + 180000 };
+                  onApplyHack('activeBuff', buffData);
+              } else if (bridge.effect === 'SIGNAL_DIVERT_3MIN') {
+                  addLog(">> 916 BRIDGE: Signal diverted");
+                  playVoiceClip('/audio/916bridge.wav');
+                  const buffData = { name: 'SIGNAL_DIVERT', title: 'Sacramento Bridge', expiresAt: Date.now() + 180000 };
+                  onApplyHack('activeBuff', buffData);
+                  onApplyHack('phreakingUnlocks', { ...(gameState.phreakingUnlocks || {}), sacramentoBridgeDialed: true });
+              }
+          }, 1000);
+          return;
+      }
+      
+      // EMERGENCY SERVICES
+      const emergencyMatch = EMERGENCY_SERVICES[number];
+      if (emergencyMatch) {
+          setLineVoltage(90);
+          setConnState('ringing');
+          addLog(">> RINGING... (90V)");
+          
+          setTimeout(() => {
+              setLineVoltage(10);
+              setConnState('connected');
+              addLog(`>> [${emergencyMatch.service.toUpperCase()}] CONNECTED`);
+              addLog(">> ");
+              
+              if (number === '911') {
+                  playVoiceClip(emergencyMatch.audio || '/audio/operator.mp3');
+                  addLog(">> DISPATCHER: 'Nine-one-one, what's your emergency?'");
+                  addLog(">> ");
+                  addLog(">> [!!!] WARNING: Prank 911 calls are traceable [!!!]");
+                  const heatIncrease = emergencyMatch.heat;
+                  const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
+                  onApplyHack('watchdogHeat', newHeat);
+                  addLog(`>> [!!!] WATCHDOG HEAT +${heatIncrease}% [!!!]`);
+                  addLog(">> ");
+                  addLog(">> [Hang up now to avoid ANI trace]");
+                  
+                  setTimeout(() => {
+                      if (connState === 'connected') {
+                          addLog(">> ");
+                          addLog(">> [!!!] ANI TRACE COMPLETE [!!!]");
+                          addLog(">> DISPATCHER: 'We have your location. Officers dispatched.'");
+                          triggerNetworkError('RAID');
+                      }
+                  }, 8000);
+              } else if (number === '0') {
+                  playVoiceClip(emergencyMatch.audio || '/audio/operator.mp3');
+                  addLog(">> OPERATOR: 'How may I help you?'");
+                  addLog(">> ");
+                  addLog(">> [INFO] Operator services are free of charge");
+                  addLog(">> [INFO] For long distance, press 2600Hz to seize trunk");
+                  
+                  setTimeout(() => {
+                      setConnState('dial_tone');
+                      playTone([480, 620], 0.5);
+                  }, 5000);
+              }
+          }, 1500);
+          return;
+      }
+      
+      // HVT DIRECTORY
+      const hvtMatch = Object.entries(HVT_DIRECTORY).find(([num]) => number.endsWith(num));
+      if (hvtMatch) {
+          const [_, hvt] = hvtMatch;
+          setLineVoltage(90);
+          setConnState('ringing');
+          addLog(">> RINGING... (90V)");
+          setTimeout(() => {
+              setLineVoltage(10);
+              setConnState('connected');
+              addLog(`>> [HVT: ${hvt.agency}] ${hvt.title}`);
+              addLog(`>> ${hvt.action} - CONNECTION TERMINATED`);
+              if (hvt.audio) playVoiceClip(hvt.audio);
+              const heatIncrease = hvt.heat;
+              const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
+              onApplyHack('watchdogHeat', newHeat);
+              addLog(`>> [ALERT] WATCHDOG HEAT +${heatIncrease}%`);
+          }, 1500);
+          return;
+      }
+      
+      // BBS DIRECTORY
+      const bbsMatch = Object.entries(BBS_DIRECTORY).find(([num]) => number === num);
+      if (bbsMatch) {
+          const [bbsNumber, bbs] = bbsMatch;
+          setLineVoltage(90);
+          setConnState('ringing');
+          addLog(">> RINGING... (90V)");
+          setTimeout(() => {
+              setLineVoltage(10);
+              setConnState('connected');
+              setCurrentBBS(bbs);
+              setCurrentBBSNumber(bbsNumber);
+              setBbsSessionState('connecting');
+              
+              setTimeout(() => {
+                  addLog(">> ");
+                  addLog(">> [CARRIER DETECTED]");
+                  addLog(">> Negotiating protocols... 2400/N/8/1");
+                  playVoiceClip('/audio/modem_handshake.wav');
+                  
+                  setTimeout(() => {
+                      setBbsSessionState('connected');
+                      addLog(">> [CONNECTION ESTABLISHED]");
+                      addLog(">> ");
+                      if (bbs.art) {
+                          bbs.art.forEach(line => addLog(line));
+                          addLog(">> ");
+                      }
+                      addLog(`>> Welcome to ${bbs.name}`);
+                      addLog(`>> ${bbs.location} | ${bbs.sysop}`);
+                      addLog(">> ");
+                      addLog(bbs.motd);
+                      addLog(">> ");
+                      addLog(">> [Press any key to continue]");
+                      setBbsSessionState('welcome');
+                      
+                      const heatIncrease = bbs.heat;
+                      const newHeat = Math.min(100, (gameState.watchdogHeat || 0) + heatIncrease);
+                      onApplyHack('watchdogHeat', newHeat);
+                  }, 3000);
+              }, 500);
+          }, 1500);
+          return;
+      }
+      
+      // Default: No match
+      addLog(">> Number not recognized: " + number);
+      addLog(">> [RECORDING]: 'The number you have dialed is not in service.'");
+      setTimeout(() => {
+          setConnState('dial_tone');
+      }, 2000);
   };
   
   const playTone = (freqs: [number, number], duration: number = 0.2, type: 'sine' | 'triangle' = 'sine', tolerance: number = 5) => {
