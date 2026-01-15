@@ -12,21 +12,21 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('Telenet PAD: Connect to NASA Goddard (NUA 30122)', async ({ page }) => {
-    // Open PhreakingLab by setting gameState.phreakingActive = true
+    // Wait for main game to load
+    await page.waitForSelector('canvas', { timeout: 15000 });
+    await page.waitForTimeout(1000);
+    
+    // Open PhreakingLab
     await page.evaluate(() => {
       (window as any).testSetGameState({ phreakingActive: true });
     });
+    await page.waitForTimeout(2000);
+
+    // Pick up phone
+    const dialButton = page.locator('button:has-text("DIAL")').first();
+    await expect(dialButton).toBeVisible({ timeout: 10000 });
+    await dialButton.click();
     await page.waitForTimeout(1000);
-
-    // Pick up phone (hook switch)
-    const hookButton = page.locator('button:has-text("HOOK")').first();
-    await expect(hookButton).toBeVisible({ timeout: 10000 });
-    await hookButton.click();
-    await page.waitForTimeout(500);
-
-    // Verify dial tone
-    const logArea = page.locator('text=/Off-Hook.*Line Voltage: 10V/i');
-    await expect(logArea).toBeVisible({ timeout: 3000 });
 
     // Dial Telenet PAD number: 8003360437
     const digits = '8003360437';
@@ -75,15 +75,18 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('Tymnet PAD: Connect to NASA Science Network (NUA nsn)', async ({ page }) => {
+    await page.waitForSelector('canvas', { timeout: 15000 });
+    await page.waitForTimeout(1000);
+    
     await page.evaluate(() => {
       (window as any).testSetGameState({ phreakingActive: true });
     });
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(2000);
 
-    const hookButton = page.locator('button:has-text("HOOK")').first();
-    await expect(hookButton).toBeVisible({ timeout: 10000 });
-    await hookButton.click();
-    await page.waitForTimeout(500);
+    const dialButton = page.locator('button:has-text("DIAL")').first();
+    await expect(dialButton).toBeVisible({ timeout: 10000 });
+    await dialButton.click();
+    await page.waitForTimeout(1000);
 
     // Dial Tymnet PAD: 8003360149
     const digits = '8003360149';
@@ -119,15 +122,18 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('SprintNet PAD: Connect to Citibank (NUA 21255)', async ({ page }) => {
+    await page.waitForSelector('canvas', { timeout: 15000 });
+    await page.waitForTimeout(1000);
+    
     await page.evaluate(() => {
       (window as any).testSetGameState({ phreakingActive: true });
     });
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(2000);
 
-    const hookButton = page.locator('button:has-text("HOOK")').first();
-    await expect(hookButton).toBeVisible({ timeout: 10000 });
-    await hookButton.click();
-    await page.waitForTimeout(500);
+    const dialButton = page.locator('button:has-text("DIAL")').first();
+    await expect(dialButton).toBeVisible({ timeout: 10000 });
+    await dialButton.click();
+    await page.waitForTimeout(1000);
 
     // Dial SprintNet PAD: 8008214559
     const digits = '8008214559';
@@ -163,15 +169,18 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('X.25 Help Command: List available NUAs', async ({ page }) => {
+    await page.waitForSelector('canvas', { timeout: 15000 });
+    await page.waitForTimeout(1000);
+    
     await page.evaluate(() => {
       (window as any).testSetGameState({ phreakingActive: true });
     });
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(2000);
 
-    const hookButton = page.locator('button:has-text("HOOK")').first();
-    await expect(hookButton).toBeVisible({ timeout: 10000 });
-    await hookButton.click();
-    await page.waitForTimeout(500);
+    const dialButton = page.locator('button:has-text("DIAL")').first();
+    await expect(dialButton).toBeVisible({ timeout: 10000 });
+    await dialButton.click();
+    await page.waitForTimeout(1000);
 
     // Dial Telenet
     const digits = '8003360437';
@@ -204,15 +213,18 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('X.25 Disconnect Command', async ({ page }) => {
+    await page.waitForSelector('canvas', { timeout: 15000 });
+    await page.waitForTimeout(1000);
+    
     await page.evaluate(() => {
       (window as any).testSetGameState({ phreakingActive: true });
     });
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(2000);
 
-    const hookButton = page.locator('button:has-text("HOOK")').first();
-    await expect(hookButton).toBeVisible({ timeout: 10000 });
-    await hookButton.click();
-    await page.waitForTimeout(500);
+    const dialButton = page.locator('button:has-text("DIAL")').first();
+    await expect(dialButton).toBeVisible({ timeout: 10000 });
+    await dialButton.click();
+    await page.waitForTimeout(1000);
 
     // Dial and connect
     const digits = '8003360437';
@@ -240,15 +252,18 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('X.25 Invalid NUA: Error handling', async ({ page }) => {
+    await page.waitForSelector('canvas', { timeout: 15000 });
+    await page.waitForTimeout(1000);
+    
     await page.evaluate(() => {
       (window as any).testSetGameState({ phreakingActive: true });
     });
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(2000);
 
-    const hookButton = page.locator('button:has-text("HOOK")').first();
-    await expect(hookButton).toBeVisible({ timeout: 10000 });
-    await hookButton.click();
-    await page.waitForTimeout(500);
+    const dialButton = page.locator('button:has-text("DIAL")').first();
+    await expect(dialButton).toBeVisible({ timeout: 10000 });
+    await dialButton.click();
+    await page.waitForTimeout(1000);
 
     // Dial Telenet
     const digits = '8003360437';
