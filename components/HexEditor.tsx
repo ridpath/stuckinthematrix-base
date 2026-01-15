@@ -84,7 +84,8 @@ const HexEditor: React.FC<HexEditorProps> = ({ gameState, onApplyHack }) => {
           // Inject ACTUAL Game State values
           if (i === 0x08) byteValue = gameState.isNopEnabled ? "01" : "00"; 
           if (i === 0x10) byteValue = Math.floor(gameState.health).toString(16).padStart(2, '0');
-          if (i === 0x30) byteValue = gameState.isAdmin ? "01" : "00"; 
+          if (i === 0x30) byteValue = gameState.isAdmin ? "01" : "00";
+          if (i === 0x50) byteValue = Math.floor((gameState.compliance || 0) * 255).toString(16).padStart(2, '0');
           // Inject Fake Pointers for immersion
           if (i === 0x00) byteValue = "40"; // Part of base ptr?
           if (i === 0x01) byteValue = "00";

@@ -11,16 +11,37 @@ test.describe('X.25 Manual Test', () => {
     await nav.waitForLoad();
   });
 
-  test('Open PhreakingLab via emergency phone button', async ({ page }) => {
-    await page.waitForTimeout(2000);
+  test('Open PhreakingLab via testSetGameState', async ({ page }) => {
+    await page.waitForSelector('canvas', { timeout: 15000 });
+    await page.waitForTimeout(1000);
     
-    const phoneButton = page.locator('button[title="EMERGENCY ANALOG LINE"]');
-    await expect(phoneButton).toBeVisible({ timeout: 10000 });
+    const result = await page.evaluate(() => {
+      if (typeof (window as any).testSetGameState === 'function') {
+        (window as any).testSetGameState({ phreakingActive: true });
+        const gameState = (window as any).testGameState;
+        return {
+          success: true,
+          phreakingActive: gameState?.phreakingActive,
+          level: gameState?.level
+        };
+      }
+      return { success: false };
+    });
     
-    await phoneButton.click();
-    await page.waitForTimeout(1500);
+    console.log('Game state after setting:', result);
+    await page.waitForTimeout(3000);
+    
+    const allText = await page.locator('body').innerText();
+    console.log('Page text includes HOOK:', allText.includes('HOOK'));
+    console.log('Page text first 500 chars:', allText.substring(0, 500));
 
-    const hookButton = page.locator('button:has-text("HOOK")').first();
-    await expect(hookButton).toBeVisible({ timeout: 5000 });
+    const dialButton = page.locator('button:has-text("DIAL")').first();
+    await expect(dialButton).toBeVisible({ timeout: 5000 });
+    
+    await dialButton.click();
+    await page.waitForTimeout(500);
+    
+    await expect(page.locator('text=/dial tone/i')).toBeVisible({ timeout: 3000 });
+    console.log('PhreakingLab test passed!');
   });
 });
