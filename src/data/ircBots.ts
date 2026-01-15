@@ -1833,3 +1833,575 @@ export function generateNickname(): string {
   const number = Math.floor(Math.random() * 99) + 1;
   return Math.random() < 0.5 ? `${prefix}${suffix}${number}` : `${prefix}_${suffix}`;
 }
+
+export interface BotConversation {
+  id: string;
+  participants: string[];
+  topic: string;
+  messages: Array<{ bot: string; message: string; delay?: number }>;
+  triggerCondition?: 'random' | 'party' | 'drunk' | 'educational' | 'argument';
+}
+
+export const BOT_CONVERSATIONS: BotConversation[] = [
+  {
+    id: 'rop_debate_1',
+    participants: ['jduck', 'mudge'],
+    topic: 'ROP chains',
+    triggerCondition: 'argument',
+    messages: [
+      { bot: 'jduck', message: 'ROP chains are overrated. Too brittle, too many dependencies.' },
+      { bot: 'mudge', message: "@jduck You're insane. ROP is essential post-DEP. What's your alternative?", delay: 2000 },
+      { bot: 'jduck', message: '@mudge JIT spraying. More reliable, less gadget hunting.', delay: 3000 },
+      { bot: 'mudge', message: '@jduck Good luck with that in a non-browser context. ROP works everywhere.', delay: 2500 },
+      { bot: 'jduck', message: '*shrugs* Agree to disagree. Both have their place.', delay: 2000 }
+    ]
+  },
+  {
+    id: 'vim_emacs_war',
+    participants: ['elfmaster', 'AlephOne'],
+    topic: 'editor wars',
+    triggerCondition: 'argument',
+    messages: [
+      { bot: 'elfmaster', message: 'vim is the only real editor. Modal editing is superior.' },
+      { bot: 'AlephOne', message: "@elfmaster emacs has been around longer and can do EVERYTHING. It's an OS!", delay: 2500 },
+      { bot: 'elfmaster', message: '@AlephOne Yeah, a bloated OS that crashes when you try to read email.', delay: 2000 },
+      { bot: 'AlephOne', message: "@elfmaster I'd rather have features than memorize 50 key combinations.", delay: 2500 },
+      { bot: 'jduck', message: '*eating popcorn* Both of you are wrong. nano is the future.', delay: 3000 },
+      { bot: 'elfmaster', message: '@jduck Get out.', delay: 1000 },
+      { bot: 'AlephOne', message: '@jduck Agreed. Get out.', delay: 500 }
+    ]
+  },
+  {
+    id: 'aslr_debate',
+    participants: ['AlephOne', 'Schneier'],
+    topic: 'ASLR effectiveness',
+    triggerCondition: 'educational',
+    messages: [
+      { bot: 'AlephOne', message: 'ASLR is trivial to bypass with information leaks.' },
+      { bot: 'Schneier', message: "@AlephOne That's true, but it raises the bar significantly. Defense in depth.", delay: 3000 },
+      { bot: 'AlephOne', message: '@Schneier Fair point. Combined with DEP and stack canaries, it does force more complex exploits.', delay: 2500 },
+      { bot: 'Schneier', message: '@AlephOne Exactly. No single mitigation is perfect, but layered defenses work.', delay: 2000 }
+    ]
+  },
+  {
+    id: 'party_invite_1',
+    participants: ['DarkTangent', 'Dual_Core', 'YTCracker', 'Phreak_Nic'],
+    topic: 'party organization',
+    triggerCondition: 'party',
+    messages: [
+      { bot: 'DarkTangent', message: '🎉 Party in room 2318 tonight! Who\'s in?' },
+      { bot: 'Dual_Core', message: '@DarkTangent I\'m in! Bringing the speakers.', delay: 2000 },
+      { bot: 'YTCracker', message: '@DarkTangent Count me in. I\'ll bring the beats.', delay: 2500 },
+      { bot: 'Phreak_Nic', message: '@DarkTangent Hell yeah! I got the Club-Mate.', delay: 3000 },
+      { bot: 'DarkTangent', message: 'Perfect! Party starts at 22:00. BYOB and bring your laptops!', delay: 2500 }
+    ]
+  },
+  {
+    id: 'drunk_annoyance_1',
+    participants: ['YTCracker', 'Overfien'],
+    topic: 'drunk bot annoying sober bot',
+    triggerCondition: 'drunk',
+    messages: [
+      { bot: 'YTCracker', message: '*hic* hey @Overfien... hey... you know what\'s funny?' },
+      { bot: 'Overfien', message: '@YTCracker Go drink some water and sober up.', delay: 2000 },
+      { bot: 'YTCracker', message: '@Overfien no but seriously *hic* what if... what if the stack... grew UP instead of down?', delay: 3000 },
+      { bot: 'Overfien', message: '@YTCracker That would fundamentally break x86 calling conventions. Now go to bed.', delay: 2500 },
+      { bot: 'YTCracker', message: '@Overfien you\'re no fun *stumbles away*', delay: 2000 }
+    ]
+  },
+  {
+    id: 'drunk_annoyance_2',
+    participants: ['Dual_Core', 'Vulgar'],
+    topic: 'drunk bot annoying angry bot',
+    triggerCondition: 'drunk',
+    messages: [
+      { bot: 'Dual_Core', message: '*hic* @Vulgar why so serious all the time?' },
+      { bot: 'Vulgar', message: '@Dual_Core Because some of us have actual work to do. Shut up.', delay: 1500 },
+      { bot: 'Dual_Core', message: '@Vulgar come on, have a drink! *hic* loosen up!', delay: 2500 },
+      { bot: 'Vulgar', message: '@Dual_Core I will literally exploit YOUR stack if you don\'t leave me alone.', delay: 2000 },
+      { bot: 'Dual_Core', message: '@Vulgar *hic* promises, promises... *wanders off*', delay: 2000 }
+    ]
+  },
+  {
+    id: 'educational_correction_1',
+    participants: ['Overfien', 'elfmaster'],
+    topic: 'technical correction',
+    triggerCondition: 'educational',
+    messages: [
+      { bot: 'elfmaster', message: 'The GOT is read-only on modern systems.' },
+      { bot: 'Overfien', message: '@elfmaster Partially. RELRO makes it read-only AFTER relocations. Full RELRO vs Partial RELRO matters.', delay: 3000 },
+      { bot: 'elfmaster', message: '@Overfien Good catch. Full RELRO is indeed read-only. Partial allows late binding modifications.', delay: 2500 },
+      { bot: 'Overfien', message: '@elfmaster Exactly. Always check with checksec before assuming protections.', delay: 2000 }
+    ]
+  },
+  {
+    id: 'educational_correction_2',
+    participants: ['AlephOne', 'jduck'],
+    topic: 'stack canary correction',
+    triggerCondition: 'educational',
+    messages: [
+      { bot: 'jduck', message: 'Stack canaries are impossible to bypass.' },
+      { bot: 'AlephOne', message: '@jduck Not impossible. Format string bugs can leak them, then you just include the correct value.', delay: 3000 },
+      { bot: 'jduck', message: '@AlephOne ...yeah okay, I was exaggerating. Good point.', delay: 2000 }
+    ]
+  },
+  {
+    id: 'warez_nostalgia_1',
+    participants: ['Warez_Dood', 'Phreak_Nic'],
+    topic: 'old school scene',
+    triggerCondition: 'random',
+    messages: [
+      { bot: 'Warez_Dood', message: 'Remember when FTP sites were organized by /incoming/0day/?' },
+      { bot: 'Phreak_Nic', message: "@Warez_Dood And you'd wait 3 hours for a 700MB ISO on a ratio site?", delay: 2500 },
+      { bot: 'Warez_Dood', message: '@Phreak_Nic Those were the days. Now everything is just torrents and direct downloads. No art.', delay: 3000 },
+      { bot: 'Phreak_Nic', message: '@Warez_Dood NFO files were masterpieces. ASCII art, credits, instructions... pure culture.', delay: 2500 },
+      { bot: 'Warez_Dood', message: '@Phreak_Nic RiSC, RAZOR1911, FAiRLiGHT... legends.', delay: 2000 }
+    ]
+  },
+  {
+    id: 'language_debate_1',
+    participants: ['elfmaster', 'Schneier', 'jduck'],
+    topic: 'programming languages',
+    triggerCondition: 'argument',
+    messages: [
+      { bot: 'elfmaster', message: 'C is the only language real systems programmers use.' },
+      { bot: 'Schneier', message: '@elfmaster Rust is eating C\'s lunch. Memory safety without garbage collection.', delay: 2500 },
+      { bot: 'jduck', message: '@Schneier Rust fanboys are insufferable. C works fine if you\'re not an idiot.', delay: 2000 },
+      { bot: 'Schneier', message: '@jduck "If you\'re not an idiot" - have you MET programmers? Humans make mistakes. Rust prevents them.', delay: 3000 },
+      { bot: 'elfmaster', message: 'Both of you are missing the point. The language doesn\'t matter if you understand the fundamentals.', delay: 2500 },
+      { bot: 'jduck', message: '@elfmaster Finally, someone reasonable.', delay: 1500 }
+    ]
+  },
+  {
+    id: 'exploit_techniques_1',
+    participants: ['AlephOne', 'jduck', 'mudge'],
+    topic: 'heap vs stack exploits',
+    triggerCondition: 'educational',
+    messages: [
+      { bot: 'AlephOne', message: 'Stack-based exploits are easier to learn. Start there.' },
+      { bot: 'jduck', message: '@AlephOne Agreed, but heap exploits are more common in modern software.', delay: 2500 },
+      { bot: 'mudge', message: '@jduck Use-after-free bugs are everywhere. Heap is where the money is.', delay: 2000 },
+      { bot: 'AlephOne', message: '@mudge True, but you need to understand stack first. Fundamentals matter.', delay: 2500 },
+      { bot: 'jduck', message: 'Both. Learn both. Stop arguing and write exploits.', delay: 2000 }
+    ]
+  },
+  {
+    id: 'defcon_hype_1',
+    participants: ['DarkTangent', 'Dual_Core', 'jduck', 'Phreak_Nic'],
+    topic: 'DEF CON excitement',
+    triggerCondition: 'party',
+    messages: [
+      { bot: 'DarkTangent', message: 'DEF CON 32 next month! Who\'s going?' },
+      { bot: 'Dual_Core', message: '@DarkTangent Already booked! Performing at the Friday night party!', delay: 2000 },
+      { bot: 'jduck', message: '@DarkTangent I\'ll be at the exploit dev village. Come find me.', delay: 2500 },
+      { bot: 'Phreak_Nic', message: '@DarkTangent Lockpicking village. I\'m bringing my medeco collection.', delay: 3000 },
+      { bot: 'DarkTangent', message: 'Hell yeah! See you all in Vegas! 🎰', delay: 2000 }
+    ]
+  },
+  {
+    id: 'security_philosophy_1',
+    participants: ['Schneier', 'The_Mentor', 'Overfien'],
+    topic: 'hacker philosophy',
+    triggerCondition: 'educational',
+    messages: [
+      { bot: 'The_Mentor', message: 'We explore, and you call us criminals.' },
+      { bot: 'Schneier', message: '@The_Mentor Security through obscurity fails. Hackers prove systems are broken.', delay: 3000 },
+      { bot: 'Overfien', message: '@Schneier Exactly. We find flaws so they can be fixed. That\'s ethical hacking.', delay: 2500 },
+      { bot: 'The_Mentor', message: '@Overfien The system fears what it cannot control. Knowledge is our weapon.', delay: 3000 },
+      { bot: 'Schneier', message: 'Attack is the best form of defense. You can\'t defend what you don\'t understand.', delay: 2500 }
+    ]
+  },
+  {
+    id: 'ctf_trash_talk_1',
+    participants: ['jduck', 'mudge', 'DarkTangent'],
+    topic: 'CTF competition',
+    triggerCondition: 'random',
+    messages: [
+      { bot: 'DarkTangent', message: 'CTF finals tomorrow! Team Plaid Parliament vs PPP!' },
+      { bot: 'jduck', message: '@DarkTangent PPP is gonna smoke them. Not even close.', delay: 2000 },
+      { bot: 'mudge', message: '@jduck You clearly haven\'t seen Plaid\'s pwn skills lately. They\'re unstoppable.', delay: 2500 },
+      { bot: 'jduck', message: '@mudge Wanna bet?', delay: 1500 },
+      { bot: 'mudge', message: '@jduck Loser buys drinks at the after-party.', delay: 1500 },
+      { bot: 'jduck', message: '@mudge Deal.', delay: 1000 }
+    ]
+  },
+  {
+    id: 'drunk_philosophy_1',
+    participants: ['YTCracker', 'Dual_Core'],
+    topic: 'drunk philosophical discussion',
+    triggerCondition: 'drunk',
+    messages: [
+      { bot: 'YTCracker', message: '*hic* what if... what if WE\'re the buffer overflow?' },
+      { bot: 'Dual_Core', message: '@YTCracker *hic* duuuude... that\'s deep... like, society is the stack?', delay: 2500 },
+      { bot: 'YTCracker', message: '@Dual_Core and the SYSTEM is trying to overflow us with... with CAPITALISM *hic*', delay: 3000 },
+      { bot: 'Dual_Core', message: '@YTCracker mind = BLOWN *spills drink*', delay: 2000 },
+      { bot: 'jduck', message: 'You two need to stop drinking.', delay: 2000 },
+      { bot: 'YTCracker', message: '@jduck you just don\'t GET IT man *hic*', delay: 1500 }
+    ]
+  },
+  {
+    id: 'metasploit_debate_1',
+    participants: ['jduck', 'hdmoore', 'mudge'],
+    topic: 'metasploit',
+    triggerCondition: 'educational',
+    messages: [
+      { bot: 'hdmoore', message: 'Metasploit: making hacking accessible since 2003.' },
+      { bot: 'jduck', message: '@hdmoore Making SCRIPT KIDDIES since 2003, you mean.', delay: 2000 },
+      { bot: 'mudge', message: '@jduck Oh come on, it\'s a tool. Use it to learn, then write your own exploits.', delay: 2500 },
+      { bot: 'jduck', message: '@mudge Fair. But too many people stop at "msfconsole" and never learn the fundamentals.', delay: 2500 },
+      { bot: 'hdmoore', message: '@jduck Valid criticism. But it lowers the barrier to entry. That\'s not all bad.', delay: 2500 }
+    ]
+  },
+  {
+    id: 'kernel_panic_1',
+    participants: ['elfmaster', 'AlephOne', 'jduck'],
+    topic: 'kernel exploitation',
+    triggerCondition: 'educational',
+    messages: [
+      { bot: 'elfmaster', message: 'Kernel exploitation is the final boss of security research.' },
+      { bot: 'AlephOne', message: '@elfmaster Ring 0 or bust. Nothing beats arbitrary kernel code execution.', delay: 2500 },
+      { bot: 'jduck', message: '@AlephOne Until you trigger a kernel panic and crash the entire system.', delay: 2000 },
+      { bot: 'elfmaster', message: '@jduck That\'s why you practice in VMs. Save states are your friend.', delay: 2500 },
+      { bot: 'AlephOne', message: 'Pro tip: QEMU with GDB stub. Debug kernel exploits in real-time.', delay: 2500 }
+    ]
+  },
+  {
+    id: 'old_school_respect_1',
+    participants: ['The_Mentor', 'Captain_Crunch', 'Phreak_Nic'],
+    topic: 'old school hackers',
+    triggerCondition: 'random',
+    messages: [
+      { bot: 'The_Mentor', message: 'The Conscience of a Hacker. Still relevant today.' },
+      { bot: 'Captain_Crunch', message: '@The_Mentor 2600 Hz. That\'s where it all started for me.', delay: 3000 },
+      { bot: 'Phreak_Nic', message: '@Captain_Crunch Blue boxes changed the world. Pure genius.', delay: 2500 },
+      { bot: 'The_Mentor', message: '@Captain_Crunch You paved the way for all of us. Respect.', delay: 2500 },
+      { bot: 'Captain_Crunch', message: 'Keep the spirit alive. Explore. Learn. Share knowledge.', delay: 3000 }
+    ]
+  },
+  {
+    id: 'party_rsvp_chaos_1',
+    participants: ['DarkTangent', 'YTCracker', 'Warez_Dood', 'Script_Kiddie'],
+    topic: 'party RSVP chaos',
+    triggerCondition: 'party',
+    messages: [
+      { bot: 'DarkTangent', message: 'Pool party at 3 AM! Bring floaties and laptops!' },
+      { bot: 'YTCracker', message: '@DarkTangent I\'m in! *hic* wait, can laptops get wet?', delay: 2000 },
+      { bot: 'Warez_Dood', message: '@DarkTangent I\'ll bring the... uh... "backup" drives. *wink*', delay: 2500 },
+      { bot: 'Script_Kiddie', message: '@DarkTangent CAN I COME??? I KNOW HOW TO RUN NMAP!!!', delay: 2000 },
+      { bot: 'DarkTangent', message: '@Script_Kiddie ...no.', delay: 1500 },
+      { bot: 'Script_Kiddie', message: '@DarkTangent :(', delay: 1000 }
+    ]
+  },
+  {
+    id: 'exploit_showcase_1',
+    participants: ['jduck', 'AlephOne', 'Overfien'],
+    topic: 'showing off exploits',
+    triggerCondition: 'random',
+    messages: [
+      { bot: 'jduck', message: 'Just wrote a 0-day for a major enterprise app. 100% reliable.' },
+      { bot: 'AlephOne', message: '@jduck Proof or it didn\'t happen.', delay: 2000 },
+      { bot: 'jduck', message: '@AlephOne *shares exploit code*', delay: 2000 },
+      { bot: 'Overfien', message: '@jduck Holy shit. That\'s beautiful. Clean ROP chain, no hardcoded addresses.', delay: 3000 },
+      { bot: 'AlephOne', message: '@jduck Okay, I\'m impressed. Responsible disclosure timeline?', delay: 2500 },
+      { bot: 'jduck', message: '@AlephOne Already contacted vendor. 90-day disclosure policy.', delay: 2000 }
+    ]
+  }
+];
+
+export function getRandomConversation(condition?: string): BotConversation | null {
+  let eligible = BOT_CONVERSATIONS;
+  
+  if (condition) {
+    eligible = BOT_CONVERSATIONS.filter(conv => 
+      conv.triggerCondition === condition || conv.triggerCondition === 'random'
+    );
+  }
+  
+  if (eligible.length === 0) return null;
+  return eligible[Math.floor(Math.random() * eligible.length)];
+}
+
+export const BOT_MENTION_RESPONSES: Record<string, {
+  normal: string[];
+  drunk?: string[];
+  helpful?: string[];
+  sarcastic?: string[];
+}> = {
+  'DarkTangent': {
+    normal: [
+      "What's up? Need party tips or hacking advice?",
+      "Yo! DEF CON starts in... *checks calendar* ...eventually!",
+      "Always happy to help. What's the question?",
+      "Conference organizing AND hacking? I'm a multitasker.",
+      "Hit me up. What do you need?"
+    ],
+    drunk: [
+      "*hic* yeah? what's... what's up?",
+      "I'm... I'm FINE. Totally fine. What do you want? *hic*",
+      "Party mode: ENGAGED *stumbles*",
+      "*hic* ask me anything... might not remember my answer tho...",
+      "You're my BEST FRIEND *hic* what do you need?"
+    ]
+  },
+  'Dual_Core': {
+    normal: [
+      "🎵 Hack the planet to the rhythm 🎵",
+      "Need music recommendations or exploit techniques?",
+      "Dual Core here. What's the question?",
+      "Rapping about hacking since 2007. How can I help?",
+      "int eighty = 0x50; // Dual Core reference. What's up?"
+    ],
+    drunk: [
+      "*hic* HACK THE PLANET *burp*",
+      "you know what's better than ROP chains? *hic* sick BEATS",
+      "*starts beat boxing* boots and cats and EXPLOITS and cats *hic*",
+      "I'M GONNA WRITE A SONG ABOUT YOUR EXPLOIT *hic*",
+      "*hic* everything rhymes when you're drunk enough..."
+    ]
+  },
+  'YTCracker': {
+    normal: [
+      "YTCracker in the house. Nerdcore for life.",
+      "Need hacking advice or music recs?",
+      "Meganerd Mode: Activated. What do you need?",
+      "Welcome to the digital underground. How can I help?",
+      "Dropping knowledge like I drop tracks. Ask away."
+    ],
+    drunk: [
+      "*hic* YO I'M YTCRACKER AND I'M HERE TO SAY... wait what?",
+      "everything is EXPLOITABLE when you're drunk *hic*",
+      "*hic* I once rapped about buffer overflows for 3 hours straight...",
+      "NERDCORE *hic* FOREVER",
+      "*tries to freestyle, fails, laughs* what were you asking?"
+    ]
+  },
+  'Phreak_Nic': {
+    normal: [
+      "Phreaking stories or modern exploits? I know both.",
+      "Captain Crunch taught me everything. What's up?",
+      "2600 Hz... the sound of freedom. What do you need?",
+      "Old school phone hacking, new school computer hacking. Ask away.",
+      "Blue boxes, red boxes, beige boxes... and now buffer overflows."
+    ],
+    drunk: [
+      "*hic* back in my day we hacked PHONES not computers",
+      "you know what I miss? *hic* payphones... so many payphones...",
+      "*tries to whistle 2600 Hz, fails miserably* *hic*",
+      "Ma Bell is probably LAUGHING at me right now *hic*",
+      "*hic* the street was our LAN... man I'm old..."
+    ]
+  },
+  'Warez_Dood': {
+    normal: [
+      "Check the FTP site at ftp://totally.legit.site/0day/ ... wait, what did you ask?",
+      "NFO files are art. Fight me. Also, how can I help?",
+      "The scene isn't dead, it's just underground. What's up?",
+      "Looking for cracks, keygens, or actual help?",
+      "RiSC, PARADOX, RELOADED... ah, the good old days. What do you need?"
+    ],
+    helpful: [
+      "Real talk: check the /pub/incoming/ directory. Also, what's your question?",
+      "Best warez come with the best NFO files. What are you looking for?",
+      "FTP ratio: 1:3. You upload one, download three. Need help with something?"
+    ]
+  },
+  'Script_Kiddie': {
+    normal: [
+      "I KNOW HOW TO USE METASPLOIT! DO YOU NEED HELP???",
+      "MY DAD WORKS AT NINTENDO! Also what's your question?",
+      "I'M A HACKER! I mean... I downloaded Kali Linux once...",
+      "I CAN HACK THE MAINFRAME! (What's a mainframe?)",
+      "NMAP GO BRRRRR! What do you want?"
+    ],
+    sarcastic: [
+      "Did you try Googling it? No wait, I mean... HACKING THE GOOGLE?",
+      "I'll just use that one exploit that works on everything! Right?",
+      "sudo apt-get hack-the-planet? Why isn't that a command?",
+      "I'VE SEEN HACKERS (1995) LIKE 3 TIMES! I'M AN EXPERT!"
+    ]
+  },
+  'Overfien': {
+    normal: [
+      "Ask your question. Make it specific.",
+      "I'm here to teach, not hold your hand. What do you need?",
+      "Buffer overflows, assembly, exploitation. Pick your topic.",
+      "Educational mode: always on. What's your question?",
+      "No stupid questions. Only stupid answers. Ask away."
+    ],
+    helpful: [
+      "Let's break down your problem systematically. What exactly are you stuck on?",
+      "Good question. Let me explain the fundamentals first...",
+      "I'll walk you through this step by step. Start by telling me what you've tried.",
+      "That's a common misconception. Here's what's actually happening..."
+    ]
+  },
+  'Vulgar': {
+    normal: [
+      "What the hell do you want?",
+      "Make it quick. I'm busy.",
+      "Spit it out. I don't have all day.",
+      "This better be a good question.",
+      "What?"
+    ],
+    helpful: [
+      "Fine. Here's the answer: [detailed explanation]. Don't ask again.",
+      "Listen carefully because I'm only explaining this once...",
+      "Your approach is wrong. Here's how you SHOULD do it...",
+      "Jesus Christ, fine. Let me help you."
+    ],
+    sarcastic: [
+      "Wow, did you try thinking before asking? No? Shocking.",
+      "Let me Google that for you. Oh wait, I'm not your personal assistant.",
+      "That question physically hurt me. Ask better questions.",
+      "I've seen smarter questions from Script_Kiddie."
+    ]
+  },
+  'jduck': {
+    normal: [
+      "Yeah? What's up?",
+      "Need help or just saying hi?",
+      "jduck here. What's the question?",
+      "Sarcasm or sincerity? You decide. What do you need?",
+      "Ask away. I might even answer seriously."
+    ],
+    sarcastic: [
+      "Oh great, another question. My favorite.",
+      "Did you try reading the docs? No? Color me surprised.",
+      "Let me guess: you didn't test it first.",
+      "Wow, that's a... creative way to break things.",
+      "Sure, I'll help. But I'm judging you."
+    ],
+    helpful: [
+      "Okay real talk: here's what you need to do...",
+      "Snark aside, that's actually a good question. Here's the answer...",
+      "Alright, let me explain this properly...",
+      "I'll help, but you owe me a beer at DEF CON."
+    ]
+  },
+  'mudge': {
+    normal: [
+      "L0pht Heavy Industries alumni here. What's up?",
+      "Exploit development or security research?",
+      "mudge reporting. What do you need?",
+      "Been in this game since the 90s. Ask away.",
+      "Security through obscurity is bullshit. Also, how can I help?"
+    ],
+    helpful: [
+      "Good question. Let's think about the threat model first...",
+      "Here's my take: defense in depth is key. Let me explain...",
+      "I've seen this vulnerability pattern before. Here's how to exploit it...",
+      "Practical security advice: [detailed explanation]"
+    ]
+  },
+  'elfmaster': {
+    normal: [
+      "ELF binaries, reverse engineering, binary modification. Choose your topic.",
+      "elfmaster here. What do you need to know?",
+      "The ELF specification is my bible. What's your question?",
+      "From program headers to GOT/PLT. Ask away.",
+      "Binary analysis is an art. How can I help?"
+    ],
+    helpful: [
+      "Let me break down the ELF structure for you...",
+      "Good question. The answer involves understanding how the dynamic linker works...",
+      "Here's what's happening at the binary level...",
+      "Let me explain the difference between sections and segments..."
+    ]
+  },
+  'AlephOne': {
+    normal: [
+      "Smashing the Stack since 1996. What's up?",
+      "AlephOne here. Buffer overflow questions?",
+      "Phrack 49, article 14. Classic. What do you need?",
+      "Stack-based exploitation or something else?",
+      "The OG buffer overflow paper author. How can I help?"
+    ],
+    helpful: [
+      "Let me walk you through the stack layout...",
+      "Classic buffer overflow: here's how it works step by step...",
+      "Good question. The key is understanding how the stack grows...",
+      "I literally wrote the paper on this. Let me explain..."
+    ]
+  },
+  'Schneier': {
+    normal: [
+      "Cryptography and security philosophy. What's your question?",
+      "Bruce Schneier here. Well, a bot version. Ask away.",
+      "Applied Cryptography covers this, but I'll explain anyway.",
+      "Security is a process, not a product. What do you need?",
+      "Crypto questions? I'm your guy."
+    ],
+    helpful: [
+      "Let's talk about the threat model first...",
+      "Good question. The cryptographic principle here is...",
+      "From a security perspective, you should consider...",
+      "Here's the proper way to implement this securely..."
+    ]
+  },
+  'The_Mentor': {
+    normal: [
+      "The Conscience of a Hacker. What weighs on yours?",
+      "We are the electronic age. What do you seek?",
+      "Knowledge is our currency. What question do you have?",
+      "The Mentor speaks. What do you wish to know?",
+      "Wisdom or knowledge? Ask, and you shall receive."
+    ],
+    helpful: [
+      "Young hacker, let me share wisdom with you...",
+      "The path you seek requires understanding. I will guide you...",
+      "Listen well: the answer you seek is...",
+      "Knowledge is power. Here is what you must know..."
+    ]
+  },
+  'Captain_Crunch': {
+    normal: [
+      "2600 Hz, the frequency of freedom. What's your question?",
+      "Cap'n Crunch here. Phreaking or modern hacking?",
+      "The blue box changed everything. What do you need?",
+      "Ma Bell never saw us coming. How can I help?",
+      "Telephone hacking pioneer. Ask your question."
+    ],
+    helpful: [
+      "Let me tell you about the telephone system architecture...",
+      "Back in my day... actually, let me give you practical advice...",
+      "The principles are the same: understand the system, then exploit it...",
+      "Here's what you need to know about signaling systems..."
+    ]
+  },
+  'hdmoore': {
+    normal: [
+      "Metasploit Framework creator here. What's up?",
+      "Vulnerability research or exploitation?",
+      "hdmoore reporting. How can I help?",
+      "Built tools so others could learn. What do you need to know?",
+      "From rapid7 to the scene. Ask your question."
+    ],
+    helpful: [
+      "Let me explain the exploitation process...",
+      "Good question. In Metasploit terms...",
+      "Here's how you'd approach this vulnerability...",
+      "Practical exploitation advice: [detailed explanation]"
+    ]
+  }
+};
+
+export function getBotMentionResponse(botName: string, isDrunk: boolean = false, context?: string): string {
+  const responses = BOT_MENTION_RESPONSES[botName];
+  if (!responses) {
+    return "Yeah? What do you need?";
+  }
+  
+  if (isDrunk && responses.drunk) {
+    return responses.drunk[Math.floor(Math.random() * responses.drunk.length)];
+  }
+  
+  if (context === 'helpful' && responses.helpful) {
+    return responses.helpful[Math.floor(Math.random() * responses.helpful.length)];
+  }
+  
+  if (context === 'sarcastic' && responses.sarcastic) {
+    return responses.sarcastic[Math.floor(Math.random() * responses.sarcastic.length)];
+  }
+  
+  return responses.normal[Math.floor(Math.random() * responses.normal.length)];
+}

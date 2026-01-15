@@ -453,6 +453,23 @@ const IRCClient: React.FC<IRCClientProps> = ({ gameState }) => {
           _tx = botMsg.message;
           _ie = botMsg.isEducational;
           _is = botMsg.isSystem;
+          
+          const conversationMessages = ircBotService.getConversationMessages();
+          if (conversationMessages.length > 0) {
+            let cumulativeDelay = 0;
+            conversationMessages.forEach((msg) => {
+              cumulativeDelay += msg.delay;
+              setTimeout(() => {
+                _sm(_p => [..._p.slice(-25), JSON.stringify({ 
+                  t: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), 
+                  u: msg.bot, 
+                  m: msg.message, 
+                  e: botMsg.isEducational,
+                  s: false 
+                })]);
+              }, cumulativeDelay);
+            });
+          }
         } else {
           _u = [..._0x_sc, ..._0x_df, ..._0x_pa, ..._0x_nu, ..._0x_fm][Math.floor(Math.random() * ([..._0x_sc, ..._0x_df, ..._0x_pa, ..._0x_nu, ..._0x_fm].length))];
           _tx = _0x_df.includes(_u) ? ["The stack grows downwards on x86.", "XOR is reversible.", "ASLR randomizes base addresses.", "Heap spraying relies on precision.", "Don't forget to check the return value."][Math.floor(Math.random()*5)] : ["General chatter..."][0];

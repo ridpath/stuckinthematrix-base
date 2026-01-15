@@ -14,7 +14,11 @@ import {
   getDare,
   getShoutout,
   getReputationTitle,
-  generateNickname
+  generateNickname,
+  BotConversation,
+  BOT_CONVERSATIONS,
+  getRandomConversation,
+  getBotMentionResponse
 } from '../data/ircBots';
 
 export interface IRCMessage {
@@ -39,6 +43,10 @@ export class IRCBotService {
   private activeTriviaQuestion: any = null;
   private lastChaosEvent: number = 0;
   private chaosEventCooldown: number = 900000;
+  private lastConversationTime: number = 0;
+  private conversationCooldown: number = 240000;
+  private activeConversation: BotConversation | null = null;
+  private conversationMessageQueue: Array<{ bot: string; message: string; delay: number }> = [];
 
   constructor() {
     this.initializeLessonQueue();
@@ -79,7 +87,16 @@ export class IRCBotService {
     const now = Date.now();
     const random = Math.random();
 
-    if (random < 0.03 && now - this.lastChaosEvent > this.chaosEventCooldown) {
+    if (random < 0.02 && now - this.lastConversationTime > this.conversationCooldown) {
+      const condition = this.determineConversationCondition();
+      const conv = this.startConversation(condition);
+      if (conv) {
+        this.lastConversationTime = now;
+        return conv;
+      }
+    }
+
+    if (random < 0.05 && now - this.lastChaosEvent > this.chaosEventCooldown) {
       const chaos = this.generateChaosEvent();
       if (chaos) {
         this.lastChaosEvent = now;
@@ -87,7 +104,7 @@ export class IRCBotService {
       }
     }
 
-    if (random < 0.05 && now - this.lastTimeBasedEvent > this.timeBasedEventCooldown) {
+    if (random < 0.07 && now - this.lastTimeBasedEvent > this.timeBasedEventCooldown) {
       const timeEvent = this.generateTimeBasedEvent();
       if (timeEvent) {
         this.lastTimeBasedEvent = now;
@@ -95,7 +112,7 @@ export class IRCBotService {
       }
     }
 
-    if (random < 0.08 && now - this.lastPartyTime > this.partyCooldown) {
+    if (random < 0.10 && now - this.lastPartyTime > this.partyCooldown) {
       const party = this.generatePartyMessage();
       if (party) {
         this.lastPartyTime = now;
@@ -103,12 +120,12 @@ export class IRCBotService {
       }
     }
 
-    if (random < 0.10) {
+    if (random < 0.12) {
       const drunk = this.generateDrunkMessage();
       if (drunk) return drunk;
     }
 
-    if (random < 0.12 && now - this.lastHintTime > this.hintCooldown) {
+    if (random < 0.14 && now - this.lastHintTime > this.hintCooldown) {
       const hint = this.generateHint(gameState);
       if (hint) {
         this.lastHintTime = now;
@@ -116,19 +133,19 @@ export class IRCBotService {
       }
     }
 
-    if (random < 0.22) {
+    if (random < 0.24) {
       return this.generateEducationalMessage(gameState);
     }
 
-    if (random < 0.32) {
+    if (random < 0.34) {
       return this.generateLevelContextualMessage(gameState);
     }
 
-    if (random < 0.35) {
+    if (random < 0.37) {
       return this.generateBotArgument();
     }
 
-    if (random < 0.38) {
+    if (random < 0.40) {
       return this.generateCultureMessage();
     }
 
@@ -207,16 +224,63 @@ export class IRCBotService {
 
   public handleMention(mention: string, gameState: GameState): IRCMessage | null {
     const keywords = mention.toLowerCase().split(' ');
+    const botNames = Object.keys(BOT_PERSONALITIES);
+    
+    let mentionedBot = '';
+    for (const keyword of keywords) {
+      const matchedBot = botNames.find(bot => 
+        bot.toLowerCase() === keyword.toLowerCase() || 
+        `@${bot.toLowerCase()}` === keyword.toLowerCase()
+      );
+      if (matchedBot) {
+        mentionedBot = matchedBot;
+        break;
+      }
+    }
+
+    if (mentionedBot) {
+      const isDrunk = this.drunkBots.has(mentionedBot);
+      const hintKeywords = ['hint', 'help', 'stuck', 'how'];
+      const sarcasticKeywords = ['stupid', 'dumb', 'easy'];
+      
+      let context = 'normal';
+      if (keywords.some(kw => hintKeywords.includes(kw))) {
+        context = 'helpful';
+      } else if (keywords.some(kw => sarcasticKeywords.includes(kw))) {
+        context = 'sarcastic';
+      }
+      
+      const response = getBotMentionResponse(mentionedBot, isDrunk, context);
+      
+      const relevantLesson = getBotLessonByKeyword(keywords.join(' '));
+      let finalMessage = `@player ${response}`;
+      
+      if (relevantLesson && relevantLesson.bot === mentionedBot && context === 'helpful') {
+        finalMessage += ` ${relevantLesson.message}`;
+      }
+      
+      return {
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        bot: mentionedBot,
+        message: finalMessage,
+        isEducational: context === 'helpful',
+        isSystem: false,
+        color: this.getBotColor(mentionedBot)
+      };
+    }
 
     for (const keyword of keywords) {
       if (keyword.length < 3) continue;
 
       const lesson = getBotLessonByKeyword(keyword);
       if (lesson) {
+        const isDrunk = this.drunkBots.has(lesson.bot);
+        const greeting = getBotMentionResponse(lesson.bot, isDrunk, 'helpful');
+        
         return {
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           bot: lesson.bot,
-          message: `@player ${lesson.message}`,
+          message: `@player ${greeting} ${lesson.message}`,
           isEducational: true,
           isSystem: false,
           color: this.getBotColor(lesson.bot)
@@ -233,10 +297,13 @@ export class IRCBotService {
           hints.length - 1
         );
         
+        const isDrunk = this.drunkBots.has('Overfien');
+        const greeting = getBotMentionResponse('Overfien', isDrunk, 'helpful');
+        
         return {
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           bot: 'Overfien',
-          message: `@player ${hints[hintIndex]}`,
+          message: `@player ${greeting} ${hints[hintIndex]}`,
           isEducational: true,
           isSystem: false,
           color: 'text-yellow-500'
@@ -244,37 +311,13 @@ export class IRCBotService {
       }
     }
 
-    const botNames = Object.keys(BOT_PERSONALITIES);
-    for (const keyword of keywords) {
-      const matchedBot = botNames.find(bot => 
-        bot.toLowerCase() === keyword.toLowerCase()
-      );
-      
-      if (matchedBot) {
-        const personality = BOT_PERSONALITIES[matchedBot];
-        const relevantLessons = IRC_BOT_LESSONS.filter(lesson => 
-          lesson.bot === matchedBot &&
-          (!lesson.level || lesson.level <= gameState.level)
-        );
-        
-        if (relevantLessons.length > 0) {
-          const lesson = relevantLessons[Math.floor(Math.random() * relevantLessons.length)];
-          return {
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            bot: matchedBot,
-            message: `@player ${lesson.message}`,
-            isEducational: true,
-            isSystem: false,
-            color: this.getBotColor(matchedBot)
-          };
-        }
-      }
-    }
-
+    const isDrunkVulgar = this.drunkBots.has('Vulgar');
+    const vulgarResponse = getBotMentionResponse('Vulgar', isDrunkVulgar, 'sarcastic');
+    
     return {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       bot: 'Vulgar',
-      message: '@player What the hell are you asking? Be more specific or RTFM.',
+      message: `@player ${vulgarResponse}`,
       isEducational: false,
       isSystem: false,
       color: 'text-red-500'
@@ -654,6 +697,78 @@ export class IRCBotService {
       isSystem: true,
       color: 'text-yellow-400'
     };
+  }
+
+  private determineConversationCondition(): string {
+    const hasDrunkBots = this.drunkBots.size > 0;
+    const now = new Date();
+    const hour = now.getHours();
+    const day = now.getDay();
+    const isFridayNight = day === 5 && hour >= 18;
+    
+    if (hasDrunkBots && Math.random() < 0.3) {
+      return 'drunk';
+    }
+    
+    if (isFridayNight && Math.random() < 0.4) {
+      return 'party';
+    }
+    
+    if (Math.random() < 0.35) {
+      return 'educational';
+    }
+    
+    if (Math.random() < 0.3) {
+      return 'argument';
+    }
+    
+    return 'random';
+  }
+
+  private startConversation(condition?: string): IRCMessage | null {
+    const conversation = getRandomConversation(condition);
+    if (!conversation) return null;
+    
+    this.activeConversation = conversation;
+    
+    if (conversation.messages.length === 0) return null;
+    
+    const firstMessage = conversation.messages[0];
+    
+    return {
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      bot: firstMessage.bot,
+      message: firstMessage.message,
+      isEducational: conversation.triggerCondition === 'educational',
+      isSystem: false,
+      color: this.getBotColor(firstMessage.bot)
+    };
+  }
+
+  public getConversationMessages(): Array<{ bot: string; message: string; delay: number }> {
+    if (!this.activeConversation) return [];
+    
+    const messages = this.activeConversation.messages.slice(1).map((msg, index) => ({
+      bot: msg.bot,
+      message: msg.message,
+      delay: msg.delay || 2000
+    }));
+    
+    this.activeConversation = null;
+    
+    return messages;
+  }
+
+  public triggerConversationByType(type: 'party' | 'drunk' | 'educational' | 'argument'): IRCMessage | null {
+    return this.startConversation(type);
+  }
+
+  public isBotDrunk(botName: string): boolean {
+    return this.drunkBots.has(botName);
+  }
+
+  public getDrunkBots(): string[] {
+    return Array.from(this.drunkBots);
   }
 }
 
