@@ -4019,6 +4019,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
               const matchedNumber = Object.keys(JUKEBOX_EGGS).find(num => newBuf === num) ||
                                    Object.keys(HISTORICAL_BRIDGES).find(num => newBuf === num) ||
                                    Object.keys(HVT_DIRECTORY).find(num => newBuf === num) ||
+                                   Object.keys(X25_DIRECTORY).find(num => newBuf === num) ||
                                    Object.keys(BBS_DIRECTORY).find(num => newBuf === num);
               
               if (matchedNumber && requiresPayment(matchedNumber) && !paymentDeposited) {
@@ -4207,6 +4208,81 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                           }, 2000);
                       }
                   }, 1500);
+              }
+              
+              // X.25 PACKET-SWITCHING NETWORK PADs
+              const x25Match = X25_DIRECTORY[newBuf];
+              if (x25Match && newBuf.length >= 10) {
+                  setLineVoltage(90);
+                  setConnState('ringing');
+                  addLog(">> RINGING... (90V)");
+                  setTimeout(() => {
+                      setLineVoltage(10);
+                      setConnState('connected');
+                      setIsX25Active(true);
+                      setCurrentNetwork(x25Match.network);
+                      setCurrentPAD(x25Match);
+                      setX25SessionStart(Date.now());
+                      setX25SessionState('pad_connected');
+                      
+                      addLog(`>> [CARRIER DETECTED]`);
+                      
+                      playModemHandshake(2400, () => {
+                          addLog(">> [CONNECTION ESTABLISHED]");
+                          addLog(">> ");
+                          addLog(`>> ${x25Match.name.toUpperCase()}`);
+                          addLog(`>> ${x25Match.network.toUpperCase()} Public Data Network`);
+                          addLog(">> ");
+                          
+                          if (x25Match.handshake === 'double_enter') {
+                              addLog(">> [Press ENTER twice for @ prompt]");
+                              setX25SessionState('handshake_wait');
+                          } else if (x25Match.handshake === 'terminal_identifier') {
+                              addLog(">> terminal identifier?");
+                              setX25SessionState('terminal_prompt');
+                          } else if (x25Match.handshake === 'terminal_type') {
+                              addLog(">> TERMINAL>");
+                              addLog(">> ENTER TERMINAL TYPE:");
+                              setX25SessionState('terminal_prompt');
+                          }
+                          
+                          if (!discoveredNUAs.includes(newBuf)) {
+                              setDiscoveredNUAs(prev => [...prev, newBuf]);
+                              onApplyHack('phreakingUnlocks', { 
+                                  ...(gameState.phreakingUnlocks || {}), 
+                                  x25Discovered: true 
+                              });
+                              
+                              setTimeout(() => {
+                                  addLog(">> ");
+                                  addLog(">> ═══════════════════════════════════════════════════════");
+                                  addLog(">> [ANALYST] First X.25 packet-switching network discovered!");
+                                  addLog(">> ");
+                                  addLog(">> [MORPHEUS] 'You've found the real backbone of the network.'");
+                                  addLog(">> [MORPHEUS] 'PADs connect to NUAs - Network User Addresses.'");
+                                  addLog(">> [MORPHEUS] 'NASA, banks, research labs... all accessible.'");
+                                  addLog(">> ");
+                                  addLog(">> [TIP] Use 'help' command at @ prompt to list NUAs");
+                                  addLog(">> [TIP] Connect with: c <NUA>");
+                                  addLog(">> [TIP] X.25 sessions freeze your watchdog heat");
+                                  addLog(">> ");
+                                  addLog(">> [REFERENCE] See Lena151 Tutorial 21: Packet Switching");
+                                  addLog(">> ═══════════════════════════════════════════════════════");
+                                  addLog(">> ");
+                              }, 1000);
+                          }
+                          
+                          setX25TimeoutRef.current = setTimeout(() => {
+                              if (isX25Active) {
+                                  addLog(">> ");
+                                  addLog(">> [SESSION TIMEOUT - 15 minutes]");
+                                  addLog(">> [DISCONNECTED]");
+                                  resetX25Session();
+                              }
+                          }, 900000);
+                      });
+                  }, 1500);
+                  return;
               }
               
               // 555 EXCHANGE SINKHOLE - Trap fraudulent directory assistance numbers
