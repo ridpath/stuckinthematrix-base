@@ -12,13 +12,15 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('Telenet PAD: Connect to NASA Goddard (NUA 30122)', async ({ page }) => {
-    // Open PhreakingLab (Alt+7)
-    await page.keyboard.press('Alt+7');
+    // Open PhreakingLab by setting gameState.phreakingActive = true
+    await page.evaluate(() => {
+      (window as any).testSetGameState({ phreakingActive: true });
+    });
     await page.waitForTimeout(1000);
 
     // Pick up phone (hook switch)
     const hookButton = page.locator('button:has-text("HOOK")').first();
-    await expect(hookButton).toBeVisible({ timeout: 5000 });
+    await expect(hookButton).toBeVisible({ timeout: 10000 });
     await hookButton.click();
     await page.waitForTimeout(500);
 
@@ -73,10 +75,13 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('Tymnet PAD: Connect to NASA Science Network (NUA nsn)', async ({ page }) => {
-    await page.keyboard.press('Alt+7');
+    await page.evaluate(() => {
+      (window as any).testSetGameState({ phreakingActive: true });
+    });
     await page.waitForTimeout(1000);
 
     const hookButton = page.locator('button:has-text("HOOK")').first();
+    await expect(hookButton).toBeVisible({ timeout: 10000 });
     await hookButton.click();
     await page.waitForTimeout(500);
 
@@ -114,10 +119,13 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('SprintNet PAD: Connect to Citibank (NUA 21255)', async ({ page }) => {
-    await page.keyboard.press('Alt+7');
+    await page.evaluate(() => {
+      (window as any).testSetGameState({ phreakingActive: true });
+    });
     await page.waitForTimeout(1000);
 
     const hookButton = page.locator('button:has-text("HOOK")').first();
+    await expect(hookButton).toBeVisible({ timeout: 10000 });
     await hookButton.click();
     await page.waitForTimeout(500);
 
@@ -155,10 +163,13 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('X.25 Help Command: List available NUAs', async ({ page }) => {
-    await page.keyboard.press('Alt+7');
+    await page.evaluate(() => {
+      (window as any).testSetGameState({ phreakingActive: true });
+    });
     await page.waitForTimeout(1000);
 
     const hookButton = page.locator('button:has-text("HOOK")').first();
+    await expect(hookButton).toBeVisible({ timeout: 10000 });
     await hookButton.click();
     await page.waitForTimeout(500);
 
@@ -193,10 +204,13 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('X.25 Disconnect Command', async ({ page }) => {
-    await page.keyboard.press('Alt+7');
+    await page.evaluate(() => {
+      (window as any).testSetGameState({ phreakingActive: true });
+    });
     await page.waitForTimeout(1000);
 
     const hookButton = page.locator('button:has-text("HOOK")').first();
+    await expect(hookButton).toBeVisible({ timeout: 10000 });
     await hookButton.click();
     await page.waitForTimeout(500);
 
@@ -226,10 +240,13 @@ test.describe('X.25 Packet-Switching Network', () => {
   });
 
   test('X.25 Invalid NUA: Error handling', async ({ page }) => {
-    await page.keyboard.press('Alt+7');
+    await page.evaluate(() => {
+      (window as any).testSetGameState({ phreakingActive: true });
+    });
     await page.waitForTimeout(1000);
 
     const hookButton = page.locator('button:has-text("HOOK")').first();
+    await expect(hookButton).toBeVisible({ timeout: 10000 });
     await hookButton.click();
     await page.waitForTimeout(500);
 

@@ -4,6 +4,14 @@ export class NavigationHelper {
   constructor(private page: Page) {}
 
   async skipIntro() {
+    const ascendButton = this.page.locator('button:has-text("Ascend")');
+    try {
+      await ascendButton.waitFor({ state: 'visible', timeout: 15000 });
+      await ascendButton.click();
+      await this.page.waitForTimeout(2000);
+    } catch (e) {
+    }
+
     await this.page.waitForSelector('text=/I understand/i', { timeout: 10000 }).catch(() => {});
     const introButton = this.page.locator('button:has-text("I understand")');
     if (await introButton.isVisible().catch(() => false)) {

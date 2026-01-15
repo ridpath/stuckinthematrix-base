@@ -710,6 +710,16 @@ const App: React.FC = () => {
     }
   }, [isBreaching]);
 
+  useEffect(() => {
+    if (gameState.agentInterdictionActive && gameState.interdictionStage > 0) {
+      const CRYPTO_LABS_COUNT = 8;
+      const newCompliance = gameState.interdictionStage / CRYPTO_LABS_COUNT;
+      if (Math.abs(gameState.compliance - newCompliance) > 0.01) {
+        setGameState(prev => ({ ...prev, compliance: newCompliance }));
+      }
+    }
+  }, [gameState.interdictionStage, gameState.agentInterdictionActive]);
+
   const handleHack = (key: string, value: any) => {
       setGameState(prev => {
           const oldValue = prev[key as keyof GameState];
