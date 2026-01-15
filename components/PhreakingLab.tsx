@@ -4857,21 +4857,21 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
 
                 {/* Social Engineering Input */}
                 {connState === 'operator' && (
-                    <div className="mt-4 border border-yellow-800 bg-yellow-950/20 p-2 rounded relative z-20">
-                        <div className="text-[9px] text-yellow-500 font-bold mb-1">⚡ SOCIAL ENGINEERING ⚡</div>
+                    <div className="mt-4 border-4 border-yellow-500 bg-yellow-900 p-3 rounded relative z-50 shadow-2xl">
+                        <div className="text-xs text-yellow-300 font-bold mb-2 text-center animate-pulse">⚡⚡⚡ SOCIAL ENGINEERING ⚡⚡⚡</div>
                         <input 
                             type="text" 
                             value={socialEngInput}
                             onChange={(e) => setSocialEngInput(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleSocialEngineering()}
                             placeholder="What do you say to the operator?"
-                            className="w-full bg-black border border-yellow-900 text-yellow-400 px-2 py-1 text-[10px] rounded outline-none focus:border-yellow-600"
+                            className="w-full bg-black border-2 border-yellow-600 text-yellow-300 px-3 py-2 text-xs rounded outline-none focus:border-yellow-400"
                         />
                         <button 
                             onClick={handleSocialEngineering}
-                            className="mt-1 w-full bg-yellow-900 hover:bg-yellow-800 text-yellow-200 text-[9px] py-1 rounded font-bold"
+                            className="mt-2 w-full bg-yellow-600 hover:bg-yellow-500 text-black text-xs py-2 rounded font-bold shadow-lg"
                         >
-                            SPEAK
+                            SPEAK TO OPERATOR
                         </button>
                     </div>
                 )}
