@@ -24,6 +24,12 @@ export class NavigationHelper {
       await acceptButton.click();
       await this.page.waitForTimeout(1000);
     }
+
+    const initiateHackButton = this.page.locator('button:has-text("INITIATE HACK")');
+    if (await initiateHackButton.isVisible().catch(() => false)) {
+      await initiateHackButton.click();
+      await this.page.waitForTimeout(1500);
+    }
   }
 
   async goToLevel(levelNumber: number) {

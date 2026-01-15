@@ -55,6 +55,7 @@ export const MEMORY_ADDRESS_MAP = [
   { address: "0x0040004", label: "Ammo", type: "int", key: "ammo" },
   { address: "0x0040008", label: "PosX", type: "float", key: "playerX" },
   { address: "0x004000C", label: "isAdmin", type: "bool", key: "isAdmin" },
+  { address: "0x0040010", label: "Compliance", type: "float", key: "compliance" },
 ];
 
 // REINFORCEMENT LEARNING DATABASE
