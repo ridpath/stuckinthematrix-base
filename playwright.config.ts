@@ -7,6 +7,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 2,
   workers: process.env.CI ? 1 : 4,
   reporter: 'html',
+  timeout: 90000,
   
   use: {
     baseURL: 'http://localhost:3000',

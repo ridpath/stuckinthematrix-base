@@ -87,9 +87,12 @@ A high-stakes "Boss Rush" mode triggered by spending 60+ seconds in The Archives
 
 1.  **Defense Protocols (Malware Analysis):** Based on real-world threat hunting.
     *   Techniques: Static Analysis (Strings), C2 Beacon identification, API Hashing resolution.
-2.  **Project: THE_BEING (Cryptography):** A narrative driven progression.
+2.  **Project: THE_BEING (Cryptography):** A narrative driven progression through 8 cryptographic challenges.
     *   **Narrative:** The player works for the Agents to decrypt messages from a rogue entity, utilizing basic principles from the Cryptopals challenges.
-    *   **Techniques:** Single byte XOR brute-forcing, Repeating-key XOR, ECB pattern detection, CBC bit-flipping, PKCS#7 padding validation.
+    *   **Techniques:** Fixed XOR, Vigenère cipher, Single-byte XOR, ECB pattern detection, CBC bit-flipping, PKCS#7 padding, Oracle attacks, Mirror paradox (self-realization).
+    *   **Visual Effects:** As you solve challenges, the `Compliance` meter increases (0-100%), applying a grayscale filter to the entire game that intensifies with each stage. This represents Agent Smith's influence over your perception.
+    *   **Final Challenge:** The Mirror - realizing the seeker and the sought are one.
+    *   **Answers:** THE IS THE, ICE, X, C, TRUE, \x03\x03\x03, THAT, ME/SELF/I.
 
 ### IV. The Phreaking Lab (Analog Signal Analysis)
 A dedicated historical simulation of 1970s-80s phone system exploitation. Students must learn to manipulate audio frequencies to traverse the network.
@@ -168,13 +171,20 @@ Each level follows this pattern:
 *   **Concepts Taught:** Virtual address space, data types, memory layout, filtering techniques.
 
 #### Hex Editor
-*   **Purpose:** View and edit raw bytes at specific memory addresses.
+*   **Purpose:** View and edit raw bytes at specific memory addresses (Cheat Engine-style scanner).
 *   **Usage:**
     *   Enter a memory address (e.g., 0x00401000).
     *   View bytes in hex format with ASCII representation.
     *   Click a byte to edit it directly.
     *   Use "Go to Address" to jump to specific locations.
-*   **Concepts Taught:** Hexadecimal notation, byte order (endianness), raw memory representation.
+    *   Scan for "Exact Value" or "Unknown initial value" to find memory addresses.
+    *   Watch addresses to monitor value changes in real-time.
+*   **Special Offsets:**
+    *   `0x08` - isNopEnabled (bool)
+    *   `0x10` - Health (int)
+    *   `0x30` - isAdmin (bool)
+    *   `0x50` - Compliance (float, 0-255 = 0-100%)
+*   **Concepts Taught:** Hexadecimal notation, byte order (endianness), raw memory representation, memory scanning techniques.
 
 #### Memory Editor
 *   **Purpose:** Track and modify specific memory addresses with named entries.
@@ -183,7 +193,9 @@ Each level follows this pattern:
     *   Assign names/descriptions to addresses for easy reference.
     *   Toggle freeze to lock values during gameplay.
     *   Modify values directly in the list.
+    *   View critical game state: Health, Ammo, PosX, isAdmin, **Compliance** (Agent Interdiction progress).
 *   **Concepts Taught:** Address bookmarking, value monitoring, persistent modifications.
+*   **Note:** `Compliance` field shows Agent Smith influence (0-100%). Set to 0 to remove grayscale filter effect.
 
 #### Exploit Workshop
 *   **Purpose:** Advanced analysis and modification toolkit.
@@ -239,6 +251,27 @@ Each level follows this pattern:
     *   "What is a pointer chain?"
     *   "How do I bypass this integrity check?"
 
+#### IRC Client (#underground)
+*   **Purpose:** Immersive hacker community chat system with educational bots and social features.
+*   **Features:**
+    *   **14 Bot Personalities:** 8 educational experts + 6 party/chaos bots.
+    *   **Bot-to-Bot Conversations:** 20+ pre-scripted multi-message conversations (technical debates, party planning, drunk philosophy).
+    *   **@Mention System:** Tag bots for personality-driven responses (normal, drunk, helpful, sarcastic modes).
+    *   **Educational Bots:** Overfien (direct instructor), Vulgar (aggressive teacher), jduck, mudge, elfmaster, AlephOne, Schneier, The_Mentor.
+    *   **Party Bots:** DarkTangent (DEF CON organizer), Dual_Core & YTCracker (nerdcore rappers), Phreak_Nic (phreaker), Warez_Dood (scene veteran), Script_Kiddie (enthusiast).
+    *   **Dynamic States:** Bots can get drunk, argue, correct each other, and share knowledge.
+*   **Usage:**
+    *   Type `@BotName your question` to get personalized responses.
+    *   Watch bots debate ROP chains, organize parties, and share exploits.
+    *   Use slash commands: `/help`, `/hint`, `/party`, `/warez`, `/beef`, `/trivia`, `/dare`, `/roast`, `/shoutout`, `/rep`, `/nick`.
+    *   Ask for hints: Keywords like "hint" or "help" trigger educational responses.
+*   **Concepts Taught:** Hacker culture, community learning, technical terminology, social engineering.
+*   **Easter Eggs:**
+    *   Bots reference real hacker history (L0pht, cDc, Phrack, 2600).
+    *   Drunk bots have philosophical discussions about buffer overflows.
+    *   Script_Kiddie gets rejected from parties but tries to help anyway.
+    *   Friday nights trigger DEF CON party planning conversations.
+
 #### Archive Window
 *   **Purpose:** Access 40 Lena151-inspired side quests.
 *   **Features:**
@@ -254,6 +287,15 @@ Each level follows this pattern:
 *   **Konami Code:** Up, Up, Down, Down, Left, Right, Left, Right, B, A (unlock secret content).
 *   **Basement:** Hidden area accessible through specific memory modifications.
 *   **Ghost Mode:** Stealth visualization mode for advanced players.
+*   **IRC Easter Eggs:**
+    *   Type `/party` for party messages and chaos.
+    *   Type `/warez` for scene references and fake FTP links.
+    *   Type `/beef` to start bot arguments and trash talk.
+    *   Type `/trivia` for hacking trivia questions.
+    *   Type `/dare` for coding challenges.
+    *   Type `/roast` for bot insults.
+    *   Mention bots with keywords like "stupid" or "easy" for sarcastic responses.
+    *   Watch bots get drunk on Friday nights and argue about vim vs emacs.
 
 #### Progressive Hints
 *   Hints appear automatically every 60 seconds if you're stuck.
