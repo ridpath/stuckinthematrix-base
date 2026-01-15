@@ -2009,7 +2009,8 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
   
   useEffect(() => {
     onApplyHack('dialBuffer', dialBuffer);
-  }, [dialBuffer, onApplyHack]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dialBuffer]);
 
   // Check if number requires payment (red box quarter deposit)
   const requiresPayment = (number: string): boolean => {
@@ -5044,9 +5045,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                             </div>
                             <button 
                                 onClick={handleHookSwitch} 
-                                className={`w-full py-2 rounded font-bold text-xs ${connState === 'idle' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}
-                                whileHover={{ scale: 1.02 }}
-                                whileTap={{ scale: 0.98 }}
+                                className={`w-full py-2 rounded font-bold text-xs hover:scale-102 active:scale-98 ${connState === 'idle' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}
                             >
                                 {connState === 'idle' ? 'DIAL' : 'HANG UP'}
                             </button>
