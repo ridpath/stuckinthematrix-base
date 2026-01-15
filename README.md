@@ -48,7 +48,7 @@ This platform is a **Conceptual Simulator**, designed to bridge the gap between 
 
 ## Pedagogical Framework
 
-The curriculum is divided into four distinct pillars, taking students from basic memory scanning to kernel-level exploitation and historical signal analysis.
+The curriculum is divided into four distinct pillars, taking students from basic memory scanning to basic kernel level exploitation and historical signal analysis.
 
 ### I. The Main Sequence (45 Levels)
 A linear progression teaching modern binary exploitation and memory semantics.
@@ -91,8 +91,6 @@ A high-stakes "Boss Rush" mode triggered by spending 60+ seconds in The Archives
     *   **Narrative:** The player works for the Agents to decrypt messages from a rogue entity, utilizing basic principles from the Cryptopals challenges.
     *   **Techniques:** Fixed XOR, Vigenère cipher, Single-byte XOR, ECB pattern detection, CBC bit-flipping, PKCS#7 padding, Oracle attacks, Mirror paradox (self-realization).
     *   **Visual Effects:** As you solve challenges, the `Compliance` meter increases (0-100%), applying a grayscale filter to the entire game that intensifies with each stage. This represents Agent Smith's influence over your perception.
-    *   **Final Challenge:** The Mirror - realizing the seeker and the sought are one.
-    *   **Answers:** THE IS THE, ICE, X, C, TRUE, \x03\x03\x03, THAT, ME/SELF/I.
 
 ### IV. The Phreaking Lab (Analog Signal Analysis)
 A dedicated historical simulation of 1970s-80s phone system exploitation. Students must learn to manipulate audio frequencies to traverse the network.
@@ -101,6 +99,8 @@ A dedicated historical simulation of 1970s-80s phone system exploitation. Studen
 *   **Red Box:** Emulates coin deposit tones. Students must generate the correct sequence of 1700Hz + 2200Hz pulses (Nickel=1, Dime=2, Quarter=5).
 *   **Silver/Beige Box:** Implements standard DTMF keys and Lineman test set operations, including ANI (958) readbacks.
 *   **Access:** Available during Agent Interdiction to bypass detection systems.
+*   Access to wardialer for BBs and X.25 PAD Numbers  
+
 
 ---
 
@@ -117,7 +117,7 @@ A dedicated historical simulation of 1970s-80s phone system exploitation. Studen
 1.  **Clone:** `git clone https://github.com/ridpath/stuckinthematrix-base.git`
 2.  **Navigate:** `cd stuckinthematrix-base`
 3.  **Install Dependencies:** `npm install`
-4.  **Configure API Key:** Create `.env` file in the project root with `API_KEY=your_key_here` (Get your API key here: https://aistudio.google.com/app/api-keys)
+4.  **Optional: configure API Key:** Create `.env` file in the project root with `API_KEY=your_key_here` (Get your API key here: https://aistudio.google.com/app/api-keys) Recommend not using the AI mode as offline mode has bunch of potential answers and Gemeni mode hasn't been properly configured but can use 
 5.  **Start Development Server:** `npm start`
 6.  **Open Browser:** Navigate to `http://localhost:3000`
 
@@ -238,7 +238,7 @@ Each level follows this pattern:
 *   **Usage:** Critical for Phase IV (Agents) to understand and evade defensive systems.
 *   **Concepts Taught:** System monitoring, defensive mechanisms, evasion techniques.
 
-#### AI Tutor (Morpheus)
+#### AI Tutor works better in offline mode (without API key)
 *   **Purpose:** Provide context-aware guidance and educational explanations.
 *   **Features:**
     *   Tracks your attempt history (scanned addresses, modifications, failures).
@@ -251,14 +251,12 @@ Each level follows this pattern:
     *   "What is a pointer chain?"
     *   "How do I bypass this integrity check?"
 
-#### IRC Client (#underground)
+#### IRC Client
 *   **Purpose:** Immersive hacker community chat system with educational bots and social features.
 *   **Features:**
     *   **14 Bot Personalities:** 8 educational experts + 6 party/chaos bots.
     *   **Bot-to-Bot Conversations:** 20+ pre-scripted multi-message conversations (technical debates, party planning, drunk philosophy).
     *   **@Mention System:** Tag bots for personality-driven responses (normal, drunk, helpful, sarcastic modes).
-    *   **Educational Bots:** Overfien (direct instructor), Vulgar (aggressive teacher), jduck, mudge, elfmaster, AlephOne, Schneier, The_Mentor.
-    *   **Party Bots:** DarkTangent (DEF CON organizer), Dual_Core & YTCracker (nerdcore rappers), Phreak_Nic (phreaker), Warez_Dood (scene veteran), Script_Kiddie (enthusiast).
     *   **Dynamic States:** Bots can get drunk, argue, correct each other, and share knowledge.
 *   **Usage:**
     *   Type `@BotName your question` to get personalized responses.
@@ -283,20 +281,6 @@ Each level follows this pattern:
 
 ### Advanced Features
 
-#### Easter Eggs
-*   **Konami Code:** Up, Up, Down, Down, Left, Right, Left, Right, B, A (unlock secret content).
-*   **Basement:** Hidden area accessible through specific memory modifications.
-*   **Ghost Mode:** Stealth visualization mode for advanced players.
-*   **IRC Easter Eggs:**
-    *   Type `/party` for party messages and chaos.
-    *   Type `/warez` for scene references and fake FTP links.
-    *   Type `/beef` to start bot arguments and trash talk.
-    *   Type `/trivia` for hacking trivia questions.
-    *   Type `/dare` for coding challenges.
-    *   Type `/roast` for bot insults.
-    *   Mention bots with keywords like "stupid" or "easy" for sarcastic responses.
-    *   Watch bots get drunk on Friday nights and argue about vim vs emacs.
-
 #### Progressive Hints
 *   Hints appear automatically every 60 seconds if you're stuck.
 *   Hints become more specific over time without giving away the answer.
@@ -319,11 +303,6 @@ Each level follows this pattern:
 *   **Solution:** Delete `node_modules` and `package-lock.json`, then run `npm install` again.
 *   **Solution:** Check console for errors (F12 in browser).
 
-#### API Key Errors (Morpheus Not Working)
-*   **Solution:** Verify `.env` file exists in project root.
-*   **Solution:** Ensure `.env` contains `API_KEY=your_actual_key_here` (no quotes, no spaces).
-*   **Solution:** Restart development server after adding API key.
-*   **Solution:** Check API key is valid at https://aistudio.google.com/app/api-keys.
 
 #### Memory Scanner Not Finding Values
 *   **Solution:** Ensure you're scanning the correct data type (int32 for whole numbers, float for decimals).
@@ -360,21 +339,6 @@ If you encounter a bug not listed here:
 2. Note the current level and phase.
 3. Document steps to reproduce.
 4. Open an issue on GitHub with details.
-
----
-
-## Educational Outcomes
-
-Upon completing Matrix Breach, students will be able to:
-
-*   **Memory Fundamentals:** Understand virtual address space layout, data types, and memory segmentation.
-*   **Pointer Mastery:** Navigate multi-level pointer chains and understand dereferencing.
-*   **Assembly Basics:** Read and modify x86 assembly code (NOP, JMP, CALL).
-*   **Reverse Engineering:** Analyze unknown binaries and identify critical code paths.
-*   **Exploitation Techniques:** Implement buffer overflows, ROP chains, and shellcode injection.
-*   **Defensive Evasion:** Bypass integrity checks, anti-debug, and ASLR.
-*   **Tool Proficiency:** Use debuggers, hex editors, and memory scanners effectively.
-*   **Historical Context:** Understand the evolution of software protection and exploitation.
 
 ---
 

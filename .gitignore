@@ -37,8 +37,20 @@ Thumbs.db
 *.cache
 *.bak
 
+# Testing artifacts
+test-results/
+playwright-report/
+.playwright-artifacts-*/
+coverage/
+.nyc_output/
+
+# TypeScript
+*.tsbuildinfo
+
+# Playwright browsers (auto-downloaded)
+.cache/ms-playwright/
+
 # Documentation files (excluded from commits)
-README.md
 LEVEL_GUIDE.md
 QUICK_START.md
 testing-checklist.md
