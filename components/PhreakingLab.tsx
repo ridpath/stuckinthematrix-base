@@ -4008,6 +4008,8 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                       setConnState('operator');
                       addLog(">> OPERATOR: 'Please deposit $0.25 for this call.'");
                       addLog(">> [TIP: Try social engineering or deposit coins]");
+                      addLog(">> [DEBUG] connState set to 'operator' - social engineering input should appear below");
+                      console.log('[PhreakingLab] connState set to operator');
                       
                       // Play operator voice clip
                       playVoiceClip('/audio/operator.wav');
@@ -4854,8 +4856,8 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
 
                 {/* Social Engineering Input */}
                 {connState === 'operator' && (
-                    <div className="mt-4 border border-yellow-800 bg-yellow-950/20 p-2 rounded">
-                        <div className="text-[9px] text-yellow-500 font-bold mb-1">SOCIAL ENGINEERING</div>
+                    <div className="mt-4 border border-yellow-800 bg-yellow-950/20 p-2 rounded relative z-20">
+                        <div className="text-[9px] text-yellow-500 font-bold mb-1">⚡ SOCIAL ENGINEERING ⚡</div>
                         <input 
                             type="text" 
                             value={socialEngInput}
