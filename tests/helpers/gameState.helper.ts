@@ -15,7 +15,8 @@ export class GameStateHelper {
         (window as any).testSetGameState({ [key]: value });
       }
     }, { key, value });
-    await this.page.waitForTimeout(100);
+    // Wait for React to process the state update and re-render
+    await this.page.waitForTimeout(500);
   }
 
   async getValue(key: string): Promise<any> {

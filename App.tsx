@@ -306,12 +306,32 @@ const App: React.FC = () => {
     if (typeof window !== 'undefined') {
       (window as any).testGameState = gameState;
       (window as any).testSetGameState = (updates: Partial<GameState>) => {
-        setGameState(prev => ({ ...prev, ...updates }));
+        // Update React state
+        setGameState(prev => {
+          const newState = { ...prev, ...updates };
+          // IMMEDIATELY update window.testGameState for synchronous test reads
+          (window as any).testGameState = newState;
+          // Also update objective status immediately
+          const levelIndex = Math.min(Math.max(newState.level - 1, 0), CURRICULUM.length - 1);
+          const levelData = CURRICULUM[levelIndex];
+          (window as any).testObjectiveComplete = levelData.objective(newState);
+          return newState;
+        });
       };
       (window as any).testObjectiveComplete = currentLevel.objective(gameState);
       (window as any).testCurrentLevel = currentLevel;
       (window as any).testSetLevel = (level: number) => {
-        setGameState(prev => ({ ...prev, level }));
+        setGameState(prev => {
+          const newState = { ...prev, level };
+          // IMMEDIATELY update window.testGameState
+          (window as any).testGameState = newState;
+          // Update level data immediately
+          const levelIndex = Math.min(Math.max(level - 1, 0), CURRICULUM.length - 1);
+          const levelData = CURRICULUM[levelIndex];
+          (window as any).testCurrentLevel = levelData;
+          (window as any).testObjectiveComplete = levelData.objective(newState);
+          return newState;
+        });
       };
     }
   }, [gameState, currentLevel]);
