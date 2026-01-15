@@ -4015,6 +4015,7 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                       // Play operator voice clip
                       playVoiceClip('/audio/operator.wav');
                   }, 1500);
+                  return;
               }
 
               // PAYMENT REQUIREMENT CHECK - Red Box Quarter Deposit
