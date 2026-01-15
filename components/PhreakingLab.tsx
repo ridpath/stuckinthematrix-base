@@ -4856,11 +4856,8 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                     </div>
                 </div>
 
-                {/* DEBUG: Show connState */}
-                <div className="text-red-500 text-xs p-2 bg-red-950">DEBUG: connState = {connState}</div>
-
                 {/* Social Engineering Input */}
-                {connState === 'operator' ? (
+                {connState === 'operator' && (
                     <div className="mt-4 border-4 border-yellow-500 bg-yellow-900 p-3 rounded relative z-50 shadow-2xl">
                         <div className="text-xs text-yellow-300 font-bold mb-2 text-center animate-pulse">⚡⚡⚡ SOCIAL ENGINEERING ⚡⚡⚡</div>
                         <input 
@@ -4878,8 +4875,6 @@ const PhreakingLab: React.FC<PhreakingLabProps> = ({ onSuccess, onClose, onApply
                             SPEAK TO OPERATOR
                         </button>
                     </div>
-                ) : (
-                    <div className="text-red-500 text-xs">DEBUG: Not operator state</div>
                 )}
                 
 
