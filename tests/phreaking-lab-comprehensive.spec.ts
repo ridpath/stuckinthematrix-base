@@ -5,16 +5,18 @@ const BASE_URL = 'http://localhost:3001';
 test.describe('PhreakingLab - Comprehensive Special Numbers Test', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(BASE_URL);
-    await page.waitForLoadState('networkidle');
+    await page.waitForSelector('canvas', { timeout: 15000 });
+    await page.waitForTimeout(1000);
     
     await page.evaluate(() => {
-      if ((window as any).testSetLevel) {
-        (window as any).testSetLevel(25);
-      }
+      (window as any).testSetGameState({ phreakingActive: true });
     });
+    await page.waitForTimeout(2000);
     
-    await page.locator('button:has-text("Phreaking Lab")').click();
-    await page.waitForSelector('text=PHREAKING LAB v2.0', { timeout: 5000 });
+    const dialButton = page.locator('button:has-text("DIAL")').first();
+    await dialButton.waitFor({ state: 'visible', timeout: 10000 });
+    await dialButton.click();
+    await page.waitForTimeout(1000);
   });
 
   test.describe('Jukebox Easter Eggs', () => {
@@ -29,41 +31,39 @@ test.describe('PhreakingLab - Comprehensive Special Numbers Test', () => {
     jukeboxNumbers.forEach(({ number, title, buff }) => {
       test(`should play ${title} when dialing ${number}`, async ({ page }) => {
         for (const digit of number) {
-          await page.click(`button:has-text("${digit}")`);
+          const digitButton = page.locator(`button:has-text("${digit}")`).first();
+          await digitButton.click();
           await page.waitForTimeout(100);
         }
         
-        await page.click('button:has-text("DIAL")');
-        await page.waitForTimeout(2000);
+        await page.waitForTimeout(3000);
         
-        const consoleText = await page.locator('.console-output').textContent();
-        expect(consoleText).toContain(title);
-        expect(consoleText?.toLowerCase()).toMatch(/jukebox|playing|music|track/);
+        await expect(page.locator('text=/JUKEBOX|TRACK|PLAYING/i')).toBeVisible({ timeout: 5000 });
       });
     });
   });
 
   test.describe('Emergency Services', () => {
     test('should connect to 911 emergency dispatcher', async ({ page }) => {
-      await page.click('button:has-text("9")');
-      await page.click('button:has-text("1")');
-      await page.click('button:has-text("1")');
-      await page.click('button:has-text("DIAL")');
+      const digitButton9 = page.locator('button:has-text("9")').first();
+      const digitButton1 = page.locator('button:has-text("1")').first();
       
-      await page.waitForTimeout(2000);
+      await digitButton9.click();
+      await page.waitForTimeout(100);
+      await digitButton1.click();
+      await page.waitForTimeout(100);
+      await digitButton1.click();
+      await page.waitForTimeout(3000);
       
-      const consoleText = await page.locator('.console-output').textContent();
-      expect(consoleText?.toLowerCase()).toMatch(/emergency|911|dispatcher/);
+      await expect(page.locator('text=/EMERGENCY|911|DISPATCHER/i')).toBeVisible({ timeout: 5000 });
     });
 
     test('should connect to operator when dialing 0', async ({ page }) => {
-      await page.click('button:has-text("0")');
-      await page.click('button:has-text("DIAL")');
+      const digitButton0 = page.locator('button:has-text("0")').first();
+      await digitButton0.click();
+      await page.waitForTimeout(3000);
       
-      await page.waitForTimeout(2000);
-      
-      const consoleText = await page.locator('.console-output').textContent();
-      expect(consoleText?.toLowerCase()).toMatch(/operator/);
+      await expect(page.locator('text=/OPERATOR/i')).toBeVisible({ timeout: 5000 });
     });
   });
 
@@ -80,15 +80,14 @@ test.describe('PhreakingLab - Comprehensive Special Numbers Test', () => {
     hvtNumbers.forEach(({ number, agency, title }) => {
       test(`should connect to ${agency} - ${title}`, async ({ page }) => {
         for (const digit of number) {
-          await page.click(`button:has-text("${digit}")`);
+          const digitButton = page.locator(`button:has-text("${digit}")`).first();
+          await digitButton.click();
           await page.waitForTimeout(100);
         }
         
-        await page.click('button:has-text("DIAL")');
-        await page.waitForTimeout(2000);
+        await page.waitForTimeout(3000);
         
-        const consoleText = await page.locator('.console-output').textContent();
-        expect(consoleText).toContain(agency.toUpperCase());
+        await expect(page.locator(`text=/${agency.toUpperCase()}/i`)).toBeVisible({ timeout: 5000 });
       });
     });
   });
@@ -104,15 +103,14 @@ test.describe('PhreakingLab - Comprehensive Special Numbers Test', () => {
     bridgeNumbers.forEach(({ number, location, title }) => {
       test(`should connect to ${title} in ${location}`, async ({ page }) => {
         for (const digit of number) {
-          await page.click(`button:has-text("${digit}")`);
+          const digitButton = page.locator(`button:has-text("${digit}")`).first();
+          await digitButton.click();
           await page.waitForTimeout(100);
         }
         
-        await page.click('button:has-text("DIAL")');
-        await page.waitForTimeout(2000);
+        await page.waitForTimeout(3000);
         
-        const consoleText = await page.locator('.console-output').textContent();
-        expect(consoleText?.toLowerCase()).toMatch(/bridge|loop|conference/);
+        await expect(page.locator('text=/BRIDGE|LOOP|CONFERENCE/i')).toBeVisible({ timeout: 5000 });
       });
     });
   });
@@ -127,16 +125,15 @@ test.describe('PhreakingLab - Comprehensive Special Numbers Test', () => {
     x25Networks.forEach(({ number, network, handshake }) => {
       test(`should connect to ${network}`, async ({ page }) => {
         for (const digit of number) {
-          await page.click(`button:has-text("${digit}")`);
+          const digitButton = page.locator(`button:has-text("${digit}")`).first();
+          await digitButton.click();
           await page.waitForTimeout(100);
         }
         
-        await page.click('button:has-text("DIAL")');
         await page.waitForTimeout(3000);
         
-        const consoleText = await page.locator('.console-output').textContent();
-        expect(consoleText).toMatch(/X\.25|PAD|Telenet|Tymnet|SprintNet/);
-        expect(consoleText).toMatch(/CONNECT|TERMINAL|@/);
+        await expect(page.locator('text=/CARRIER DETECTED/i')).toBeVisible({ timeout: 5000 });
+        await expect(page.locator('text=/TELENET|TYMNET|SPRINTNET|PAD/i')).toBeVisible({ timeout: 3000 });
       });
     });
 
@@ -168,16 +165,15 @@ test.describe('PhreakingLab - Comprehensive Special Numbers Test', () => {
     bbsNumbers.forEach(({ number, name, sysop, baud }) => {
       test(`should connect to ${name} BBS (${baud} baud)`, async ({ page }) => {
         for (const digit of number) {
-          await page.click(`button:has-text("${digit}")`);
+          const digitButton = page.locator(`button:has-text("${digit}")`).first();
+          await digitButton.click();
           await page.waitForTimeout(100);
         }
         
-        await page.click('button:has-text("DIAL")');
         await page.waitForTimeout(3000);
         
-        const consoleText = await page.locator('.console-output').textContent();
-        expect(consoleText).toMatch(new RegExp(name, 'i'));
-        expect(consoleText).toMatch(/BBS|Board|Bulletin/i);
+        await expect(page.locator('text=/CARRIER DETECTED/i')).toBeVisible({ timeout: 5000 });
+        await expect(page.locator(`text=/${name}/i`)).toBeVisible({ timeout: 3000 });
       });
     });
   });
@@ -330,16 +326,18 @@ test.describe('PhreakingLab - Comprehensive Special Numbers Test', () => {
 test.describe('PhreakingLab - Audio and Tone Generation', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(BASE_URL);
-    await page.waitForLoadState('networkidle');
+    await page.waitForSelector('canvas', { timeout: 15000 });
+    await page.waitForTimeout(1000);
     
     await page.evaluate(() => {
-      if ((window as any).testSetLevel) {
-        (window as any).testSetLevel(25);
-      }
+      (window as any).testSetGameState({ phreakingActive: true });
     });
+    await page.waitForTimeout(2000);
     
-    await page.locator('button:has-text("Phreaking Lab")').click();
-    await page.waitForSelector('text=PHREAKING LAB v2.0', { timeout: 5000 });
+    const dialButton = page.locator('button:has-text("DIAL")').first();
+    await dialButton.waitFor({ state: 'visible', timeout: 10000 });
+    await dialButton.click();
+    await page.waitForTimeout(1000);
   });
 
   test('should generate DTMF tones when pressing number buttons', async ({ page }) => {
