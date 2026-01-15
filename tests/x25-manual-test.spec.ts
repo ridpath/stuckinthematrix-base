@@ -11,51 +11,50 @@ test.describe('X.25 Manual Test', () => {
     await nav.waitForLoad();
   });
 
-  test('Open PhreakingLab via testSetGameState', async ({ page }) => {
+  test('Open PhreakingLab and dial Telenet PAD', async ({ page }) => {
     await page.waitForSelector('canvas', { timeout: 15000 });
     await page.waitForTimeout(1000);
     
-    const result = await page.evaluate(() => {
-      if (typeof (window as any).testSetGameState === 'function') {
-        (window as any).testSetGameState({ phreakingActive: true });
-        const gameState = (window as any).testGameState;
-        return {
-          success: true,
-          phreakingActive: gameState?.phreakingActive,
-          level: gameState?.level
-        };
-      }
-      return { success: false };
+    await page.evaluate(() => {
+      (window as any).testSetGameState({ phreakingActive: true });
     });
-    
-    console.log('Game state after setting:', result);
-    await page.waitForTimeout(3000);
-    
-    const allText = await page.locator('body').innerText();
-    console.log('Page text includes HOOK:', allText.includes('HOOK'));
-    console.log('Page text first 500 chars:', allText.substring(0, 500));
+    await page.waitForTimeout(2000);
 
     const dialButton = page.locator('button:has-text("DIAL")').first();
-    await expect(dialButton).toBeVisible({ timeout: 5000 });
-    console.log('DIAL button found!');
+    await expect(dialButton).toBeVisible({ timeout: 10000 });
+    console.log('✓ DIAL button found');
     
     await dialButton.click();
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(1000);
+    console.log('✓ Phone picked up');
     
-    // Check that status changed from IDLE to something active
-    const terminalText = await page.locator('text=/PHREAK_OS_TERMINAL/i').first().innerText();
-    console.log('Terminal status:', terminalText);
-    
-    // Check for "Off-Hook" or "10V" (Active) text in logs
-    const logsText = await page.locator('body').innerText();
-    const hasOffHook = logsText.includes('Off-Hook') || logsText.includes('10V');
-    console.log('Has Off-Hook or 10V:', hasOffHook);
-    
-    if (hasOffHook) {
-      console.log('✓ PhreakingLab opened and DIAL button works!');
-    } else {
-      console.log('✗ DIAL button clicked but no log output detected');
-      console.log('Full page text:', logsText.substring(0, 1000));
+    // Dial Telenet PAD: 8003360437
+    const digits = '8003360437';
+    for (const digit of digits) {
+      const digitButton = page.locator(`button:has-text("${digit}")`).first();
+      await digitButton.click();
+      await page.waitForTimeout(100);
     }
+    console.log('✓ Dialed 8003360437');
+    
+    // Wait for carrier detection
+    await page.waitForTimeout(3000);
+    
+    const bodyText = await page.locator('body').innerText();
+    const hasCarrier = bodyText.includes('CARRIER DETECTED');
+    const hasTelenet = bodyText.includes('TELENET');
+    
+    console.log('Has CARRIER DETECTED:', hasCarrier);
+    console.log('Has TELENET:', hasTelenet);
+    
+    if (hasCarrier && hasTelenet) {
+      console.log('✓✓✓ X.25 PAD connection successful!');
+    } else {
+      console.log('✗ X.25 connection failed');
+      console.log('Log output:', bodyText.substring(bodyText.indexOf('PHREAK_OS'), bodyText.indexOf('PHREAK_OS') + 1000));
+    }
+    
+    expect(hasCarrier).toBe(true);
+    expect(hasTelenet).toBe(true);
   });
 });

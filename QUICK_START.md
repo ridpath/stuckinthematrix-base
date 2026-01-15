@@ -72,7 +72,7 @@ Learn real memory hacking and binary exploitation by solving 45 progressively ch
 ---
 
 ### Phase V: Source (Levels 31-45)
-**You learn**: Real exploitation
+**You learn**: Real exploitation concepts
 **Tools**: All tools, deep knowledge
 **Key concept**: Chain techniques for full exploits
 
@@ -92,7 +92,7 @@ Learn real memory hacking and binary exploitation by solving 45 progressively ch
 - Keygens
 - Packers/unpackers
 - Anti-debug bypasses
-- Real crackme challenges
+- Real crackme like challenges
 
 **How to complete**:
 1. Open Archive Window
@@ -191,6 +191,7 @@ Learn real memory hacking and binary exploitation by solving 45 progressively ch
 3. **Check LEVEL_GUIDE.md** - Full walkthrough for all 45 levels
 4. **Use System Monitor** - See what's changing
 5. **Try different tools** - Some levels need specific tools
+7. **Check IRC client for Hints** - Although IRC chatter is meant to be realistic as pulled from previous irc chat logs on efnet it does provide level hints
 
 ### Common Mistakes
 - **Not taking damage on Level 1** - You must damage yourself to learn scanning
@@ -237,19 +238,10 @@ Learn real memory hacking and binary exploitation by solving 45 progressively ch
 
 ## Easter Eggs
 
-- **Konami Code**: ↑↑↓↓←→←→BA on main menu
-- **Basement**: Explore to find
-- **Ghost Mode**: Activate for creepy AI messages
-- **Retro Mode**: 1337 speak overlay
+- There is multiple
 
 ---
 
-## Need More Help?
-
-- **Full Walkthrough**: `LEVEL_GUIDE.md` (all 45 levels)
-- **Testing Checklist**: `testing-checklist.md` (QA guide)
-- **README**: `README.md` (install, features, docs)
-- **AI Tutor**: Ask anything in-game
 
 ---
 
@@ -260,7 +252,7 @@ Learn real memory hacking and binary exploitation by solving 45 progressively ch
 2. Complete Levels 1-3 (follow walkthroughs above)
 3. Ask AI Tutor for hints on Level 4
 4. Complete Phase I (Levels 1-8)
-5. Try a side quest from Archive
+5. Try a side quest from Archive (don't keep open too long or Agents will get you work quickly)
 6. Continue to Phase II
 
 **Time estimate**: 30-60 min for Phase I
@@ -269,5 +261,3 @@ Learn real memory hacking and binary exploitation by solving 45 progressively ch
 
 **Remember**: 
 > "The hack is not in the tool. It is in the understanding of what must change." - The Operator
-
-**Good luck, hacker.**
