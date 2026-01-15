@@ -1,0 +1,8 @@
+Update gitignore and add README to repository
+
+- Remove README.md from .gitignore (now tracked in git)
+- Add Playwright test artifacts to .gitignore (test-results/, playwright-report/, .playwright-artifacts-*/)
+- Add recommended entries (coverage/, *.tsbuildinfo, .cache/ms-playwright/)
+- Remove 57 Playwright test artifact files from git tracking
+- Keep LEVEL_GUIDE.md, QUICK_START.md, testing-checklist.md ignored
+- Update README.md with latest documentation
