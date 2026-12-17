@@ -1,0 +1,7 @@
+{
+  "name": "Matrix Breach: Game Hacking Lab",
+  "description": "An educational offensive security simulator designed to teach game hacking concepts through interactive memory manipulation and AI-guided challenges.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

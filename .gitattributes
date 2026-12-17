@@ -1,0 +1,4 @@
+# The archive manifest records byte sizes and SHA-256 digests of the vendored
+# documents. Check them out with CRLF on every platform so the bytes match the
+# generated manifest regardless of core.autocrlf.
+public/docs/** text eol=crlf

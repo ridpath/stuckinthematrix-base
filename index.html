@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Breach: Game Hacking Lab</title>
+    <!-- An empty data-URI icon stops the browser's automatic /favicon.ico
+         probe, which would otherwise 404 (a console error) in an offline or
+         static-host load. -->
+    <link rel="icon" href="data:,">
+    <!-- Tailwind is compiled at build time (src/styles/tailwind.css via
+         tailwind.config.js) and fonts are local/system stacks, so the game
+         has no runtime dependency on a CDN. -->
+    <style>
+        body {
+            font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #050505;
+            color: #e5e7eb;
+            margin: 0;
+            overflow: hidden;
+        }
+        /*
+         * Every Tailwind text and spacing size is expressed in rem, so the root
+         * font size sets the scale of the whole interface. A fixed 16px root
+         * renders a normal-looking UI that still reads as tiny inside a very
+         * wide window. Tying the root to the viewport makes the interface grow
+         * with the screen, which keeps text at a readable physical size.
+         */
+        html {
+            font-size: clamp(16px, 0.55vw + 8px, 26px);
+            -webkit-text-size-adjust: 100%;
+        }
+
+        /*
+         * Keyboard focus must never be invisible. The game is a keyboard-first
+         * text interface and the build-time Tailwind scan cannot see classes a
+         * component computes at runtime; this backstop guarantees a 2 px focus
+         * ring even where a utility resets the native outline.
+         */
+        :focus-visible {
+            outline: 2px solid var(--cx-primary, #22c55e) !important;
+            outline-offset: 2px !important;
+        }
+
+        /*
+         * Reduced motion is a hard contract, not a per-component courtesy.
+         * Components keep their explicit motion-reduce: classes; this backstop
+         * catches every animation (glitch wordmark, Ascension pulses, matrix
+         * rain, loading pulses) and any animation added later.
+         */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+                scroll-behavior: auto !important;
+            }
+            [class*="animate-"], .glitch-text {
+                animation: none !important;
+            }
+        }
+
+        .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; }
+        
+        /* CRT Startup Animation */
+        @keyframes turnOn {
+            0% { transform: scale(1,0.8) translate3d(0,0,0); -webkit-filter: brightness(30); filter: brightness(30); opacity: 1; }
+            3.5% { transform: scale(1,0.8) translate3d(0,100%,0); }
+            3.6% { transform: scale(1,0.8) translate3d(0,-100%,0); }
+            9% { transform: scale(1.3,0.6) translate3d(0,100%,0); -webkit-filter: brightness(30); filter: brightness(30); opacity: 1; }
+            11% { transform: scale(1,1) translate3d(0,0,0); -webkit-filter: contrast(0) brightness(0); filter: contrast(0) brightness(0); opacity: 0; }
+            100% { transform: scale(1,1) translate3d(0,0,0); -webkit-filter: contrast(1) brightness(1.1) saturate(1.1); filter: contrast(1) brightness(1.1) saturate(1.1); opacity: 1; }
+        }
+
+        /*
+         * Do not animate the application root with transforms or filters.
+         * Chromium promotes a transformed full-screen root into a composited
+         * texture. During long-page capture and some GPU configurations that
+         * texture was repeated in a grid, while the entire UI was scaled down.
+         * Startup effects belong in the dedicated NisargDaemonIntro overlay.
+         */
+        #root {
+            width: 100%;
+            min-height: 100vh;
+            isolation: isolate;
+        }
+
+        /* CRT Scanline Effect - Controlled by CSS Variable --scan-opacity */
+        .crt::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 50;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            opacity: var(--scan-opacity, 0.8); /* Dynamic Clarity */
+            transition: opacity 2s ease-in-out;
+        }
+        
+        /* 1999 RETRO MODE OVERRIDE */
+        .retro-mode {
+            filter: sepia(100%) hue-rotate(90deg) saturate(300%) contrast(1.2) !important;
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace !important;
+        }
+        .retro-mode * {
+            border-radius: 0 !important;
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace !important;
+        }
+        
+        /* Glitch Animation */
+        .glitch-text {
+            text-shadow: 2px 0 #00fffc, -2px 0 #fc00ff;
+            animation: glitch 1s infinite linear alternate-reverse;
+        }
+        @keyframes glitch {
+            0% { text-shadow: 2px 0 #00fffc, -2px 0 #fc00ff; transform: skew(0deg); }
+            10% { text-shadow: 2px 0 #00fffc, -2px 0 #fc00ff; transform: skew(0deg); }
+            20% { text-shadow: -2px 0 #00fffc, 2px 0 #fc00ff; transform: skew(-10deg); }
+            30% { text-shadow: 2px 0 #00fffc, -2px 0 #fc00ff; transform: skew(0deg); }
+            100% { text-shadow: 2px 0 #00fffc, -2px 0 #fc00ff; transform: skew(0deg); }
+        }
+
+        /* Screen Shake */
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        
+        /* Mission Briefing Scan */
+        @keyframes scan {
+            0% { top: 0; opacity: 0; }
+            50% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        .animate-scan {
+            animation: scan 2s linear infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; border: 1px solid #333; }
+        ::-webkit-scrollbar-thumb:hover { background: #22c55e; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Ascension Screen Animations */
+        @keyframes matrix-rain {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100vh); }
+        }
+        .animate-matrix-rain {
+            animation: matrix-rain 10s linear infinite;
+        }
+        
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .animate-gradient {
+            background-size: 200% 200%;
+            animation: gradient 3s ease infinite;
+        }
+        
+        @keyframes fade-in-up {
+            0% { opacity: 0; transform: translateY(30px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.8s ease-out forwards;
+        }
+
+        /* The minimised BitchX bar is anchored fixed to the bottom-left, where it covered
+           the Hex Editor's field legend, the last hex rows and the console feedback line,
+           and swallowed clicks aimed at them. On narrow windows let it take part in the
+           layout instead of floating over the console. */
+        @media (max-width: 900px) {
+            [data-irc-minimized="true"] {
+                position: static !important;
+                bottom: auto !important;
+                left: auto !important;
+                top: auto !important;
+                /* Auto (stretched by the root flex column) respects the side
+                   margins; `width: 100%` plus margins pushed the bar 24 px past
+                   a 609 px viewport. */
+                width: auto !important;
+                max-width: calc(100% - 1.5rem) !important;
+                margin: 0 0.75rem 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+</body>
+</html>

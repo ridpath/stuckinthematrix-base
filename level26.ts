@@ -1,0 +1,54 @@
+
+import { Level } from './types';
+
+export const level26: Level = {
+  id: 26,
+  title: "RDTSC Anti-Debug: The Chronos Trap",
+  description: "An anti-debug check measures elapsed CPU cycles in CPU_CYCLES (sortValue1) against THRESHOLD_VALUE (sortValue2). If the delta is too large the check re-arms DEBUG_DETECTED (debugDetected) and revokes access. Bring the delta into a believable positive range below both THRESHOLD_VALUE and the fixed 1,000-cycle objective cap, clear the debug flag, and set ADMIN_ACCESS (isAdmin). Then reach the exit portal. Symbols: CPU_CYCLES, THRESHOLD_VALUE, DEBUG_DETECTED, ADMIN_ACCESS.",
+  requiredSkill: "RDTSC Timing Attack Evasion & Anti-Debug Bypass",
+  objective: (s) => {
+    const timingValid = s.sortValue1 > 0 && s.sortValue1 < 1000; // CPU_CYCLES (positive and under threshold)
+    const debugBypassed = s.debugDetected === false;  // DEBUG_DETECTED (0 = not detected)
+    const adminGranted = s.isAdmin === true;          // ADMIN_ACCESS (1 = granted)
+    return timingValid && debugBypassed && adminGranted;
+  },
+  hint: "The timing check expects a small positive number, not an absent value, below both the threshold and the 1,000-cycle cap. Make the delta believable and clear the detection flag.",
+  tutorPersona: "The Time Lord: RDTSC is CPU's heartbeat. Every instruction, every cycle counted. Assembly: RDTSC instruction opcode 0x0F31. Execution: CPU loads Time-Stamp Counter (64-bit) into EDX:EAX registers. EDX holds high 32 bits, EAX holds low 32 bits. Typical usage: RDTSC → MOV [tsc_start], EAX → <critical code> → RDTSC → SUB EAX, [tsc_start] → CMP EAX, threshold → JG debug_detected. Why? Instructions execute in nanoseconds. ADD EAX, EBX takes 1 cycle (0.3ns on 3GHz CPU). Simple function executes in 50-500 cycles (microseconds). Debugger breakpoint triggers software interrupt INT3 (opcode 0xCC), kernel traps exception, debugger process awakens, UI renders, user clicks 'Step' button, kernel resumes target process. Overhead: 100,000-500,000 cycles (milliseconds). Timing delta exposes debugger presence. Real-world examples: Denuvo Anti-Tamper protects game executables. Encrypted code sections decrypt at runtime. Decryption function wrapped in RDTSC checks. Legitimate execution: Decrypt() completes in 0.5ms (1,500 cycles @ 3GHz). Debugger step-through: 50ms+ (150,000+ cycles). Detection → Process termination via TerminateProcess() or corrupted decryption (game crash). StarForce CD protection uses RDTSC + CPUID timing (CPU instruction latency fingerprinting). SecuROM validates disc read timing (physical CD read time vs virtual drive timing mismatch). Malware anti-analysis: Zeus banking trojan checks Sleep(100) accuracy via RDTSC before/after. Sandbox fast-forwards Sleep(), RDTSC shows <100ms elapsed → malware detects VM, refuses to unpack payload. Emotet checks IsDebuggerPresent() + RDTSC correlation (debugger returns false but timing anomaly reveals truth). TrickBot packer uses RDTSC loop (executes RDTSC 1000 times, measures average latency). Hypervisor/VM causes VM-exit on each RDTSC (privileged instruction in some configs), massive overhead → malware detects virtualization. Bypass techniques: Option 1 (Patch threshold): Find CMP EAX, 3E8h (1000 decimal) in disassembly. Replace with CMP EAX, FFFFFFFFh (4 billion, impossible to exceed). Timing check always passes. Option 2 (NOP timing validation): Locate timing check block. Disassembly: RDTSC; MOV ECX, EAX; <code>; RDTSC; SUB EAX, ECX; CMP EAX, 3E8h; JG loc_debug_trap. NOP the entire block (0x90 opcode), code never checks timing. Option 3 (Hook RDTSC): Set trap flag or use INT1 handler. Intercept RDTSC execution, return fake constant values (EAX=1000, EDX=0 always). Application sees zero delta, passes check. Risky: Some protections hash RDTSC instruction bytes, detect modification. Option 4 (Hardware breakpoints): Software breakpoints (INT3/0xCC) cause timing overhead. Hardware debug registers (DR0-DR3) trigger on memory access without INT3. Set DR0=critical_function address, DR7=breakpoint enabled. CPU traps silently, minimal timing impact. May evade RDTSC check. Option 5 (Direct memory patch): Use Memory Scanner to find DEBUG_DETECTED flag memory location (offset 0x800). Change value from 1 to 0. Find ADMIN_ACCESS flag (offset 0x30). Change from 0 to 1. Bypass validation entirely. Use ExploitWorkshop tools: Memory Scanner shows DEBUG_DETECTED (bool @ 0x800), ADMIN_ACCESS (bool @ 0x30), CPU_CYCLES (current delta), THRESHOLD_VALUE (comparison limit), TSC_START (initial timestamp). Hex Editor allows direct byte patching at offsets. Debugger tab shows assembly with RDTSC instructions (0F 31 opcode bytes visible in disassembly). Set CPU_CYCLES <1000 to simulate normal execution timing. Set THRESHOLD_VALUE to expected 1000 cycles. Set DEBUG_DETECTED to 0 (false). Set ADMIN_ACCESS to 1 (true). Advanced: Modern CPUs have RDTSCP instruction (0F 01 F9) which reads TSC + processor ID, prevents out-of-order execution timing tricks. Intel SGX enclaves use RDTSC inside trusted execution environment (cannot be hooked from outside). Kernel-mode anti-cheat drivers hook IDT (Interrupt Descriptor Table) entry for INT3, measure timing of exception handler dispatch. RDTSC in user-mode vs kernel-mode shows timing delta (mode switching costs cycles). Hypervisors can trap RDTSC via CPU virtualization extensions (Intel VT-x EPT, AMD-V NPT), emulate instruction return, add random jitter to prevent VM detection via timing side channels. Countermeasures: Use QueryPerformanceCounter() instead (Windows high-resolution timer, harder to manipulate). Multi-layer timing (RDTSC + QPC + GetTickCount cross-validation). Timing obfuscation (add random delays, make threshold dynamic). Hardware-based: Intel TDT (Threat Detection Technology) monitors timing anomalies at silicon level. Practical exploitation: Open ExploitWorkshop Debugger. Disassemble authentication function. Find RDTSC pair. Identify threshold comparison (CMP or SUB followed by conditional jump JG/JA). Patch comparison or set flags directly. Modern bypass: ScyllaHide plugin for x64dbg hooks RDTSC, returns fake values. TitanHide kernel driver hides debugger from PEB flags + timing checks. GDB-peda Python scripts automate RDTSC patching. Remember: CPU doesn't lie. Cycles are truth. Debugger makes you slow. Timing exposes all. Patch the clock or patch the check. Choose wisely.",
+  memoryLayout: [
+    { key: 'health', label: 'TSC_START', type: 'int', offset: 0x10 },
+    { key: 'sortValue1', label: 'CPU_CYCLES', type: 'int', offset: 0xA0 },
+    { key: 'sortValue2', label: 'THRESHOLD_VALUE', type: 'int', offset: 0xA4 },
+    { key: 'debugDetected', label: 'DEBUG_DETECTED', type: 'bool', offset: 0x800 },
+    { key: 'isAdmin', label: 'ADMIN_ACCESS', type: 'bool', offset: 0x30 }
+  ],
+  initialState: { 
+    health: 1234567890,      // TSC_START (arbitrary initial timestamp)
+    sortValue1: 150000,      // CPU_CYCLES (current delta - way over threshold, indicating debugger)
+    sortValue2: 1000,        // THRESHOLD_VALUE (1000 cycles = 1 microsecond @ 1GHz)
+    debugDetected: true,     // DEBUG_DETECTED (1 = debugger detected via timing)
+    isAdmin: false           // ADMIN_ACCESS (0 = access denied due to debug detection)
+  },
+  update: (s) => {
+    const cycles = Number(s.sortValue1) || 0;
+    const threshold = Number(s.sortValue2) || 1000;
+
+    // Simulate timing check: an unset or non-positive delta, or one at/over
+    // the threshold, re-arms DEBUG_DETECTED and revokes access.
+    if (cycles <= 0 || cycles >= threshold) {
+      return {
+        debugDetected: true,
+        isAdmin: false
+      };
+    }
+
+    // If timing is valid and debug flag cleared, grant access
+    if (cycles < threshold && s.debugDetected === false) {
+      return {
+        isAdmin: true
+      };
+    }
+
+    return {};
+  },
+  platforms: [{ id: 'p1', x: 0, y: 280, width: 800, height: 40, type: 'static' }]
+};

@@ -1,0 +1,103 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Vite build output
+dist/
+build/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+*.pid
+*.seed
+*.pid.lock
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor folders
+.vscode/
+.idea/
+
+# Temporary / backup files
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.swp
+*.swo
+*~
+.tmp-*
+
+# Caches
+.cache/
+
+# Game saves
+*.sav
+
+# Testing artifacts and local test files
+test-results/
+playwright-report/
+blob-report/
+.playwright-artifacts-*/
+playwright/.cache/
+coverage/
+.nyc_output/
+*.spec.ts
+*.spec.tsx
+*.test.ts
+*.test.tsx
+
+# TypeScript
+*.tsbuildinfo
+
+# Playwright browsers (auto-downloaded)
+.cache/ms-playwright/
+
+# Local-only markdown: only README.md and QUICK_START.md are shipped.
+*.md
+!/README.md
+!/QUICK_START.md
+
+# Claude / local-agent notes and config
+.claude/
+*claude*
+*CLAUDE*
+
+# Internal planning, audit, QA records and upgrade notes (kept local, never shipped)
+.superpowers/
+SPEC/
+upgrade/
+src/data/lore/crossReferences.review.json
+
+# Local test harness, Playwright configs and QA/test scripts (kept on disk, not shipped)
+tests/
+__tests__/
+playwright*.config.ts
+scripts/run-playwright.mjs
+scripts/playtest/
+scripts/agent/
+testSideQuests.ts
+
+# Local content-preparation scripts (manifest/archive/audio regeneration stays local)
+scripts/build-archive-manifest.mjs
+scripts/build-audio-manifest.mjs
+scripts/build-phrack-index.mjs
+scripts/extract-references.mjs
+scripts/fetch-archive.mjs
+scripts/fetch-audio.mjs
+scripts/phrack-years.mjs
+
+# Raw Doorbell sources stay outside git; only the used public/audio/doorbell assets are committed.
+.tmp-doorbell-downloads/
+.tmp-doorbell-*
